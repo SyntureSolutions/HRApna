@@ -4,7 +4,7 @@ import { useSession } from "@/context/SessionContext";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, Users, UserPlus, FileText, CheckSquare, LogOut, Menu } from "lucide-react";
+import { LayoutDashboard, Users, UserPlus, FileText, CheckSquare, LogOut, Menu, ChevronRight } from "lucide-react";
 
 export default function SalesLayout({ children }) {
   const { user, loading, logout } = useSession();
@@ -54,9 +54,10 @@ export default function SalesLayout({ children }) {
               const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
               return (
                 <li key={item.label}>
-                  <Link href={item.href} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isActive ? "bg-indigo-600 text-white shadow-md shadow-indigo-900/20" : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"}`}>
-                    <Icon className="w-5 h-5" />
-                    <span className="font-medium text-sm">{item.label}</span>
+                  <Link href={item.href} className={`group flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isActive ? "bg-indigo-600 text-white shadow-md shadow-indigo-900/20" : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"}`}>
+                    <Icon className={`w-5 h-5 transition-colors ${isActive ? "text-white" : "text-slate-500 group-hover:text-indigo-400"}`} />
+                    <span className="font-bold text-base flex-1">{item.label}</span>
+                    <ChevronRight className={`w-4 h-4 transition-all ${isActive ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0"}`} />
                   </Link>
                 </li>
               );
@@ -67,10 +68,12 @@ export default function SalesLayout({ children }) {
         <div className="p-4 border-t border-slate-800">
           <button 
             onClick={() => { logout(); router.push("/login"); }}
-            className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors px-4 py-3 w-full"
+            className="flex items-center justify-start gap-4 text-slate-400 hover:text-white transition-all px-4 py-3 w-full hover:bg-red-500/10 rounded-xl group"
           >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium text-sm">Logout</span>
+            <span className="font-bold text-base">Logout</span>
+            <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center group-hover:bg-red-500/20 transition-colors">
+              <LogOut className="w-4 h-4 group-hover:text-red-400" />
+            </div>
           </button>
         </div>
       </div>

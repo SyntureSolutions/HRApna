@@ -32,11 +32,11 @@ export default function PipelinePage() {
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState([]);
-  
+
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    dealName: "", accountId: "", dealValue: "", probability: 20, stage: "Prospecting"
+    dealName: "", accountId: "", dealValue: "", probability: 20, stage: "Prospecting", expectedCloseDate: ""
   });
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export default function PipelinePage() {
       const res = await fetch("/api/sales/accounts");
       const data = await res.json();
       if (data.success) setAccounts(data.data);
-    } catch {}
+    } catch { }
   };
 
   const onDragEnd = async (result) => {
@@ -92,8 +92,8 @@ export default function PipelinePage() {
       });
       const data = await res.json();
       if (!data.success) {
-         toast.error(data.error || "Failed to update deal stage");
-         fetchPipeline(); // Revert
+        toast.error(data.error || "Failed to update deal stage");
+        fetchPipeline(); // Revert
       }
     } catch (err) {
       toast.error("Network error");
@@ -114,10 +114,10 @@ export default function PipelinePage() {
       if (data.success) {
         toast.success("Opportunity Added");
         setIsCreating(false);
-        setForm({ dealName: "", accountId: "", dealValue: "", probability: 20, stage: "Prospecting" });
+        setForm({ dealName: "", accountId: "", dealValue: "", probability: 20, stage: "Prospecting", expectedCloseDate: "" });
         fetchPipeline();
       } else {
-         toast.error(data.error);
+        toast.error(data.error);
       }
     } catch (error) {
       toast.error("Failed to create opportunity");
@@ -130,13 +130,14 @@ export default function PipelinePage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-6rem)]">
-      <div className="flex justify-between items-center mb-6 px-2">
+      <div className="flex justify-between items-center bg-white p-8 rounded-2xl border border-slate-200 shadow-sm mb-8 mx-2">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Sales Pipeline</h1>
-          <p className="text-slate-500">Drag Deals across stages to navigate your sales funnel.</p>
+          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Sales Pipeline</h1>
+          <p className="text-slate-500 text-lg mt-1">Drag Deals across stages to navigate your sales funnel.</p>
         </div>
-        <Button onClick={() => setIsCreating(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-          + Add Opportunity
+        <Button onClick={() => setIsCreating(true)} className="h-12 px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-3 text-base font-bold transition-all shadow-lg shadow-indigo-100 rounded-xl">
+          <Plus className="w-5 h-5" />
+          Add Opportunity
         </Button>
       </div>
 
@@ -145,52 +146,52 @@ export default function PipelinePage() {
         <DragDropContext onDragEnd={onDragEnd}>
           <div className="flex gap-6 h-full min-w-max items-start px-2">
             {STAGES.map((stage) => {
-               const columnOpps = opportunities.filter(o => o.stage === stage);
-               const columnTotal = columnOpps.reduce((sum, o) => sum + o.dealValue, 0);
+              const columnOpps = opportunities.filter(o => o.stage === stage);
+              const columnTotal = columnOpps.reduce((sum, o) => sum + o.dealValue, 0);
 
-               return (
-                 <Droppable key={stage} droppableId={stage}>
-                   {(provided, snapshot) => (
-                     <div 
-                        ref={provided.innerRef} 
-                        {...provided.droppableProps}
-                        className={`w-80 flex flex-col h-full bg-slate-200/50 rounded-xl p-3 border-2 transition-colors ${snapshot.isDraggingOver ? 'border-indigo-400 bg-indigo-50/50' : 'border-transparent'}`}
-                     >
-                        <div className="flex justify-between items-center mb-4 px-1">
-                          <h3 className="font-bold text-slate-700">{stage}</h3>
-                          <span className="text-xs font-semibold bg-slate-300 text-slate-700 px-2 py-0.5 rounded-full">{columnOpps.length}</span>
-                        </div>
-                        <div className="text-xs font-medium text-slate-500 mb-3 px-1 border-b border-slate-300 pb-2">
-                          Vol: ₹{columnTotal.toLocaleString()}
-                        </div>
+              return (
+                <Droppable key={stage} droppableId={stage}>
+                  {(provided, snapshot) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      className={`w-80 flex flex-col h-full bg-slate-200/50 rounded-xl p-3 border-2 transition-colors ${snapshot.isDraggingOver ? 'border-indigo-400 bg-indigo-50/50' : 'border-transparent'}`}
+                    >
+                      <div className="flex justify-between items-center mb-4 px-1">
+                        <h3 className="font-bold text-slate-700">{stage}</h3>
+                        <span className="text-xs font-semibold bg-slate-300 text-slate-700 px-2 py-0.5 rounded-full">{columnOpps.length}</span>
+                      </div>
+                      <div className="text-xs font-medium text-slate-500 mb-3 px-1 border-b border-slate-300 pb-2">
+                        Vol: ₹{columnTotal.toLocaleString()}
+                      </div>
 
-                        <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar">
-                           {columnOpps.map((opp, index) => (
-                             <Draggable key={opp._id} draggableId={opp._id} index={index}>
-                               {(provided, snapshot) => (
-                                 <div
-                                   ref={provided.innerRef}
-                                   {...provided.draggableProps}
-                                   {...provided.dragHandleProps}
-                                   className={`bg-white p-4 rounded-lg shadow-sm border-l-4 ${STAGE_COLORS[stage].split(' ')[0]} ${snapshot.isDragging ? 'shadow-xl ring-2 ring-indigo-500 rotate-2' : 'hover:shadow-md'}`}
-                                 >
-                                    <h4 className="font-bold text-slate-800 text-sm leading-tight mb-1">{opp.dealName}</h4>
-                                    <p className="text-xs text-slate-500 font-medium mb-3">{opp.accountId?.companyName || 'Unknown Account'}</p>
-                                    
-                                    <div className="flex justify-between items-end">
-                                      <p className="font-bold text-slate-900">₹{opp.dealValue?.toLocaleString()}</p>
-                                      <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{opp.probability}% Win</span>
-                                    </div>
-                                 </div>
-                               )}
-                             </Draggable>
-                           ))}
-                           {provided.placeholder}
-                        </div>
-                     </div>
-                   )}
-                 </Droppable>
-               );
+                      <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar">
+                        {columnOpps.map((opp, index) => (
+                          <Draggable key={opp._id} draggableId={opp._id} index={index}>
+                            {(provided, snapshot) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                {...provided.dragHandleProps}
+                                className={`bg-white p-5 rounded-xl shadow-sm border-l-4 ${STAGE_COLORS[stage].split(' ')[0]} ${snapshot.isDragging ? 'shadow-xl ring-2 ring-indigo-500 rotate-2' : 'hover:shadow-md hover:border-indigo-400 transition-all border border-slate-100'}`}
+                              >
+                                <h4 className="font-extrabold text-slate-800 text-base leading-tight mb-2">{opp.dealName}</h4>
+                                <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mb-4">{opp.accountId?.companyName || 'Unknown Account'}</p>
+
+                                <div className="flex justify-between items-end">
+                                  <p className="font-bold text-slate-900">₹{opp.dealValue?.toLocaleString()}</p>
+                                  <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{opp.probability}% Win</span>
+                                </div>
+                              </div>
+                            )}
+                          </Draggable>
+                        ))}
+                        {provided.placeholder}
+                      </div>
+                    </div>
+                  )}
+                </Droppable>
+              );
             })}
           </div>
         </DragDropContext>
@@ -204,32 +205,42 @@ export default function PipelinePage() {
           <form onSubmit={handleCreate} className="space-y-4 mt-4">
             <div className="space-y-2">
               <Label>Deal Name</Label>
-              <Input required value={form.dealName} onChange={e => setForm({...form, dealName: e.target.value})} placeholder="Enterprise Software License" />
+              <Input required value={form.dealName} onChange={e => setForm({ ...form, dealName: e.target.value })} placeholder="Enterprise Software License" />
             </div>
             <div className="space-y-2">
               <Label>Link Client Account</Label>
-              <select required className="w-full p-2 border rounded-md" value={form.accountId} onChange={e => setForm({...form, accountId: e.target.value})}>
-                 <option value="" disabled>Select an Account</option>
-                 {accounts.map(acc => (
-                   <option key={acc._id} value={acc._id}>{acc.companyName} ({acc.accountId})</option>
-                 ))}
+              <select required className="w-full p-2 border rounded-md" value={form.accountId} onChange={e => setForm({ ...form, accountId: e.target.value })}>
+                <option value="" disabled>Select an Account</option>
+                {accounts.map(acc => (
+                  <option key={acc._id} value={acc._id}>{acc.companyName} ({acc.accountId})</option>
+                ))}
               </select>
             </div>
             <div className="grid grid-cols-2 gap-4">
-               <div className="space-y-2">
-                 <Label>Deal Value (₹)</Label>
-                 <Input type="number" required value={form.dealValue} onChange={e => setForm({...form, dealValue: e.target.value})} />
-               </div>
-               <div className="space-y-2">
-                 <Label>Probability (%)</Label>
-                 <Input type="number" required min="0" max="100" value={form.probability} onChange={e => setForm({...form, probability: e.target.value})} />
-               </div>
+              <div className="space-y-2">
+                <Label>Deal Value (₹)</Label>
+                <Input type="number" required value={form.dealValue} onChange={e => setForm({ ...form, dealValue: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Probability (%)</Label>
+                <Input type="number" required min="0" max="100" value={form.probability} onChange={e => setForm({ ...form, probability: e.target.value })} />
+              </div>
             </div>
-            
-            <div className="flex justify-end gap-3 mt-6">
-              <Button type="button" variant="outline" onClick={() => setIsCreating(false)}>Cancel</Button>
-              <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                 {saving ? "Saving..." : "Deploy Deal"}
+
+            <div className="space-y-2">
+              <Label>Expected Close Date</Label>
+              <Input
+                type="date"
+                required
+                value={form.expectedCloseDate}
+                onChange={e => setForm({ ...form, expectedCloseDate: e.target.value })}
+              />
+            </div>
+
+            <div className="flex justify-end gap-4 mt-8">
+              <Button type="button" variant="outline" className="h-11 px-6 font-semibold" onClick={() => setIsCreating(false)}>Cancel</Button>
+              <Button type="submit" disabled={saving} className="h-11 px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md shadow-indigo-100">
+                {saving ? "Deploying..." : "Deploy Deal"}
               </Button>
             </div>
           </form>

@@ -16,14 +16,14 @@ export default function QuotesPage() {
   const [opportunities, setOpportunities] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
-  
+
   const [form, setForm] = useState({
     opportunityId: "", accountId: "", status: "Draft"
   });
-  
+
   const [items, setItems] = useState([
     { description: "", price: 0, quantity: 1, discount: 0, total: 0 }
   ]);
@@ -54,14 +54,14 @@ export default function QuotesPage() {
       const oppData = await oppRes.json();
       if (oppData.success) {
         setOpportunities(oppData.data);
-        
+
         // Extract unique accounts from opportunities or fetch accounts directly.
         // For simplicity hitting the accounts api
         const accRes = await fetch("/api/sales/accounts");
         const accData = await accRes.json();
         if (accData.success) setAccounts(accData.data);
       }
-    } catch {}
+    } catch { }
   };
 
   const handleAddItem = () => {
@@ -77,13 +77,13 @@ export default function QuotesPage() {
   const handleItemChange = (index, field, value) => {
     const newItems = [...items];
     newItems[index][field] = value;
-    
+
     // Auto-calculate line total
     const price = Number(newItems[index].price || 0);
     const qty = Number(newItems[index].quantity || 1);
     const discount = Number(newItems[index].discount || 0);
     newItems[index].total = (price * qty) - discount;
-    
+
     setItems(newItems);
   };
 
@@ -94,7 +94,7 @@ export default function QuotesPage() {
   const handleCreate = async (e) => {
     e.preventDefault();
     setSaving(true);
-    
+
     const quoteValue = calculateGrandTotal();
     if (quoteValue <= 0) {
       toast.error("Quotation value must be greater than zero.");
@@ -106,10 +106,10 @@ export default function QuotesPage() {
       const res = await fetch("/api/sales/quotes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          ...form, 
+        body: JSON.stringify({
+          ...form,
           items,
-          quoteValue 
+          quoteValue
         }),
       });
       const data = await res.json();
@@ -120,7 +120,7 @@ export default function QuotesPage() {
         setItems([{ description: "", price: 0, quantity: 1, discount: 0, total: 0 }]);
         fetchQuotes();
       } else {
-         toast.error(data.error);
+        toast.error(data.error);
       }
     } catch (error) {
       toast.error("An error occurred");
@@ -131,13 +131,13 @@ export default function QuotesPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
-      <div className="flex justify-between items-center bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex justify-between items-center bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Quotations</h1>
-          <p className="text-slate-500">Generate pricing proposals and contracts for active Deals.</p>
+          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Quotations</h1>
+          <p className="text-slate-500 text-lg mt-1">Generate pricing proposals and contracts for active Deals.</p>
         </div>
-        <Button onClick={() => setIsCreating(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2">
-          <FileText className="w-4 h-4" />
+        <Button onClick={() => setIsCreating(true)} className="h-12 px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-3 text-base font-bold transition-all shadow-lg shadow-indigo-100 rounded-xl">
+          <FileText className="w-5 h-5" />
           Create Quote
         </Button>
       </div>
@@ -146,12 +146,12 @@ export default function QuotesPage() {
         <table className="w-full text-left">
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
             <tr>
-              <th className="p-4 font-semibold">Quote ID</th>
-              <th className="p-4 font-semibold">Account / Client</th>
-              <th className="p-4 font-semibold">Deal Reference</th>
-              <th className="p-4 font-semibold">Total Value</th>
-              <th className="p-4 font-semibold">Status</th>
-              <th className="p-4 font-semibold text-right">Actions</th>
+              <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Quote ID</th>
+              <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Account / Client</th>
+              <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Deal Reference</th>
+              <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Total Value</th>
+              <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Status</th>
+              <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -159,27 +159,27 @@ export default function QuotesPage() {
               <tr><td colSpan="6" className="p-8 text-center text-slate-500">Loading Quotes...</td></tr>
             ) : quotes.length === 0 ? (
               <tr>
-                 <td colSpan="6" className="p-8 text-center text-slate-500">
-                   <div className="flex flex-col items-center justify-center space-y-3">
-                      <FileText className="w-10 h-10 text-slate-300" />
-                      <p>No quotations generated yet.</p>
-                   </div>
-                 </td>
+                <td colSpan="6" className="p-8 text-center text-slate-500">
+                  <div className="flex flex-col items-center justify-center space-y-3">
+                    <FileText className="w-10 h-10 text-slate-300" />
+                    <p>No quotations generated yet.</p>
+                  </div>
+                </td>
               </tr>
             ) : (
               quotes.map((quote) => (
-                <tr key={quote._id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="p-4 font-mono font-medium text-slate-900">{quote.quoteId}</td>
-                  <td className="p-4">{quote.accountId?.companyName || "Unknown Account"}</td>
-                  <td className="p-4 text-slate-600">{quote.opportunityId?.dealName || "Unlinked Deal"}</td>
-                  <td className="p-4 font-bold">₹{quote.quoteValue.toLocaleString()}</td>
-                  <td className="p-4">
-                    <span className={`px-2 py-1 rounded text-xs font-semibold ${quote.status === 'Draft' ? 'bg-slate-100 text-slate-700' : 'bg-green-100 text-green-700'}`}>
+                <tr key={quote._id} className="border-b last:border-0 hover:bg-slate-50/50 transition-colors">
+                  <td className="px-6 py-5 font-mono font-bold text-slate-900">{quote.quoteId}</td>
+                  <td className="px-6 py-5 font-medium text-slate-700">{quote.accountId?.companyName || "Unknown Account"}</td>
+                  <td className="px-6 py-5 text-slate-600">{quote.opportunityId?.dealName || "Unlinked Deal"}</td>
+                  <td className="px-6 py-5 font-extrabold text-slate-900">₹{quote.quoteValue.toLocaleString()}</td>
+                  <td className="px-6 py-5">
+                    <span className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${quote.status === 'Draft' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-100 text-emerald-700'}`}>
                       {quote.status}
                     </span>
                   </td>
-                  <td className="p-4 text-right">
-                    <Button variant="outline" size="sm" className="h-8 gap-2" onClick={() => toast.success("PDF Download Initiated")}>
+                  <td className="px-6 py-5 text-right">
+                    <Button variant="outline" size="sm" className="h-9 px-4 gap-2 font-bold text-xs" onClick={() => toast.success("PDF Download Initiated")}>
                       <Download className="w-3.5 h-3.5" /> PDF
                     </Button>
                   </td>
@@ -196,84 +196,84 @@ export default function QuotesPage() {
             <DialogTitle>Quote Builder</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-6 mt-4">
-            
+
             {/* Header Data */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Client Account</Label>
-                <select required className="w-full p-2 border rounded-md" value={form.accountId} onChange={e => setForm({...form, accountId: e.target.value})}>
-                   <option value="" disabled>Select Account</option>
-                   {accounts.map(acc => <option key={acc._id} value={acc._id}>{acc.companyName}</option>)}
+                <select required className="w-full p-2 border rounded-md" value={form.accountId} onChange={e => setForm({ ...form, accountId: e.target.value })}>
+                  <option value="" disabled>Select Account</option>
+                  {accounts.map(acc => <option key={acc._id} value={acc._id}>{acc.companyName}</option>)}
                 </select>
               </div>
               <div className="space-y-2">
                 <Label>Opportunity Link</Label>
-                <select required className="w-full p-2 border rounded-md" value={form.opportunityId} onChange={e => setForm({...form, opportunityId: e.target.value})}>
-                   <option value="" disabled>Select Associated Deal</option>
-                   {opportunities.map(opp => <option key={opp._id} value={opp._id}>{opp.dealName}</option>)}
+                <select required className="w-full p-2 border rounded-md" value={form.opportunityId} onChange={e => setForm({ ...form, opportunityId: e.target.value })}>
+                  <option value="" disabled>Select Associated Deal</option>
+                  {opportunities.map(opp => <option key={opp._id} value={opp._id}>{opp.dealName}</option>)}
                 </select>
               </div>
             </div>
 
             {/* Line Items */}
             <div className="space-y-3">
-               <div className="flex justify-between items-center">
-                 <Label className="text-base font-semibold">Line Items</Label>
-                 <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-8 gap-1">
-                   <Plus className="w-4 h-4" /> Add Item
-                 </Button>
-               </div>
-               
-               <div className="space-y-3">
-                 {items.map((item, idx) => (
-                   <Card key={idx} className="bg-slate-50 border-slate-200">
-                     <CardContent className="p-3">
-                       <div className="grid grid-cols-12 gap-3 items-end">
-                         <div className="col-span-12 md:col-span-4 space-y-1">
-                           <Label className="text-xs">Description</Label>
-                           <Input required value={item.description} onChange={e => handleItemChange(idx, 'description', e.target.value)} placeholder="Product / Service" />
-                         </div>
-                         <div className="col-span-4 md:col-span-2 space-y-1">
-                           <Label className="text-xs">Price (₹)</Label>
-                           <Input type="number" required value={item.price} onChange={e => handleItemChange(idx, 'price', e.target.value)} />
-                         </div>
-                         <div className="col-span-4 md:col-span-2 space-y-1">
-                           <Label className="text-xs">Qty</Label>
-                           <Input type="number" required min="1" value={item.quantity} onChange={e => handleItemChange(idx, 'quantity', e.target.value)} />
-                         </div>
-                         <div className="col-span-4 md:col-span-2 space-y-1">
-                           <Label className="text-xs">Discount (₹)</Label>
-                           <Input type="number" value={item.discount} onChange={e => handleItemChange(idx, 'discount', e.target.value)} />
-                         </div>
-                         <div className="col-span-10 md:col-span-1 space-y-1 text-right">
-                           <Label className="text-xs block">Total</Label>
-                           <span className="font-semibold text-sm">₹{item.total.toLocaleString()}</span>
-                         </div>
-                         <div className="col-span-2 md:col-span-1 flex justify-end">
-                           <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveItem(idx)} className="text-red-500 hover:text-red-700 hover:bg-red-50">
-                             <Trash2 className="w-4 h-4" />
-                           </Button>
-                         </div>
-                       </div>
-                     </CardContent>
-                   </Card>
-                 ))}
-               </div>
+              <div className="flex justify-between items-center">
+                <Label className="text-base font-semibold">Line Items</Label>
+                <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-8 gap-1">
+                  <Plus className="w-4 h-4" /> Add Item
+                </Button>
+              </div>
+
+              <div className="space-y-3">
+                {items.map((item, idx) => (
+                  <Card key={idx} className="bg-slate-50 border-slate-200">
+                    <CardContent className="p-3">
+                      <div className="grid grid-cols-12 gap-3 items-end">
+                        <div className="col-span-12 md:col-span-4 space-y-1">
+                          <Label className="text-xs">Description</Label>
+                          <Input required value={item.description} onChange={e => handleItemChange(idx, 'description', e.target.value)} placeholder="Product / Service" />
+                        </div>
+                        <div className="col-span-4 md:col-span-2 space-y-1">
+                          <Label className="text-xs">Price (₹)</Label>
+                          <Input type="number" required value={item.price} onChange={e => handleItemChange(idx, 'price', e.target.value)} />
+                        </div>
+                        <div className="col-span-4 md:col-span-2 space-y-1">
+                          <Label className="text-xs">Qty</Label>
+                          <Input type="number" required min="1" value={item.quantity} onChange={e => handleItemChange(idx, 'quantity', e.target.value)} />
+                        </div>
+                        <div className="col-span-4 md:col-span-2 space-y-1">
+                          <Label className="text-xs">Discount (₹)</Label>
+                          <Input type="number" value={item.discount} onChange={e => handleItemChange(idx, 'discount', e.target.value)} />
+                        </div>
+                        <div className="col-span-10 md:col-span-1 space-y-1 text-right">
+                          <Label className="text-xs block">Total</Label>
+                          <span className="font-semibold text-sm">₹{item.total.toLocaleString()}</span>
+                        </div>
+                        <div className="col-span-2 md:col-span-1 flex justify-end">
+                          <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveItem(idx)} className="text-red-500 hover:text-red-700 hover:bg-red-50">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </div>
 
-            <div className="flex justify-between items-center pt-4 border-t border-slate-200">
-               <div>
-                  <span className="text-slate-500 uppercase tracking-wider text-sm font-semibold">Grand Total</span>
-                  <p className="text-3xl font-bold text-slate-900">₹{calculateGrandTotal().toLocaleString()}</p>
-               </div>
-               <div className="flex gap-3">
-                 <Button type="button" variant="outline" onClick={() => setIsCreating(false)}>Cancel</Button>
-                 <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                    {saving ? "Generating..." : "Generate Quote"}
-                 </Button>
-               </div>
+            <div className="flex justify-between items-center pt-8 border-t border-slate-200">
+              <div>
+                <span className="text-slate-400 uppercase tracking-[0.2em] text-[10px] font-bold">Grand Total</span>
+                <p className="text-4xl font-black text-slate-900">₹{calculateGrandTotal().toLocaleString()}</p>
+              </div>
+              <div className="flex gap-4">
+                <Button type="button" variant="outline" className="h-12 px-8 font-bold text-base" onClick={() => setIsCreating(false)}>Cancel</Button>
+                <Button type="submit" disabled={saving} className="h-12 px-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-lg shadow-indigo-100">
+                  {saving ? "Generating..." : "Generate Quote"}
+                </Button>
+              </div>
             </div>
-            
+
           </form>
         </DialogContent>
       </Dialog>
