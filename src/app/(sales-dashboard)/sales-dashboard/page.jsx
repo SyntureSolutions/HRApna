@@ -1,192 +1,214 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useSession } from "@/context/SessionContext";
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { TrendingUp, Users, Bell, Trophy, ArrowUpRight, Clock } from "lucide-react";
 import { motion } from "framer-motion";
-import { 
-  Users, 
-  DollarSign, 
-  CheckCircle, 
-  Clock, 
-  Plus, 
-  ArrowUpRight,
-  TrendingUp,
-  Briefcase
-} from "lucide-react";
 
-// Components
-import { KPICard } from "@/components/sales/KPICard";
-import { SalesChart } from "@/components/sales/SalesChart";
-import { PipelineSnapshot } from "@/components/sales/PipelineSnapshot";
-import { ActivityFeed } from "@/components/sales/ActivityFeed";
-import { TaskSection } from "@/components/sales/TaskSection";
-import { Skeleton } from "@/components/ui/skeleton";
+const STAGE_COLORS = {
+  "Prospecting": "bg-slate-100 text-slate-700",
+  "Qualification": "bg-blue-100 text-blue-700",
+  "Proposal": "bg-amber-100 text-amber-700",
+  "Negotiation": "bg-purple-100 text-purple-700",
+  "Closed Won": "bg-emerald-100 text-emerald-700",
+  "Closed Lost": "bg-red-100 text-red-700",
+};
+
+const LEAD_STATUS_COLORS = {
+  "New": "bg-indigo-100 text-indigo-700",
+  "Contacted": "bg-blue-100 text-blue-700",
+  "Qualified": "bg-green-100 text-green-700",
+  "Opportunity": "bg-amber-100 text-amber-700",
+  "Lost": "bg-red-100 text-red-700",
+};
+
+function StatCard({ label, value, icon: Icon, color, prefix = "" }) {
+  return (
+    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-start gap-4">
+      <div className={`p-3 rounded-xl ${color}`}>
+        <Icon className="w-5 h-5" />
+      </div>
+      <div>
+        <p className="text-slate-500 font-semibold text-xs uppercase tracking-wider mb-1">{label}</p>
+        <p className="text-3xl font-bold text-slate-900">{prefix}{typeof value === "number" ? value.toLocaleString("en-IN") : value}</p>
+      </div>
+    </div>
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm animate-pulse">
+      <div className="h-4 bg-slate-200 rounded w-1/2 mb-4"></div>
+      <div className="h-8 bg-slate-200 rounded w-1/3"></div>
+    </div>
+  );
+}
 
 export default function SalesDashboardPage() {
   const { user } = useSession();
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [pipeline, setPipeline] = useState([]);
-  const [activities, setActivities] = useState([]);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchStats = async () => {
+      setLoading(true);
+      setError(null);
       try {
-        setLoading(true);
-        const [pipelineRes, activitiesRes] = await Promise.all([
-          axios.get("/api/sales/pipeline"),
-          axios.get("/api/sales/activities")
-        ]);
-        
-        if (pipelineRes.data.success) setPipeline(pipelineRes.data.data);
-        if (activitiesRes.data.success) setActivities(activitiesRes.data.data);
-      } catch (error) {
-        console.error("Dashboard Data Fetch Error:", error);
+        const res = await fetch("/api/sales/dashboard");
+        const data = await res.json();
+        if (data.success) {
+          setStats(data.data);
+        } else {
+          setError(data.error || "Failed to load dashboard data.");
+        }
+      } catch (err) {
+        setError("Network error — could not reach the server.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchData();
+    fetchStats();
   }, []);
-
-  const metrics = [
-    {
-      title: "Active Deals",
-      value: pipeline.length,
-      trend: "up",
-      trendValue: 12,
-      icon: Briefcase,
-      color: "text-indigo-600",
-      bg: "bg-indigo-50"
-    },
-    {
-      title: "Pipeline Value",
-      value: `₹${pipeline.reduce((sum, d) => sum + d.dealValue, 0).toLocaleString()}`,
-      trend: "up",
-      trendValue: 8,
-      icon: DollarSign,
-      color: "text-emerald-600",
-      bg: "bg-emerald-50"
-    },
-    {
-      title: "Deals Won",
-      value: pipeline.filter(d => d.stage === "Closed Won").length,
-      trend: "up",
-      trendValue: 5,
-      icon: CheckCircle,
-      color: "text-blue-600",
-      bg: "bg-blue-50"
-    },
-    {
-      title: "Conversion Rate",
-      value: "24%",
-      trend: "down",
-      trendValue: 2,
-      icon: TrendingUp,
-      color: "text-rose-600",
-      bg: "bg-rose-50"
-    }
-  ];
-
-  if (loading) {
-    return (
-      <div className="space-y-8 animate-pulse">
-        <div className="h-32 w-full bg-slate-100 rounded-2xl" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-40 bg-slate-100 rounded-2xl" />)}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-           <div className="lg:col-span-2 h-96 bg-slate-100 rounded-2xl" />
-           <div className="h-96 bg-slate-100 rounded-2xl" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-8 pb-12"
+      initial={{ opacity: 0, y: 10 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="space-y-6"
     >
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
-           <ArrowUpRight className="w-64 h-64 text-indigo-600 rotate-12" />
-        </div>
-        
-        <div className="space-y-2 relative z-10">
-          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">
-            Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-500">{user?.name}</span>
-          </h1>
-          <p className="text-slate-500 text-lg max-w-2xl">
-            You have <span className="text-indigo-600 font-bold">12 new leads</span> to follow up on today. Your sales momentum is up 15% from last week.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 relative z-10">
-           <button className="flex items-center gap-2 px-6 py-3.5 bg-white border border-slate-200 text-slate-700 font-bold rounded-2xl hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm active:scale-95">
-              Set Goal
-           </button>
-           <button className="flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-bold rounded-2xl hover:shadow-lg hover:shadow-indigo-200 transition-all active:scale-95">
-              <Plus className="w-5 h-5" />
-              Add Opportunity
-           </button>
-        </div>
+      {/* Welcome Banner */}
+      <div className="bg-gradient-to-r from-indigo-600 to-indigo-500 rounded-xl p-8 text-white shadow-md">
+        <h1 className="text-3xl font-bold tracking-tight mb-1">
+          Welcome back, {user?.name} 👋
+        </h1>
+        <p className="text-indigo-200 text-base">
+          Here is your real-time CRM overview for today.
+        </p>
       </div>
 
-      {/* KPI Section */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-         {metrics.map((metric, idx) => (
-           <KPICard 
-             key={idx}
-             title={metric.title}
-             value={metric.value}
-             trend={metric.trend}
-             trendValue={metric.trendValue}
-             icon={metric.icon}
-             colorClass={metric.color}
-             bgClass={metric.bg}
-           />
-         ))}
+      {/* Error State */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm font-medium">
+          ⚠️ {error}
+        </div>
+      )}
+
+      {/* KPI Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        {loading ? (
+          [1, 2, 3, 4].map(i => <SkeletonCard key={i} />)
+        ) : (
+          <>
+            <StatCard
+              label="Active Deals"
+              value={stats?.activeDeals ?? 0}
+              icon={TrendingUp}
+              color="bg-indigo-50 text-indigo-600"
+            />
+            <StatCard
+              label="Pipeline Value"
+              value={stats?.pipelineValue ?? 0}
+              icon={ArrowUpRight}
+              color="bg-emerald-50 text-emerald-600"
+              prefix="₹"
+            />
+            <StatCard
+              label="Upcoming Follow-ups"
+              value={stats?.pendingFollowUps ?? 0}
+              icon={Bell}
+              color="bg-amber-50 text-amber-600"
+            />
+            <StatCard
+              label="Deals Won (This Month)"
+              value={stats?.dealsWonThisMonth ?? 0}
+              icon={Trophy}
+              color="bg-purple-50 text-purple-600"
+            />
+          </>
+        )}
       </div>
 
-      {/* Main Stats Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <SalesChart />
-        <PipelineSnapshot data={pipeline} />
-      </div>
+      {/* Bottom: Recent Deals + Recent Leads */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Deals */}
+        <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between p-5 border-b border-slate-100">
+            <h2 className="font-bold text-slate-800 flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-indigo-500" />
+              Recent Pipeline Deals
+            </h2>
+            <a href="/sales-dashboard/pipeline" className="text-xs text-indigo-600 font-semibold hover:underline">
+              View All →
+            </a>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {loading ? (
+              <div className="p-6 text-center text-slate-400 animate-pulse text-sm">Loading...</div>
+            ) : stats?.recentDeals?.length === 0 ? (
+              <div className="p-8 text-center text-slate-400 text-sm">
+                <TrendingUp className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                No pipeline deals yet. Add your first deal!
+              </div>
+            ) : (
+              stats?.recentDeals?.map((deal) => (
+                <div key={deal._id} className="flex items-center justify-between px-5 py-4">
+                  <div>
+                    <p className="font-semibold text-slate-800 text-sm">{deal.dealName}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{deal.accountId?.companyName || "Unknown Account"}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-slate-900 text-sm">₹{deal.dealValue?.toLocaleString("en-IN")}</p>
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full mt-1 inline-block ${STAGE_COLORS[deal.stage] || "bg-slate-100 text-slate-600"}`}>
+                      {deal.stage}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
 
-      {/* Bottom Insights Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-         <TaskSection />
-         <ActivityFeed activities={activities.slice(0, 5)} />
-         
-         {/* Quick Action Summary Card */}
-         <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-8 text-white relative overflow-hidden shadow-xl lg:col-span-1">
-            <div className="absolute -right-12 -bottom-12 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl" />
-            
-            <h3 className="text-2xl font-bold mb-4">Pipeline Velocity</h3>
-            <p className="text-slate-400 mb-8 leading-relaxed">
-               Your average deal closure time has decreased by <span className="text-emerald-400 font-bold">3 days</span> this month. Keep up the high engagement!
-            </p>
-            
-            <div className="space-y-4">
-               <div className="flex justify-between items-center bg-white/5 p-4 rounded-2xl border border-white/10">
-                  <span className="text-slate-300 text-sm">Avg. Deal Size</span>
-                  <span className="font-bold text-lg">₹42,500</span>
-               </div>
-               <div className="flex justify-between items-center bg-white/5 p-4 rounded-2xl border border-white/10">
-                  <span className="text-slate-300 text-sm">Sales Cycle</span>
-                  <span className="font-bold text-lg">18 Days</span>
-               </div>
-            </div>
-            
-            <button className="w-full mt-8 py-4 bg-indigo-500 hover:bg-indigo-400 text-white font-bold rounded-2xl transition-all shadow-lg active:scale-95">
-               View Full Report
-            </button>
-         </div>
+        {/* Recent Leads */}
+        <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between p-5 border-b border-slate-100">
+            <h2 className="font-bold text-slate-800 flex items-center gap-2">
+              <Users className="w-4 h-4 text-indigo-500" />
+              Recent Leads
+            </h2>
+            <a href="/sales-dashboard/leads" className="text-xs text-indigo-600 font-semibold hover:underline">
+              View All →
+            </a>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {loading ? (
+              <div className="p-6 text-center text-slate-400 animate-pulse text-sm">Loading...</div>
+            ) : stats?.recentLeads?.length === 0 ? (
+              <div className="p-8 text-center text-slate-400 text-sm">
+                <Users className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                No leads yet. Capture your first lead!
+              </div>
+            ) : (
+              stats?.recentLeads?.map((lead) => (
+                <div key={lead._id} className="flex items-center justify-between px-5 py-4">
+                  <div>
+                    <p className="font-semibold text-slate-800 text-sm">{lead.name}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{lead.company || "No Company"} · {lead.source}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-block ${LEAD_STATUS_COLORS[lead.status] || "bg-slate-100 text-slate-600"}`}>
+                      {lead.status}
+                    </span>
+                    <p className="text-xs text-slate-400 mt-1">Score: {lead.leadScore}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </div>
     </motion.div>
   );

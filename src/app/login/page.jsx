@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSession } from "@/context/SessionContext";
 import { useLanguage } from "@/context/LanguageContext";
 import {
@@ -33,6 +33,18 @@ const LoginPage = () => {
     role: "employee",
   });
   const [rememberMe, setRememberMe] = useState(false);
+  const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsRoleDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const router = useRouter();
 
@@ -219,24 +231,63 @@ const LoginPage = () => {
               </div>
             )}
 
-            {/* Role Selection Tabs */}
-            <div className="flex flex-wrap p-1 bg-slate-100 rounded-xl gap-1">
-              {roles.map(role => {
-                const isActive = formData.role === role.value;
-                return (
-                  <button
-                    key={role.value}
-                    type="button"
-                    onClick={() => setFormData(prev => ({ ...prev, role: role.value }))}
-                    className={`flex-1 min-w-[30%] flex items-center justify-center py-2 px-1 text-xs font-medium rounded-lg transition-all duration-200 ${isActive
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                      }`}
-                  >
-                    {role.label}
-                  </button>
-                )
-              })}
+            {/* Role Selection Dropdown */}
+            <div className="space-y-3 relative" ref={dropdownRef}>
+              <label className="block text-sm font-semibold text-slate-700 ml-1">
+                {t("selectRole") || "Select Your Role"}
+              </label>
+              
+              <button
+                type="button"
+                onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
+                className={`w-full flex items-center justify-between p-3.5 bg-white border-2 rounded-2xl transition-all duration-300 ${isRoleDropdownOpen ? 'border-indigo-600 ring-4 ring-indigo-50 shadow-sm' : 'border-slate-100 hover:border-indigo-200 hover:bg-slate-50/50'}`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-indigo-50 rounded-xl text-indigo-600 transition-colors">
+                    <selectedRole.usernameIcon className="w-5 h-5" />
+                  </div>
+                  <span className="font-bold text-sm text-slate-700 uppercase tracking-wider">
+                    {selectedRole.label}
+                  </span>
+                </div>
+                <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isRoleDropdownOpen ? 'rotate-180 text-indigo-600' : ''}`} />
+              </button>
+
+              {/* Dropdown Menu */}
+              {isRoleDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-2xl z-50 py-2 animate-in fade-in zoom-in-95 duration-200 origin-top">
+                  <div className="max-h-64 overflow-y-auto px-2 space-y-1">
+                    {roles.map(role => {
+                      const isActive = formData.role === role.value;
+                      const Icon = role.usernameIcon;
+                      return (
+                        <button
+                          key={role.value}
+                          type="button"
+                          onClick={() => {
+                            setFormData(prev => ({ ...prev, role: role.value }));
+                            setIsRoleDropdownOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 ${isActive
+                            ? 'bg-indigo-600 text-white shadow-md'
+                            : 'hover:bg-slate-50 text-slate-600'
+                            }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <span className="font-bold text-xs uppercase tracking-wide">
+                              {role.label}
+                            </span>
+                          </div>
+                          {isActive && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Username Input */}
@@ -256,9 +307,9 @@ const LoginPage = () => {
                   onChange={handleChange}
                   onKeyPress={handleKeyPress}
                   placeholder={selectedRole.usernamePlaceholder}
-                  className={`w-full pl-10 pr-4 py-3 bg-slate-50 border rounded-xl outline-none transition-all duration-200 ${errors.username
-                    ? "border-red-300 focus:ring-2 focus:ring-red-100 bg-red-50/30"
-                    : "border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 placeholder:text-slate-400"
+                  className={`w-full pl-10 pr-4 py-3.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.username
+                    ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
+                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400"
                     }`}
                 />
               </div>
@@ -282,9 +333,9 @@ const LoginPage = () => {
                   onChange={handleChange}
                   onKeyPress={handleKeyPress}
                   placeholder={selectedRole.passwordPlaceholder}
-                  className={`w-full pl-10 pr-12 py-3 bg-slate-50 border rounded-xl outline-none transition-all duration-200 ${errors.password
-                    ? "border-red-300 focus:ring-2 focus:ring-red-100 bg-red-50/30"
-                    : "border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 placeholder:text-slate-400"
+                  className={`w-full pl-10 pr-12 py-3.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.password
+                    ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
+                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400"
                     }`}
                 />
                 <button
@@ -367,53 +418,23 @@ const LoginPage = () => {
             </p>
           </div>
 
-          {/* Dashboard Mockup/Visual */}
-          <div className="relative w-full aspect-[16/10] bg-white/10 backdrop-blur-md rounded-xl border border-white/20 p-4 shadow-2xl flex flex-col gap-4 overflow-hidden">
-
-            {/* Fake Header */}
-            <div className="flex items-center justify-between">
-              <div className="w-24 h-6 bg-white/20 rounded-md"></div>
-              <div className="flex gap-2">
-                <div className="w-6 h-6 bg-white/20 rounded-full"></div>
-                <div className="w-6 h-6 bg-white/20 rounded-full"></div>
+          {/* Dashboard Hero Image */}
+          <div className="relative w-full aspect-[16/10] bg-white rounded-2xl border border-white/20 shadow-2xl overflow-hidden group">
+            <img 
+              src="/images/hr_hero.png" 
+              alt="HR & Payroll Management System"
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            {/* Overlay Gradient for better text readability and premium look */}
+            <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/40 via-transparent to-transparent"></div>
+            
+            {/* Subtle Floating Elements/Badges for identification */}
+            <div className="absolute top-4 left-4 flex gap-2">
+              <div className="px-3 py-1 bg-white/90 backdrop-blur-sm rounded-full text-[10px] font-bold text-indigo-600 shadow-sm border border-white/50 uppercase tracking-wider">
+                HR Core
               </div>
-            </div>
-
-            {/* Fake Content Grid */}
-            <div className="grid grid-cols-3 gap-4 flex-1">
-              {/* Card 1 */}
-              <div className="bg-white/10 rounded-lg p-3 col-span-1 flex flex-col justify-between">
-                <div className="w-8 h-8 bg-indigo-500/50 rounded-md mb-2"></div>
-                <div className="space-y-2">
-                  <div className="w-16 h-3 bg-white/30 rounded"></div>
-                  <div className="w-20 h-5 bg-white rounded"></div>
-                </div>
-              </div>
-              {/* Card 2 */}
-              <div className="bg-white/10 rounded-lg p-3 col-span-2 relative overflow-hidden">
-                <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-indigo-500/30 to-transparent"></div>
-                <div className="flex items-end gap-2 h-full pb-2 px-2">
-                  <div className="w-full bg-white/30 rounded-t-sm h-[40%]"></div>
-                  <div className="w-full bg-white/50 rounded-t-sm h-[70%]"></div>
-                  <div className="w-full bg-indigo-400 rounded-t-sm h-[50%]"></div>
-                  <div className="w-full bg-white/30 rounded-t-sm h-[60%]"></div>
-                  <div className="w-full bg-white/20 rounded-t-sm h-[30%]"></div>
-                </div>
-              </div>
-              {/* Bottom Table Fake */}
-              <div className="bg-white/20 rounded-lg col-span-3 p-3 space-y-2">
-                <div className="w-full h-8 bg-white/10 rounded flex items-center px-2 gap-4">
-                  <div className="w-4 h-4 rounded-full bg-white/30"></div>
-                  <div className="w-20 h-2 bg-white/30 rounded"></div>
-                  <div className="flex-1"></div>
-                  <div className="w-12 h-2 bg-white/30 rounded"></div>
-                </div>
-                <div className="w-full h-8 bg-white/5 rounded flex items-center px-2 gap-4">
-                  <div className="w-4 h-4 rounded-full bg-white/20"></div>
-                  <div className="w-16 h-2 bg-white/20 rounded"></div>
-                  <div className="flex-1"></div>
-                  <div className="w-10 h-2 bg-white/20 rounded"></div>
-                </div>
+              <div className="px-3 py-1 bg-white/90 backdrop-blur-sm rounded-full text-[10px] font-bold text-emerald-600 shadow-sm border border-white/50 uppercase tracking-wider">
+                Payroll
               </div>
             </div>
           </div>

@@ -1,4 +1,3 @@
-// src/app/layout.js
 import { SessionProvider } from '@/context/SessionContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { Toaster } from 'sonner';
@@ -6,6 +5,14 @@ import { Inter } from 'next/font/google';
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 import './globals.css';
 import Script from "next/script";
+import { Roboto } from 'next/font/google';
+
+const roboto = Roboto({
+  weight: ['300', '400', '500', '700'],
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-roboto',
+});
 
 export const metadata = {
   title: 'Bizmate',
@@ -14,9 +21,9 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={roboto.variable}>
       <head />
-      <body className={`${inter.variable} font-sans`} suppressHydrationWarning>
+      <body suppressHydrationWarning className={roboto.className}>
         <Script
           src="https://upload-widget.cloudinary.com/global/all.js"
           strategy="afterInteractive"

@@ -4,18 +4,19 @@ import { useState, useEffect, useMemo } from "react";
 import { useSession } from "@/context/SessionContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import toast from "react-hot-toast";
-import { 
-  Building2, 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Plus, 
-  Search, 
-  Filter, 
+import {
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Plus,
+  Search,
+  Filter,
   MoreVertical,
   Briefcase,
   Users,
@@ -34,11 +35,11 @@ export default function AccountsPage() {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  
+
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    companyName: "", industry: "", contactPerson: "", email: "", phone: "", 
+    companyName: "", industry: "", contactPerson: "", email: "", phone: "",
     address: { street: "", city: "", state: "", zipCode: "", country: "" }
   });
 
@@ -62,7 +63,7 @@ export default function AccountsPage() {
   };
 
   const filteredAccounts = useMemo(() => {
-    return accounts.filter(acc => 
+    return accounts.filter(acc =>
       acc.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (acc.industry && acc.industry.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (acc.contactPerson && acc.contactPerson.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -88,7 +89,7 @@ export default function AccountsPage() {
         });
         fetchAccounts();
       } else {
-         toast.error(data.error);
+        toast.error(data.error);
       }
     } catch (error) {
       toast.error("An error occurred");
@@ -119,173 +120,84 @@ export default function AccountsPage() {
 
   return (
     <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-8 pb-12"
+      initial={{ opacity: 0, y: 15 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.5 }}
+      className="space-y-6 max-w-7xl mx-auto pb-12"
     >
-      {/* Premium Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
-           <Building2 className="w-64 h-64 text-indigo-600 rotate-12" />
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Client Accounts</h1>
+          <p className="text-slate-500 text-lg mt-1">Manage organizational profiles and client details.</p>
         </div>
-        
-        <div className="space-y-2 relative z-10">
-          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">
-            Client <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-500">Accounts</span>
-          </h1>
-          <p className="text-slate-500 text-lg max-w-2xl">
-            Streamline your customer relationships. Manage organizational profiles, contacts, and historical engagement data in one place.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 relative z-10">
-           <Button 
-             onClick={() => setIsCreating(true)} 
-             className="px-6 py-7 bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-bold rounded-2xl hover:shadow-lg hover:shadow-indigo-200 transition-all active:scale-95 text-base"
-           >
-              <Plus className="w-5 h-5 mr-2" />
-              Add New Account
-           </Button>
-        </div>
-      </div>
-
-      {/* Stats Quick View */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {accountStats.map((stat, idx) => (
-          <KPICard 
-            key={idx}
-            title={stat.title}
-            value={stat.value}
-            icon={stat.icon}
-            colorClass={stat.color}
-            bgClass={stat.bg}
-          />
-        ))}
-      </div>
-
-      {/* Toolbar */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-white/50 p-2 rounded-2xl border border-slate-100 shadow-sm backdrop-blur-sm">
-        <div className="relative w-full md:w-96 group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
-          <Input 
-            placeholder="Search accounts, industries, or contacts..." 
-            className="pl-12 h-12 bg-white border-slate-100 rounded-xl focus-visible:ring-indigo-500 focus-visible:border-indigo-500 transition-all"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <Button variant="outline" className="h-12 px-5 border-slate-100 bg-white rounded-xl text-slate-600 hover:bg-slate-50 gap-2">
-            <Filter className="w-4 h-4" />
-            Filter
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <div className="relative flex-1 md:flex-none">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input 
+              placeholder="Search accounts..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-12 w-full md:w-72 bg-slate-50 border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-100 transition-all"
+            />
+          </div>
+          <Button onClick={() => setIsCreating(true)} className="h-12 px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-3 text-base font-bold transition-all shadow-lg shadow-indigo-100 rounded-xl shrink-0">
+            <Building2 className="w-5 h-5" />
+            Add New Account
           </Button>
-          <p className="text-sm text-slate-500 font-medium ml-2">
-            Showing <span className="text-slate-900 font-bold">{filteredAccounts.length}</span> accounts
-          </p>
         </div>
       </div>
 
-      {/* Accounts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <AnimatePresence mode="popLayout">
-          {filteredAccounts.length === 0 ? (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="col-span-full py-20 bg-white rounded-3xl border border-dashed border-slate-200 flex flex-col items-center justify-center text-center space-y-4"
-            >
-              <div className="p-6 bg-slate-50 rounded-full">
-                <Search className="w-12 h-12 text-slate-300" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-slate-900">No accounts found</h3>
-                <p className="text-slate-500 max-w-xs mx-auto">Try adjusting your search query or add a new account to get started.</p>
-              </div>
-              <Button onClick={() => setSearchQuery("")} variant="link" className="text-indigo-600 font-bold">Clear all filters</Button>
-            </motion.div>
-          ) : (
-            filteredAccounts.map((acc, idx) => (
-              <motion.div
-                key={acc._id}
-                layout
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.3, delay: idx * 0.05 }}
-              >
-                <DashboardCard noPadding className="group">
-                  <div className="p-6 space-y-6">
-                    <div className="flex justify-between items-start">
-                      <div className="flex gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-50 flex items-center justify-center text-indigo-600 font-bold text-xl border border-indigo-100 shadow-sm transition-transform group-hover:scale-110">
-                          {acc.companyName.charAt(0)}
-                        </div>
-                        <div>
-                          <h3 className="font-bold text-lg text-slate-900 line-clamp-1 group-hover:text-indigo-600 transition-colors">
-                            {acc.companyName}
-                          </h3>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-md uppercase tracking-wider">
-                              {acc.industry || "General"}
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-400">#{acc.accountId}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <button className="p-2 text-slate-300 hover:text-slate-600 transition-colors">
-                        <MoreVertical className="w-5 h-5" />
-                      </button>
-                    </div>
-
-                    <div className="space-y-4 border-t border-slate-50 pt-5">
-                      {acc.contactPerson && (
-                        <div className="flex items-center gap-3 text-sm">
-                           <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
-                             <Users className="w-4 h-4" />
-                           </div>
-                           <span className="font-semibold text-slate-700">{acc.contactPerson}</span>
-                        </div>
-                      )}
-                      
-                      <div className="grid grid-cols-1 gap-3">
-                        {acc.email && (
-                          <div className="flex items-center gap-3 text-sm text-slate-500 hover:text-indigo-600 transition-colors group/link">
-                             <Mail className="w-4 h-4 text-slate-400 group-hover/link:text-indigo-400" />
-                             <span className="truncate">{acc.email}</span>
-                          </div>
-                        )}
-                        {acc.phone && (
-                          <div className="flex items-center gap-3 text-sm text-slate-500 hover:text-indigo-600 transition-colors group/link">
-                             <Phone className="w-4 h-4 text-slate-400 group-hover/link:text-indigo-400" />
-                             <span>{acc.phone}</span>
-                          </div>
-                        )}
-                        {acc.address?.city && (
-                          <div className="flex items-center gap-3 text-sm text-slate-500">
-                             <MapPin className="w-4 h-4 text-slate-400" />
-                             <span className="truncate">{acc.address.city}, {acc.address.country}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {loading ? (
+          <div className="col-span-full text-center py-12 text-slate-500">Loading accounts...</div>
+        ) : filteredAccounts.length === 0 ? (
+          <div className="col-span-full bg-white border border-dashed border-slate-300 rounded-xl p-12 flex flex-col items-center justify-center text-slate-500">
+            <Building2 className="w-12 h-12 mb-4 text-slate-400" />
+            <p className="font-semibold text-lg text-slate-700">No Target Accounts</p>
+            <p className="text-sm">Click "Add New Account" to register an organization or clear search.</p>
+          </div>
+        ) : (
+          filteredAccounts.map((acc) => (
+            <Card key={acc._id} className="bg-white border-slate-200 hover:border-indigo-400 transition-all shadow-sm hover:shadow-md rounded-2xl">
+              <CardContent className="p-8">
+                <div className="flex justify-between items-start mb-6">
+                  <div className="flex-1">
+                    <h3 className="font-extrabold text-xl leading-tight text-slate-900 mb-2 truncate" title={acc.companyName}>{acc.companyName}</h3>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full">{acc.industry || 'General Industry'}</span>
                   </div>
+                  <span className="text-[10px] font-mono text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100 whitespace-nowrap ml-4">{acc.accountId}</span>
+                </div>
 
-                  <div className="flex border-t border-slate-50">
-                    <button className="flex-1 py-4 text-xs font-bold text-slate-500 hover:bg-slate-50 hover:text-indigo-600 border-r border-slate-50 transition-all flex items-center justify-center gap-2">
-                       <Edit2 className="w-3.5 h-3.5" />
-                       Edit
-                    </button>
-                    <button className="flex-1 py-4 text-xs font-bold text-slate-500 hover:bg-slate-50 hover:text-indigo-600 transition-all flex items-center justify-center gap-2">
-                       <ExternalLink className="w-3.5 h-3.5" />
-                       View Pipeline
-                    </button>
-                  </div>
-                </DashboardCard>
-              </motion.div>
-            ))
-          )}
-        </AnimatePresence>
+                <div className="space-y-4 mt-8 text-sm text-slate-600 border-t border-slate-100 pt-6">
+                  {acc.contactPerson && (
+                    <div className="flex items-start gap-2">
+                      <span className="text-slate-400 font-semibold w-16">Contact:</span>
+                      <span className="text-slate-800 font-medium">{acc.contactPerson}</span>
+                    </div>
+                  )}
+                  {acc.email && (
+                    <div className="flex items-center gap-2">
+                      <Mail className="w-4 h-4 text-slate-400" />
+                      {acc.email}
+                    </div>
+                  )}
+                  {acc.phone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="w-4 h-4 text-slate-400" />
+                      {acc.phone}
+                    </div>
+                  )}
+                  {acc.address?.city && (
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-slate-400" />
+                      {acc.address.city}, {acc.address.country}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
       </div>
 
       {/* Modal - Themed to match */}
@@ -293,7 +205,7 @@ export default function AccountsPage() {
         <DialogContent className="sm:max-w-[550px] rounded-[2rem] p-0 overflow-hidden border-none shadow-2xl">
           <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-8 text-white relative">
             <div className="absolute top-0 right-0 p-8 opacity-10">
-               <Building2 className="w-32 h-32" />
+              <Building2 className="w-32 h-32" />
             </div>
             <DialogTitle className="text-2xl font-bold">Register New Account</DialogTitle>
             <p className="text-indigo-100 mt-1">Fill in the details to create a new client profile.</p>
@@ -302,46 +214,43 @@ export default function AccountsPage() {
           <form onSubmit={handleCreate} className="p-8 space-y-6 bg-white">
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label className="text-slate-700 font-bold">Company Name</Label>
-                <Input required value={form.companyName} onChange={e => setForm({...form, companyName: e.target.value})} className="h-12 border-slate-100 rounded-xl focus:ring-indigo-500" placeholder="Acme Corp" />
+                <Label>Company Name</Label>
+                <Input required value={form.companyName} onChange={e => setForm({ ...form, companyName: e.target.value })} placeholder="Acme Corp" />
               </div>
               <div className="space-y-2">
-                <Label className="text-slate-700 font-bold">Industry</Label>
-                <Input value={form.industry} onChange={e => setForm({...form, industry: e.target.value})} className="h-12 border-slate-100 rounded-xl" placeholder="Technology" />
+                <Label>Industry</Label>
+                <Input value={form.industry} onChange={e => setForm({ ...form, industry: e.target.value })} placeholder="Technology" />
               </div>
             </div>
 
             <div className="space-y-2">
-               <Label className="text-slate-700 font-bold">Primary Contact Person</Label>
-               <Input value={form.contactPerson} onChange={e => setForm({...form, contactPerson: e.target.value})} className="h-12 border-slate-100 rounded-xl" placeholder="Jane Doe" />
+              <Label>Primary Contact Person</Label>
+              <Input value={form.contactPerson} onChange={e => setForm({ ...form, contactPerson: e.target.value })} placeholder="Jane Doe" />
             </div>
 
-            <div className="grid grid-cols-2 gap-6">
-               <div className="space-y-2">
-                 <Label className="text-slate-700 font-bold">Email</Label>
-                 <Input type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="h-12 border-slate-100 rounded-xl" />
-               </div>
-               <div className="space-y-2">
-                 <Label className="text-slate-700 font-bold">Phone Number</Label>
-                 <Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="h-12 border-slate-100 rounded-xl" />
-               </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Phone</Label>
+                <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+              </div>
             </div>
 
-            <div className="space-y-4 pt-4 border-t border-slate-50">
-               <Label className="text-slate-900 font-bold flex items-center gap-2">
-                 <MapPin className="w-4 h-4 text-indigo-500" />
-                 HQ Location
-               </Label>
-               <div className="grid grid-cols-2 gap-6">
-                  <Input value={form.address.city} onChange={e => setForm({...form, address: {...form.address, city: e.target.value}})} placeholder="City" className="h-12 border-slate-100 rounded-xl" />
-                  <Input value={form.address.country} onChange={e => setForm({...form, address: {...form.address, country: e.target.value}})} placeholder="Country" className="h-12 border-slate-100 rounded-xl" />
-               </div>
+            <div className="pt-4 border-t border-slate-100">
+              <Label className="text-slate-500 mb-2 block">HQ Location</Label>
+              <div className="grid grid-cols-2 gap-4">
+                <Input value={form.address.city} onChange={e => setForm({ ...form, address: { ...form.address, city: e.target.value } })} placeholder="City" />
+                <Input value={form.address.country} onChange={e => setForm({ ...form, address: { ...form.address, country: e.target.value } })} placeholder="Country" />
+              </div>
             </div>
-            
-            <div className="flex justify-end gap-3 pt-4">
-              <Button type="button" variant="ghost" onClick={() => setIsCreating(false)} className="h-12 px-8 font-bold text-slate-500 rounded-xl hover:bg-slate-50">Cancel</Button>
-              <Button type="submit" disabled={saving} className="h-12 px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-100">
-                 {saving ? "Saving..." : "Create Account"}
+
+            <div className="flex justify-end gap-4 mt-8">
+              <Button type="button" variant="outline" className="h-11 px-6 font-semibold" onClick={() => setIsCreating(false)}>Cancel</Button>
+              <Button type="submit" disabled={saving} className="h-11 px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md shadow-indigo-100">
+                {saving ? "Saving..." : "Create Account"}
               </Button>
             </div>
           </form>
