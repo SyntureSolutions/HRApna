@@ -1,7 +1,7 @@
 import FinanceDashboard from "@/components/finance/finance-dashboard";
 
 export const metadata = {
-    title: "Finance Hub | Bizmate",
+    title: "Finance Hub | WorkAxis",
     description: "Financial overview and command center",
 };
 

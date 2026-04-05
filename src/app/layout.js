@@ -15,8 +15,8 @@ const roboto = Roboto({
 });
 
 export const metadata = {
-  title: 'Bizmate',
-  description: 'Bizmate - Efficient HR and Operations Management',
+  title: 'WorkAxis',
+  description: 'WorkAxis - Efficient HR and Operations Management',
 };
 
 export default function RootLayout({ children }) {

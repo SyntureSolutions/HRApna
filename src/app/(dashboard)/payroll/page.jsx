@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Users, FileText, Calculator, BarChart3, Gift } from 'lucide-react';
 
 export const metadata = {
-  title: 'Payroll Management | Bizmate',
+  title: 'Payroll Management | WorkAxis',
   description: 'Manage employee payroll and compliance',
 };
 
