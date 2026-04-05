@@ -111,7 +111,7 @@ export default function SalesLayout({ children }) {
            <span className="ml-4 font-bold text-slate-800">Sales Dashboard</span>
         </div>
         
-        <main className="flex-1 overflow-y-auto bg-slate-50 relative p-8">
+        <main className="flex-1 overflow-y-auto bg-slate-50/50 relative p-4 lg:p-8">
           {children}
         </main>
       </div>

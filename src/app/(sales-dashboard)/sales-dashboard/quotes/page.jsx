@@ -1,14 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSession } from "@/context/SessionContext";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import toast from "react-hot-toast";
-import { FileText, Plus, Trash2, Download } from "lucide-react";
+import { FileText, Plus, Trash2, Download, Search, Filter, Briefcase, IndianRupee, Clock, CheckCircle2, MoreVertical, TrendingUp, Calendar } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { DashboardCard } from "@/components/sales/DashboardCard";
+import { KPICard } from "@/components/sales/KPICard";
+import { generateQuotationPDF } from "@/lib/utils/pdfGenerator";
+import axios from "axios";
 
 export default function QuotesPage() {
   const { user } = useSession();
@@ -16,6 +21,7 @@ export default function QuotesPage() {
   const [opportunities, setOpportunities] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -70,8 +76,7 @@ export default function QuotesPage() {
 
   const handleRemoveItem = (index) => {
     if (items.length === 1) return;
-    const newItems = items.filter((_, i) => i !== index);
-    setItems(newItems);
+    setItems(items.filter((_, i) => i !== index));
   };
 
   const handleItemChange = (index, field, value) => {
@@ -90,6 +95,38 @@ export default function QuotesPage() {
   const calculateGrandTotal = () => {
     return items.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
   };
+
+  const filteredQuotes = useMemo(() => {
+    return quotes.filter(q =>
+      q.quoteId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      q.accountId?.companyName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      q.opportunityId?.dealName?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [quotes, searchQuery]);
+
+  const stats = useMemo(() => [
+    {
+      title: "Total Quote Value",
+      value: `₹${quotes.reduce((sum, q) => sum + q.quoteValue, 0).toLocaleString()}`,
+      icon: IndianRupee,
+      color: "text-indigo-600",
+      bg: "bg-indigo-50"
+    },
+    {
+      title: "Active Proposals",
+      value: quotes.filter(q => q.status === "Approved").length,
+      icon: CheckCircle2,
+      color: "text-emerald-600",
+      bg: "bg-emerald-50"
+    },
+    {
+      title: "Pending Quotes",
+      value: quotes.filter(q => q.status === "Draft").length,
+      icon: Clock,
+      color: "text-amber-600",
+      bg: "bg-amber-50"
+    }
+  ], [quotes]);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -123,23 +160,53 @@ export default function QuotesPage() {
         toast.error(data.error);
       }
     } catch (error) {
-      toast.error("An error occurred");
+      toast.error(error.response?.data?.error || "Failed to create quote");
     } finally {
       setSaving(false);
     }
   };
 
+  const handleDownloadPDF = (quote) => {
+    toast.promise(
+      new Promise((resolve) => {
+        generateQuotationPDF(quote);
+        setTimeout(resolve, 1000);
+      }),
+      {
+        loading: 'Preparing professional PDF...',
+        success: 'PDF Downloaded!',
+        error: 'Failed to generate PDF',
+      }
+    );
+  };
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10">
-      <div className="flex justify-between items-center bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.5 }}
+      className="space-y-6 max-w-7xl mx-auto pb-10"
+    >
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
         <div>
           <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Quotations</h1>
           <p className="text-slate-500 text-lg mt-1">Generate pricing proposals and contracts for active Deals.</p>
         </div>
-        <Button onClick={() => setIsCreating(true)} className="h-12 px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-3 text-base font-bold transition-all shadow-lg shadow-indigo-100 rounded-xl">
-          <FileText className="w-5 h-5" />
-          Create Quote
-        </Button>
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <div className="relative flex-1 md:flex-none">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input 
+              placeholder="Search quotes..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-12 w-full md:w-72 bg-slate-50 border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-100 transition-all"
+            />
+          </div>
+          <Button onClick={() => setIsCreating(true)} className="h-12 px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-3 text-base font-bold transition-all shadow-lg shadow-indigo-100 rounded-xl shrink-0">
+            <FileText className="w-5 h-5" />
+            Create Quote
+          </Button>
+        </div>
       </div>
 
       <div className="bg-white border text-sm border-slate-200 rounded-xl overflow-hidden shadow-sm">
@@ -157,17 +224,17 @@ export default function QuotesPage() {
           <tbody>
             {loading ? (
               <tr><td colSpan="6" className="p-8 text-center text-slate-500">Loading Quotes...</td></tr>
-            ) : quotes.length === 0 ? (
+            ) : filteredQuotes.length === 0 ? (
               <tr>
                 <td colSpan="6" className="p-8 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center space-y-3">
                     <FileText className="w-10 h-10 text-slate-300" />
-                    <p>No quotations generated yet.</p>
+                    <p>No matching quotations found.</p>
                   </div>
                 </td>
               </tr>
             ) : (
-              quotes.map((quote) => (
+              filteredQuotes.map((quote) => (
                 <tr key={quote._id} className="border-b last:border-0 hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-5 font-mono font-bold text-slate-900">{quote.quoteId}</td>
                   <td className="px-6 py-5 font-medium text-slate-700">{quote.accountId?.companyName || "Unknown Account"}</td>
@@ -190,6 +257,7 @@ export default function QuotesPage() {
         </table>
       </div>
 
+      {/* Quote Builder Modal - Premium Styling */}
       <Dialog open={isCreating} onOpenChange={setIsCreating}>
         <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -277,6 +345,19 @@ export default function QuotesPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #e2e8f0;
+          border-radius: 10px;
+        }
+      `}</style>
+    </motion.div>
   );
 }

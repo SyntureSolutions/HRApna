@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSession } from "@/context/SessionContext";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import { motion, AnimatePresence } from "framer-motion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Search, Target, Briefcase, Zap, Trophy, ArrowRight, TrendingUp, Plus } from "lucide-react";
 import toast from "react-hot-toast";
-import { Plus } from "lucide-react";
 
 const STAGES = [
   "Prospecting",
@@ -19,13 +20,13 @@ const STAGES = [
   "Closed Lost",
 ];
 
-const STAGE_COLORS = {
-  "Prospecting": "border-slate-300 bg-slate-100",
-  "Qualification": "border-blue-300 bg-blue-50",
-  "Proposal": "border-amber-300 bg-amber-50",
-  "Negotiation": "border-purple-300 bg-purple-50",
-  "Closed Won": "border-emerald-400 bg-emerald-50",
-  "Closed Lost": "border-red-300 bg-red-50",
+const STAGE_CONFIG = {
+  "Prospecting": { color: "border-slate-300", bg: "bg-slate-50", text: "text-slate-600", icon: Search },
+  "Qualification": { color: "border-blue-400", bg: "bg-blue-50", text: "text-blue-600", icon: Target },
+  "Proposal": { color: "border-amber-400", bg: "bg-amber-50", text: "text-amber-600", icon: Briefcase },
+  "Negotiation": { color: "border-purple-400", bg: "bg-purple-50", text: "text-purple-600", icon: Zap },
+  "Closed Won": { color: "border-emerald-500", bg: "bg-emerald-50", text: "text-emerald-600", icon: Trophy },
+  "Closed Lost": { color: "border-red-400", bg: "bg-red-50", text: "text-red-600", icon: ArrowRight },
 };
 
 export default function PipelinePage() {
@@ -33,6 +34,7 @@ export default function PipelinePage() {
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,10 +70,17 @@ export default function PipelinePage() {
     } catch { }
   };
 
+  const filteredOpps = useMemo(() => {
+    return opportunities.filter(opp =>
+      opp.dealName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (opp.accountId?.companyName && opp.accountId.companyName.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
+  }, [opportunities, searchQuery]);
+
   const onDragEnd = async (result) => {
     const { destination, source, draggableId } = result;
     if (!destination) return;
-    if (destination.droppableId === source.droppableId) return; // Didn't change column
+    if (destination.droppableId === source.droppableId) return;
 
     const newStage = destination.droppableId;
 
@@ -98,7 +107,7 @@ export default function PipelinePage() {
       }
     } catch (err) {
       toast.error("Network error");
-      fetchPipeline(); // Revert
+      fetchPipeline();
     }
   };
 
@@ -127,27 +136,56 @@ export default function PipelinePage() {
     }
   };
 
-  if (loading) return <div className="p-8 text-center">Loading Pipeline...</div>;
+  const pipelineStats = [
+    { title: "Pipeline Value", value: `₹${opportunities.reduce((sum, o) => sum + o.dealValue, 0).toLocaleString()}`, icon: TrendingUp, color: "text-indigo-600", bg: "bg-indigo-50" },
+    { title: "Active Deals", value: opportunities.filter(o => o.stage !== "Closed Won" && o.stage !== "Closed Lost").length, icon: Zap, color: "text-blue-600", bg: "bg-blue-50" },
+    { title: "Win Rate", value: `${Math.round((opportunities.filter(o => o.stage === "Closed Won").length / Math.max(1, opportunities.filter(o => o.stage.startsWith("Closed")).length)) * 100)}%`, icon: Trophy, color: "text-emerald-600", bg: "bg-emerald-50" },
+  ];
+
+  if (loading) return (
+    <div className="space-y-8 animate-pulse p-8">
+      <div className="h-40 bg-white rounded-3xl border border-slate-100" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[1, 2, 3].map(i => <div key={i} className="h-32 bg-white rounded-2xl border border-slate-100" />)}
+      </div>
+      <div className="h-[600px] bg-white/50 rounded-3xl border border-slate-100" />
+    </div>
+  );
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)]">
-      <div className="flex justify-between items-center bg-white p-8 rounded-2xl border border-slate-200 shadow-sm mb-8 mx-2">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="flex flex-col h-[calc(100vh-6rem)]"
+    >
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm mb-8 mx-2">
         <div>
           <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Sales Pipeline</h1>
           <p className="text-slate-500 text-lg mt-1">Drag Deals across stages to navigate your sales funnel.</p>
         </div>
-        <Button onClick={() => setIsCreating(true)} className="h-12 px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-3 text-base font-bold transition-all shadow-lg shadow-indigo-100 rounded-xl">
-          <Plus className="w-5 h-5" />
-          Add Opportunity
-        </Button>
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <div className="relative flex-1 md:flex-none">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Input
+              placeholder="Search deals..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-12 w-full md:w-72 bg-slate-50 border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-100 transition-all"
+            />
+          </div>
+          <Button onClick={() => setIsCreating(true)} className="h-12 px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-3 text-base font-bold transition-all shadow-lg shadow-indigo-100 rounded-xl shrink-0">
+            <Plus className="w-5 h-5" />
+            Add Opportunity
+          </Button>
+        </div>
       </div>
 
-      {/* Kanban Board Container */}
-      <div className="flex-1 overflow-x-auto pb-4">
+      {/* Kanban Board Container - Flex Fill */}
+      <div className="flex-1 overflow-x-auto overflow-y-hidden pb-2 custom-scrollbar min-h-0">
         <DragDropContext onDragEnd={onDragEnd}>
-          <div className="flex gap-6 h-full min-w-max items-start px-2">
+          <div className="flex gap-4 h-full min-w-max items-start">
             {STAGES.map((stage) => {
-              const columnOpps = opportunities.filter(o => o.stage === stage);
+              const columnOpps = filteredOpps.filter(o => o.stage === stage);
               const columnTotal = columnOpps.reduce((sum, o) => sum + o.dealValue, 0);
 
               return (
@@ -174,7 +212,7 @@ export default function PipelinePage() {
                                 ref={provided.innerRef}
                                 {...provided.draggableProps}
                                 {...provided.dragHandleProps}
-                                className={`bg-white p-5 rounded-xl shadow-sm border-l-4 ${STAGE_COLORS[stage].split(' ')[0]} ${snapshot.isDragging ? 'shadow-xl ring-2 ring-indigo-500 rotate-2' : 'hover:shadow-md hover:border-indigo-400 transition-all border border-slate-100'}`}
+                                className={`bg-white p-5 rounded-xl shadow-sm border-l-4 ${STAGE_CONFIG[stage].color} ${snapshot.isDragging ? 'shadow-xl ring-2 ring-indigo-500 rotate-2' : 'hover:shadow-md hover:border-indigo-400 transition-all border border-slate-100'}`}
                               >
                                 <h4 className="font-extrabold text-slate-800 text-base leading-tight mb-2">{opp.dealName}</h4>
                                 <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mb-4">{opp.accountId?.companyName || 'Unknown Account'}</p>
@@ -198,16 +236,41 @@ export default function PipelinePage() {
         </DragDropContext>
       </div>
 
+      {/* Adding styles for scrollbar */}
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+          height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #e2e8f0;
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #cbd5e1;
+        }
+      `}</style>
+
+      {/* Modal - Themed to match Dashboard Style */}
       <Dialog open={isCreating} onOpenChange={setIsCreating}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Add New Deal</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4 mt-4">
+        <DialogContent className="sm:max-w-[550px] rounded-[2rem] p-0 overflow-hidden border-none shadow-2xl">
+          <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-8 text-white relative">
+            <div className="absolute top-0 right-0 p-8 opacity-10">
+              <Briefcase className="w-32 h-32" />
+            </div>
+            <DialogTitle className="text-2xl font-bold">Deploy New Opportunity</DialogTitle>
+            <p className="text-indigo-100 mt-1">Initialize a new deal in the sales funnel.</p>
+          </div>
+
+          <form onSubmit={handleCreate} className="p-8 space-y-6 bg-white">
             <div className="space-y-2">
               <Label>Deal Name</Label>
               <Input required value={form.dealName} onChange={e => setForm({ ...form, dealName: e.target.value })} placeholder="Enterprise Software License" />
             </div>
+
             <div className="space-y-2">
               <Label>Link Client Account</Label>
               <select required className="w-full p-2 border rounded-md" value={form.accountId} onChange={e => setForm({ ...form, accountId: e.target.value })}>
@@ -247,6 +310,6 @@ export default function PipelinePage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </motion.div>
   );
 }

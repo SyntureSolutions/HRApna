@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import dns from 'dns';
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
@@ -16,6 +17,15 @@ if (!cached) {
 
 async function dbConnect() {
   console.log('🔄 dbConnect() called');
+  
+  // Set DNS servers to follow Google and Cloudflare to ensure SRV records resolve correctly
+  // This is a fix for ECONNREFUSED issues on SRV lookups in certain network environments
+  try {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+    console.log('🌐 DNS servers set to 8.8.8.8, 1.1.1.1');
+  } catch (dnsError) {
+    console.warn('⚠️ Failed to set DNS servers, proceeding with defaults:', dnsError.message);
+  }
   
   if (cached.conn) {
     console.log('✅ Using cached MongoDB connection');

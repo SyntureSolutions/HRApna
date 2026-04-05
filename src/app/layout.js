@@ -1,6 +1,8 @@
 import { SessionProvider } from '@/context/SessionContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { Toaster } from 'sonner';
+import { Inter } from 'next/font/google';
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 import './globals.css';
 import Script from "next/script";
 import { Roboto } from 'next/font/google';

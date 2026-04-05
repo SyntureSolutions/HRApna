@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "@/context/SessionContext";
 import { TrendingUp, Users, Bell, Trophy, ArrowUpRight, Clock } from "lucide-react";
+import { motion } from "framer-motion";
 
 const STAGE_COLORS = {
   "Prospecting": "bg-slate-100 text-slate-700",
@@ -73,7 +74,12 @@ export default function SalesDashboardPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <motion.div 
+      initial={{ opacity: 0, y: 10 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="space-y-6"
+    >
       {/* Welcome Banner */}
       <div className="bg-gradient-to-r from-indigo-600 to-indigo-500 rounded-xl p-8 text-white shadow-md">
         <h1 className="text-3xl font-bold tracking-tight mb-1">
@@ -204,6 +210,6 @@ export default function SalesDashboardPage() {
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
