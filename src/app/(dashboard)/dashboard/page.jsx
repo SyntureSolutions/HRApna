@@ -15,13 +15,15 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useRouter } from 'next/navigation';
 
 export default function DashboardPage() {
-  const { user } = useSession();
+  const { user, loading: sessionLoading } = useSession();
   const { t } = useLanguage();
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
+    if (sessionLoading) return;
+
     try {
       if (user && user.role) {
         setRole(user.role.toLowerCase());
@@ -35,9 +37,9 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, sessionLoading]);
 
-  if (loading) {
+  if (sessionLoading || loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50">
         <div className="text-slate-700 font-semibold">{t("loadingDashboard")}</div>
@@ -822,7 +824,7 @@ export default function DashboardPage() {
   }
 
   // Admin Dashboard
-  if (role === 'admin') {
+  if (role === 'admin' || role === 'hr') {
     const stats = [
       {
         title: t("totalEmployees"),

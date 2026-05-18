@@ -23,7 +23,6 @@ export default function SalesLayout({ children }) {
   }
 
   const navItems = [
-    { label: "Dashboard", href: "/sales-dashboard", icon: LayoutDashboard },
     { label: "Accounts", href: "/sales-dashboard/accounts", icon: Users },
     { label: "Leads", href: "/sales-dashboard/leads", icon: UserPlus },
     { label: "Pipeline", href: "/sales-dashboard/pipeline", icon: CheckSquare },
@@ -37,7 +36,7 @@ export default function SalesLayout({ children }) {
         <div className="flex-shrink-0 p-6 border-b border-indigo-50 bg-white">
           <div className="flex items-center justify-start">
             <Link
-              href="/sales-dashboard"
+              href="/sales-dashboard/accounts"
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
               <img

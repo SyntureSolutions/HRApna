@@ -146,10 +146,10 @@ const LoginPage = () => {
         toast.success(t('loginSuccessful'));
         if (formData.role === "admin") router.push("/payroll/employees");
         else if (formData.role === "employee") router.push("/payroll/my-payslip");
-        else if (formData.role === "hr") router.push("/dashboard");
-        else if (formData.role === "supervisor") router.push("/dashboard");
+        else if (formData.role === "hr") router.push("/payroll/employees");
+        else if (formData.role === "supervisor") router.push("/payroll/attendance");
         else if (formData.role === "attendance_only") router.push("/payroll/attendance");
-        else if (formData.role === "sales") router.push("/sales-dashboard");
+        else if (formData.role === "sales") router.push("/sales-dashboard/accounts");
         else router.push("/");
       } else {
         const msg = response.message || t('loginFailed');

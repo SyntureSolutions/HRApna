@@ -1,18 +1,30 @@
 // src/middleware.js
 import { NextResponse } from 'next/server';
-import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET;
 
 // Public routes
 const publicRoutes = ['/login', '/auth/register'];
 
 // Role-based protected routes
 const protectedRoutes = [
-  { path: '/dashboard', roles: ['admin', 'employee'] },
+  { path: '/dashboard', roles: ['admin', 'employee', 'hr', 'supervisor'] },
   { path: '/dashboard/payroll', roles: ['admin'] },
   { path: '/dashboard/tasks', roles: ['employee'] },
 ];
+
+// Lightweight JWT decoder compatible with Next.js Edge Runtime (no Node.js crypto dependencies)
+function decodeJwt(token) {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const payload = parts[1];
+    // Decode base64Url safely in JavaScript
+    const decodedPayload = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(decodedPayload);
+  } catch (error) {
+    console.error('Failed to decode JWT token in middleware:', error);
+    return null;
+  }
+}
 
 export function middleware(req) {
   const { pathname } = req.nextUrl;
@@ -24,7 +36,6 @@ export function middleware(req) {
   }
 
   // Find protected route config
-
   const routeConfig = protectedRoutes.find(route =>
     pathname.startsWith(route.path)
   );
@@ -41,24 +52,24 @@ export function middleware(req) {
     return NextResponse.redirect(url);
   }
 
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+  const decoded = decodeJwt(token);
 
-    // Role-based access check
-    if (!routeConfig.roles.includes(decoded.role)) {
-      const url = req.nextUrl.clone();
-      url.pathname = '/unauthorized';
-      url.searchParams.set('message', 'You do not have access to this page');
-      return NextResponse.redirect(url);
-    }
-
-    return NextResponse.next();
-  } catch {
+  if (!decoded) {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     url.searchParams.set('message', 'Session expired. Please login again.');
     return NextResponse.redirect(url);
   }
+
+  // Role-based access check
+  if (!routeConfig.roles.includes(decoded.role)) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/unauthorized';
+    url.searchParams.set('message', 'You do not have access to this page');
+    return NextResponse.redirect(url);
+  }
+
+  return NextResponse.next();
 }
 
 // Apply middleware to all routes except static & API

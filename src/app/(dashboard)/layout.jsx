@@ -139,7 +139,6 @@ export default function DashboardLayout({ children }) {
   };
 
   const adminNavigation = [
-    { name: t("dashboard"), href: "/dashboard", icon: Home },
     { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
     {
       name: t("payrollManagement"),
@@ -331,7 +330,6 @@ export default function DashboardLayout({ children }) {
       href: "/payroll/attendance",
       icon: UserCheck,
     },
-    { name: t("teamDashboard") || "Team Dashboard", href: "/supervisor/dashboard", icon: BarChart3 },
     { name: t("teamGoals") || "Team Goals", href: "/talent/goals", icon: Target },
     { name: t("myPayslip"), href: "/payroll/my-payslip", icon: Receipt },
     { name: t("myPortal"), href: "/ess", icon: Eye },
@@ -341,7 +339,6 @@ export default function DashboardLayout({ children }) {
 
   // Employee navigation with only Dashboard and My Payslip
   let employeeNavigation = [
-    { name: t("dashboard"), href: "/dashboard", icon: Home },
     { name: t("myPortal"), href: "/ess", icon: Eye },
     { name: t("myTimesheet"), href: "/ess?tab=timesheets", icon: ListTodo },
     { name: t("myProjects"), href: "/tasks/projects", icon: Briefcase },
@@ -411,7 +408,6 @@ export default function DashboardLayout({ children }) {
   } else if (role === "hr") {
     // Basic HR base, but rely largely on granular permissions configured above
     navigation = applyGranularPermissions([
-      { name: t("dashboard"), href: "/dashboard", icon: Home },
       { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
       { name: t("myPortal"), href: "/ess", icon: Eye },
     ]);
@@ -451,11 +447,12 @@ export default function DashboardLayout({ children }) {
           <div className="flex items-center justify-start">
             <Link
               href={
-                role === 'admin' ? '/dashboard' :
-                  role === 'employee' ? '/dashboard' :
-                    role === 'supervisor' ? '/dashboard' :
-                      role === 'attendance_only' ? '/payroll/attendance' :
-                        '/dashboard'
+                role === 'admin' ? '/payroll/employees' :
+                  role === 'hr' ? '/payroll/employees' :
+                    role === 'employee' ? '/payroll/my-payslip' :
+                      role === 'supervisor' ? '/payroll/attendance' :
+                        role === 'attendance_only' ? '/payroll/attendance' :
+                          '/payroll/employees'
               }
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
