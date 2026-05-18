@@ -35,15 +35,17 @@ export default function SalesLayout({ children }) {
       {/* Sidebar */}
       <div className={`fixed lg:static inset-y-0 left-0 z-50 transform ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 w-80 bg-white shadow-xl border-r border-indigo-100 transition-transform duration-300 ease-in-out flex flex-col h-screen`}>
         <div className="flex-shrink-0 p-6 border-b border-indigo-50 bg-white">
-          <div className="flex items-center space-x-3 justify-center">
+          <div className="flex items-center justify-start">
             <Link
               href="/sales-dashboard"
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
-              <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shrink-0">
-                <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg>
-              </div>
-              <span className="text-xl font-bold text-slate-900 tracking-tight">WorkAxis</span>
+              <img
+                src="/Ishwa-logo-HRMS.png"
+                alt="Ishwa Logo"
+                className="h-8 w-auto object-contain shrink-0"
+              />
+              <span className="text-lg font-semibold text-slate-900 tracking-tight">Ishwa HRMS</span>
             </Link>
           </div>
         </div>
@@ -105,12 +107,12 @@ export default function SalesLayout({ children }) {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Mobile Header Menu Button */}
         <div className="lg:hidden bg-white border-b border-indigo-100 px-4 py-3 flex items-center">
-           <button onClick={() => setSidebarOpen(true)} className="text-slate-500 hover:text-slate-800">
-             <Menu className="w-6 h-6" />
-           </button>
-           <span className="ml-4 font-bold text-slate-800">Sales Dashboard</span>
+          <button onClick={() => setSidebarOpen(true)} className="text-slate-500 hover:text-slate-800">
+            <Menu className="w-6 h-6" />
+          </button>
+          <span className="ml-4 font-bold text-slate-800">Sales Dashboard</span>
         </div>
-        
+
         <main className="flex-1 overflow-y-auto bg-slate-50/50 relative p-4 lg:p-8">
           {children}
         </main>

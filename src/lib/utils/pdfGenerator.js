@@ -12,8 +12,8 @@ export const generateQuotationPDF = (quote) => {
     format: "a4",
   });
 
-  const companyName = "WORKAXIS CRM SOLUTIONS";
-  const companyAddress = "123 Business Avenue, Suite 500\nInnovation Park, NY 10001\ncontact@workaxis.com | +1 (555) 000-1234";
+  const companyName = "ISHWA CRM SOLUTIONS";
+  const companyAddress = "123 Business Avenue, Suite 500\nInnovation Park, NY 10001\ncontact@ishwa.com | +1 (555) 000-1234";
   
   // Colors
   const primaryColor = [79, 70, 229]; // Indigo-600
@@ -131,7 +131,7 @@ export const generateQuotationPDF = (quote) => {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(9);
   doc.setFont("helvetica", "italic");
-  doc.text("Thank you for choosing WorkAxis CRM. This is a computer-generated document.", 105, pageHeight - 10, { align: "center" });
+  doc.text("Thank you for choosing Ishwa CRM. This is a computer-generated document.", 105, pageHeight - 10, { align: "center" });
 
   // Save the PDF
   doc.save(`Quotation_${quote.quoteId}.pdf`);

@@ -448,7 +448,7 @@ export default function DashboardLayout({ children }) {
           } fixed inset-y-0 left-0 z-50 w-80 bg-white shadow-xl border-r border-indigo-100 transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-screen`}
       >
         <div className="flex-shrink-0 p-6 border-b border-indigo-50 bg-white">
-          <div className="flex items-center space-x-3 justify-center">
+          <div className="flex items-center justify-start">
             <Link
               href={
                 role === 'admin' ? '/dashboard' :
@@ -459,10 +459,12 @@ export default function DashboardLayout({ children }) {
               }
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
-              <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shrink-0">
-                <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg>
-              </div>
-              <span className="text-xl font-bold text-slate-900 tracking-tight">WorkAxis</span>
+              <img
+                src="/Ishwa-logo-HRMS.png"
+                alt="Ishwa Logo"
+                className="h-8 w-auto object-contain shrink-0"
+              />
+              <span className="text-lg font-semibold text-slate-900 tracking-tight">Ishwa HRMS</span>
             </Link>
           </div>
         </div>

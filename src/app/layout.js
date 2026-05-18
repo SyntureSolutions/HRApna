@@ -15,8 +15,11 @@ const roboto = Roboto({
 });
 
 export const metadata = {
-  title: 'WorkAxis',
-  description: 'WorkAxis - Efficient HR and Operations Management',
+  title: 'Ishwa HRMS',
+  description: 'Ishwa HRMS - Efficient HR and Operations Management',
+  icons: {
+    icon: '/Ishwa-logo-HRMS.png',
+  },
 };
 
 export default function RootLayout({ children }) {
