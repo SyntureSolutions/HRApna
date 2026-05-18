@@ -165,12 +165,12 @@ async function sendMismatchEmail(errors, failedCount, successCount, totalRecords
 }
 
 // Function to check and notify attendance thresholds
-async function checkAttendanceThresholds(date) {
+async function checkAttendanceThresholds(date, preFetchedThresholds = null) {
   try {
     console.log("🔍 Checking attendance thresholds for date:", date);
 
     // Get all active thresholds
-    const thresholds = await AttendanceThreshold.find({ isActive: true })
+    const thresholds = preFetchedThresholds || await AttendanceThreshold.find({ isActive: true })
       .populate('criteria.organizationId', 'name')
       .populate('criteria.categoryId', 'employeeCategory');
     console.log(`ℹ️ Found ${thresholds.length} active attendance thresholds`);
@@ -337,6 +337,42 @@ export async function POST(request) {
       );
     }
 
+    // 1. BATCH LOAD EMPLOYEES
+    const employeeCodes = [
+      ...new Set(
+        attendanceRecords
+          .map((r) => r.employeeCode)
+          .filter(Boolean)
+      ),
+    ];
+
+    const employees = await Employee.find({
+      employeeId: { $in: employeeCodes },
+    });
+    const employeeMap = new Map(employees.map((emp) => [emp.employeeId, emp]));
+
+    // 2. BATCH LOAD EXISTING ATTENDANCE RECORDS FOR DUPLICATE CHECKING
+    const employeeIds = Array.from(employeeMap.values()).map((emp) => emp._id);
+    const uniqueDateStrs = [
+      ...new Set(attendanceRecords.map((r) => r.date).filter(Boolean)),
+    ];
+    const uniqueDates = uniqueDateStrs.map((d) => new Date(d));
+
+    const existingAttendances = await Attendance.find({
+      employee: { $in: employeeIds },
+      date: { $in: uniqueDates },
+    });
+
+    // Create a Set of keys: `${employeeId}_${date.getTime()}` for O(1) lookup
+    const existingSet = new Set(
+      existingAttendances.map(
+        (att) => `${att.employee.toString()}_${new Date(att.date).getTime()}`
+      )
+    );
+
+    const processedKeys = new Set();
+    const recordsToInsert = [];
+
     let success = 0;
     let failed = 0;
     let errors = [];
@@ -354,10 +390,8 @@ export async function POST(request) {
           dayType,
         } = record;
 
-        // 1. FIND EMPLOYEE USING employeeId
-        const employee = await Employee.findOne({
-          employeeId: employeeCode,
-        });
+        // 1. FIND EMPLOYEE USING employeeId from map
+        const employee = employeeMap.get(employeeCode);
 
         if (!employee) {
           failed++;
@@ -373,24 +407,22 @@ export async function POST(request) {
           continue;
         }
 
-        // 3. CHECK DUPLICATE
-        const existing = await Attendance.findOne({
-          employee: employee._id,
-          date: new Date(date),
-        });
+        // 3. CHECK DUPLICATE (both against DB and in current batch)
+        const recordDate = new Date(date);
+        const recordKey = `${employee._id.toString()}_${recordDate.getTime()}`;
 
-        if (existing) {
+        if (existingSet.has(recordKey) || processedKeys.has(recordKey)) {
           failed++;
           errors.push(
-            `Duplicate entry: ${employeeCode} (${employeeName || 'Unknown'}) already has attendance on ${new Date(date).toLocaleDateString()}`
+            `Duplicate entry: ${employeeCode} (${employeeName || 'Unknown'}) already has attendance on ${recordDate.toLocaleDateString()}`
           );
           continue;
         }
+        processedKeys.add(recordKey);
 
         // 4. CALCULATE TOTAL HOURS and OVERTIME if checkIn and checkOut exist
         let totalHours = 0;
         let overtimeHours = 0;
-        let finalDayType = dayType; // Use the dayType from frontend
 
         if (checkIn && checkOut) {
           const checkInTime = new Date(checkIn);
@@ -407,12 +439,10 @@ export async function POST(request) {
           }
         }
 
-        // 5. USE dayType as determined by frontend
-
-        // 6. CREATE ATTENDANCE RECORD
+        // 5. PREPARE ATTENDANCE RECORD FOR BULK INSERT
         const data = {
           employee: employee._id,
-          date,
+          date: recordDate,
           status,
           checkIn: checkIn || null,
           checkOut: checkOut || null,
@@ -422,7 +452,7 @@ export async function POST(request) {
           workedHours: workedHours || 0,
         };
 
-        await Attendance.create(data);
+        recordsToInsert.push(data);
         success++;
 
       } catch (err) {
@@ -431,21 +461,31 @@ export async function POST(request) {
       }
     }
 
+    // 6. BULK INSERT RECORDS
+    if (recordsToInsert.length > 0) {
+      await Attendance.insertMany(recordsToInsert);
+    }
+
     // Send email if there are any errors
     if (failed > 0) {
       await sendMismatchEmail(errors, failed, success, attendanceRecords.length);
     }
 
-    // Check attendance thresholds for imported dates
+    // Check attendance thresholds for imported dates in parallel
     if (success > 0) {
-      const uniqueDates = [...new Set(attendanceRecords.map(record => record.date))];
-      for (const dateStr of uniqueDates) {
-        try {
-          await checkAttendanceThresholds(new Date(dateStr));
-        } catch (error) {
-          console.error(`Error checking thresholds for date ${dateStr}:`, error);
-        }
-      }
+      const activeThresholds = await AttendanceThreshold.find({ isActive: true })
+        .populate('criteria.organizationId', 'name')
+        .populate('criteria.categoryId', 'employeeCategory');
+
+      await Promise.all(
+        uniqueDateStrs.map(async (dateStr) => {
+          try {
+            await checkAttendanceThresholds(new Date(dateStr), activeThresholds);
+          } catch (error) {
+            console.error(`Error checking thresholds for date ${dateStr}:`, error);
+          }
+        })
+      );
     }
 
     return NextResponse.json({
