@@ -32,6 +32,7 @@ const RegisterPage = () => {
     department: "",
     position: "",
     employeeId: "",
+    organization: "",
   });
 
   const handleChange = (e) => {
@@ -102,11 +103,11 @@ const RegisterPage = () => {
           <div className="flex flex-row items-center justify-between gap-4">
             <div className="flex flex-row items-center gap-2.5 cursor-pointer" onClick={() => router.push("/login")}>
               <img
-                src="/Ishwa-logo-HRMS.png"
-                alt="Ishwa Logo"
+                src="/WorkAxis-logo-HRMS.png"
+                alt="WorkAxis Logo"
                 className="h-8 w-auto object-contain shrink-0"
               />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight relative -top-[0.5px]">Ishwa HRMS</span>
+              <span className="text-lg font-semibold text-slate-900 tracking-tight relative -top-[0.5px]">WorkAxis HRMS</span>
             </div>
 
             {/* Language Switcher */}
@@ -270,6 +271,30 @@ const RegisterPage = () => {
                   <option value="supervisor">Supervisor</option>
                   <option value="admin">System Admin</option>
                 </select>
+              </div>
+            </div>
+
+            {/* Organization Field */}
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="organization">
+                Organization / Company
+              </label>
+              <div className="relative group">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <input
+                  id="organization"
+                  name="organization"
+                  type="text"
+                  value={formData.organization}
+                  onChange={handleChange}
+                  placeholder="e.g. Synture Solution"
+                  className={`w-full pl-9 pr-4 py-2.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.organization
+                    ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
+                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400 text-xs"
+                    }`}
+                />
               </div>
             </div>
 

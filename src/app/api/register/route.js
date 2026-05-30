@@ -14,7 +14,7 @@ export async function POST(req) {
     console.log("hello");
    
     // Parse the request body
-    const { name, email, password, role, department, position, employeeId } = await req.json();
+    const { name, email, password, role, department, position, employeeId, organization } = await req.json();
  
     console.log("hello");
  
@@ -61,6 +61,7 @@ export async function POST(req) {
       role: role || "employee", // Default to 'employee' if not provided
       department,
       position,
+      organization,
       employeeId,
       isActive: true,
     });
@@ -99,6 +100,7 @@ export async function POST(req) {
           role: newUser.role,
           department: newUser.department,
           position: newUser.position,
+          organization: newUser.organization,
           employeeId: newUser.employeeId,
           isActive: newUser.isActive,
         },

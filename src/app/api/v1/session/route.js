@@ -98,7 +98,14 @@ export async function GET(req) {
 
     // Handle supervisor, employee, or hr user
     if (['supervisor', 'employee', 'hr'].includes(userRole)) {
-      const employee = await Employee.findOne({ _id: id, sessionToken: token }).lean();
+      let employee = await Employee.findOne({ _id: id, sessionToken: token }).lean();
+      let isFromUserCollection = false;
+
+      // Fallback: Check if they are registered via external portal and exist in User collection
+      if (!employee) {
+        employee = await User.findOne({ _id: id, sessionToken: token }).lean();
+        if (employee) isFromUserCollection = true;
+      }
 
       if (!employee) {
         return NextResponse.json({ user: null, message: `${userRole} session not found or invalid` }, { status: 200 });
@@ -125,15 +132,19 @@ export async function GET(req) {
       return NextResponse.json({
         user: {
           id: employee._id.toString(),
-          email: employee.personalDetails.email,
+          email: isFromUserCollection ? employee.email : employee.personalDetails?.email,
           role: userRole,
-          department: employee.jobDetails?.department,
-          designation: employee.jobDetails?.designation,
+          department: isFromUserCollection ? employee.department : employee.jobDetails?.department,
+          designation: isFromUserCollection ? employee.designation : employee.jobDetails?.designation,
+          organization: isFromUserCollection ? employee.organization : employee.jobDetails?.organization,
           permissions: permissions,
           modulePermissions: employee.modulePermissions || [],
-          personalDetails: {
-            firstName: employee.personalDetails.firstName,
-            lastName: employee.personalDetails.lastName,
+          personalDetails: isFromUserCollection ? {
+            firstName: employee.name?.split(' ')[0] || employee.name,
+            lastName: employee.name?.split(' ').slice(1).join(' ') || '',
+          } : {
+            firstName: employee.personalDetails?.firstName,
+            lastName: employee.personalDetails?.lastName,
           },
         },
       });

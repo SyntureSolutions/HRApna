@@ -40,11 +40,11 @@ export default function SalesLayout({ children }) {
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
               <img
-                src="/Ishwa-logo-HRMS.png"
-                alt="Ishwa Logo"
+                src="/WorkAxis-logo-HRMS.png"
+                alt="WorkAxis Logo"
                 className="h-8 w-auto object-contain shrink-0"
               />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight">Ishwa HRMS</span>
+              <span className="text-lg font-semibold text-slate-900 tracking-tight">WorkAxis HRMS</span>
             </Link>
           </div>
         </div>

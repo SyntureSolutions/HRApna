@@ -65,11 +65,11 @@ export default function LandingPage() {
       <header className="relative w-full max-w-7xl mx-auto px-6 py-6 flex items-center justify-between z-10">
         <div className="flex items-center gap-2.5">
           <img
-            src="/Ishwa-logo-HRMS.png"
-            alt="Ishwa Logo"
+            src="/WorkAxis-logo-HRMS.png"
+            alt="WorkAxis Logo"
             className="h-9 w-auto object-contain shrink-0"
           />
-          <span className="text-xl font-bold text-slate-900 tracking-tight">Ishwa HRMS</span>
+          <span className="text-xl font-bold text-slate-900 tracking-tight">WorkAxis HRMS</span>
         </div>
 
         <div className="flex items-center gap-4">
@@ -124,7 +124,7 @@ export default function LandingPage() {
 
         {/* Hero Subtitle */}
         <p className="text-base sm:text-lg text-slate-600 max-w-2xl mb-10 leading-relaxed">
-          Ishwa HRMS gives your organization modular control over employee profiles, excel spreadsheets attendance imports, financial claim tracking, and sales pipelines CRM directories.
+          WorkAxis HRMS gives your organization modular control over employee profiles, excel spreadsheets attendance imports, financial claim tracking, and sales pipelines CRM directories.
         </p>
 
         {/* Hero Action CTA Buttons */}
@@ -188,7 +188,7 @@ export default function LandingPage() {
       <footer className="relative w-full max-w-7xl mx-auto px-6 py-8 border-t border-slate-200/60 text-center z-10 mt-12">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs text-slate-500">
-            &copy; {new Date().getFullYear()} Ishwa HRMS. All rights reserved.
+            &copy; {new Date().getFullYear()} WorkAxis HRMS. All rights reserved.
           </p>
           <div className="flex items-center gap-1 text-xs text-slate-500 font-medium">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />

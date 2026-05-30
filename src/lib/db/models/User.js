@@ -17,12 +17,13 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["admin", "manager", "employee", "supervisor"],
+      enum: ["admin", "manager", "employee", "supervisor", "hr"],
       default: "employee",
     },
     //sample
     department: String,
     position: String,
+    organization: String,
     employeeId: {
       type: String,
       unique: true,

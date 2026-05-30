@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import jwt from 'jsonwebtoken';
 import dbConnect from '@/lib/db/connect';
 import Employee from '@/lib/db/models/payroll/Employee';
 import User from '@/lib/db/models/User';
@@ -211,6 +212,24 @@ export async function GET(request) {
       } else {
         // invalid supervisor ID provided
         filter._id = { $in: [] };
+      }
+    }
+
+    // Auto-filter for HR users based on their organization
+    const authToken = request.cookies.get('authToken')?.value;
+    if (authToken) {
+      try {
+        const decoded = jwt.verify(authToken, process.env.JWT_SECRET || 'fallback_secret_key_change_me');
+        if (decoded.role === 'hr' && decoded.organization) {
+          const org = await Organization.findOne({ name: { $regex: new RegExp("^" + decoded.organization + "$", "i") } });
+          if (org) {
+             filter['jobDetails.organizationId'] = org._id;
+          } else {
+             filter['jobDetails.organization'] = { $regex: new RegExp("^" + decoded.organization + "$", "i") };
+          }
+        }
+      } catch (err) {
+        console.error("JWT verification failed in employee route", err);
       }
     }
 

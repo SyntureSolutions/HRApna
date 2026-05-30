@@ -131,6 +131,88 @@ export async function POST(req) {
       return res;
     }
 
+    // --- HR LOGIN ---
+    if (role === 'hr') {
+      const emailOrUsername = username.toLowerCase();
+
+      const user = await User.findOne({
+        $or: [
+          { email: emailOrUsername },
+          { employeeId: { $regex: new RegExp("^" + username + "$", "i") } }
+        ]
+      });
+
+      if (!user) {
+        console.log('HR user not found:', emailOrUsername);
+        return NextResponse.json({ message: 'User not registered' }, { status: 401 });
+      }
+
+      const isHRUser = (user.role && user.role.toLowerCase() === 'hr') ||
+        (user.department && user.department.toLowerCase() === 'hr') || 
+        (user.role && user.role.toLowerCase() === 'admin'); // Admin can login as HR
+
+      if (!isHRUser) {
+        console.log('User found but not HR:', emailOrUsername, 'Role:', user.role);
+        return NextResponse.json({ message: 'Unauthorized as HR' }, { status: 403 });
+      }
+
+      if (!user.password) {
+        return NextResponse.json({ message: 'Account has no password set' }, { status: 500 });
+      }
+
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return NextResponse.json({ message: 'Password does not match' }, { status: 401 });
+      }
+
+      const token = jwt.sign(
+        { id: user._id.toString(), role: 'hr', department: user.department || 'hr', organization: user.organization },
+        JWT_SECRET,
+        { expiresIn: TOKEN_MAX_AGE }
+      );
+
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { sessionToken: token } }
+      );
+
+      const res = NextResponse.json({
+        user: {
+          id: user._id.toString(),
+          email: user.email,
+          role: 'hr',
+          department: user.department || 'hr',
+          organization: user.organization,
+        }
+      });
+
+      res.cookies.set('authToken', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: TOKEN_MAX_AGE
+      });
+
+      console.log('HR login success:', user.email);
+
+      await logActivity({
+        action: "login",
+        entity: "User",
+        entityId: user._id,
+        description: `HR logged in: ${user.email}`,
+        performedBy: {
+          userId: user._id,
+          name: user.name || "HR",
+          email: user.email,
+          role: 'hr'
+        },
+        req: req
+      });
+
+      return res;
+    }
+
     if (role === 'supervisor') {
       // Normalize email to lowercase
       const email = username.toLowerCase();
@@ -304,7 +386,63 @@ export async function POST(req) {
       }).select('+password');
 
       if (!employee) {
-        return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
+        // Fallback: Check if the employee registered via external portal and is in the User collection
+        const userEmployee = await User.findOne({
+          email: username.toLowerCase(),
+          role: { $regex: new RegExp("^employee$", "i") }
+        });
+
+        if (!userEmployee) {
+          return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
+        }
+
+        if (!userEmployee.password) {
+          return NextResponse.json({ message: 'Account has no password set' }, { status: 500 });
+        }
+
+        const isMatch = await bcrypt.compare(password, userEmployee.password);
+        if (!isMatch) {
+          return NextResponse.json({ message: 'Invalid email or password' }, { status: 401 });
+        }
+
+        const token = jwt.sign(
+          {
+            id: userEmployee._id.toString(),
+            role: 'employee',
+            designation: 'Employee',
+            department: 'General',
+            organization: userEmployee.organization
+          },
+          JWT_SECRET,
+          { expiresIn: TOKEN_MAX_AGE }
+        );
+
+        await User.updateOne(
+          { _id: userEmployee._id },
+          { $set: { sessionToken: token } }
+        );
+
+        const res = NextResponse.json({
+          user: {
+            id: userEmployee._id.toString(),
+            email: userEmployee.email,
+            role: 'employee',
+            designation: 'Employee',
+            department: 'General',
+            organization: userEmployee.organization
+          }
+        });
+
+        res.cookies.set('authToken', token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/',
+          maxAge: TOKEN_MAX_AGE
+        });
+
+        console.log('User employee login success:', username);
+        return res;
       }
 
       let isMatch = false;

@@ -186,11 +186,11 @@ const LoginPage = () => {
             {/* Logo + Name */}
             <div className="flex flex-row items-center gap-2.5">
               <img
-                src="/Ishwa-logo-HRMS.png"
-                alt="Ishwa Logo"
+                src="/WorkAxis-logo-HRMS.png"
+                alt="WorkAxis Logo"
                 className="h-8 w-auto object-contain shrink-0"
               />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight relative -top-[0.5px]">Ishwa HRMS</span>
+              <span className="text-lg font-semibold text-slate-900 tracking-tight relative -top-[0.5px]">WorkAxis HRMS</span>
             </div>
 
             {/* Language Switcher */}

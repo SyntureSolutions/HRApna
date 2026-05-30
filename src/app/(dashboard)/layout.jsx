@@ -240,6 +240,11 @@ export default function DashboardLayout({ children }) {
           href: "/payroll/reports/comparison",
           icon: BarChart3,
         },
+        {
+          name: t("jvReport") || "JV Report",
+          href: "/payroll/reports/jv",
+          icon: FileText,
+        },
       ],
     },
     {
@@ -406,9 +411,14 @@ export default function DashboardLayout({ children }) {
   } else if (role === "supervisor") {
     navigation = applyGranularPermissions(supervisorNavigation);
   } else if (role === "hr") {
-    // Basic HR base, but rely largely on granular permissions configured above
+    // HR base with full organization management, payroll, and additional modules
     navigation = applyGranularPermissions([
-      { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
+      adminNavigation.find(n => n.name === t("crmManagement")),
+      adminNavigation.find(n => n.name === t("employeeDirectory")),
+      adminNavigation.find(n => n.name === t("payrollManagement")),
+      adminNavigation.find(n => n.name === t("financeAccounting")),
+      adminNavigation.find(n => n.name === t("recruitment")),
+      adminNavigation.find(n => n.name === t("projectTracking")),
       { name: t("myPortal"), href: "/ess", icon: Eye },
     ]);
   } else if (role === "attendance_only") {
@@ -457,11 +467,11 @@ export default function DashboardLayout({ children }) {
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
               <img
-                src="/Ishwa-logo-HRMS.png"
-                alt="Ishwa Logo"
+                src="/WorkAxis-logo-HRMS.png"
+                alt="WorkAxis Logo"
                 className="h-8 w-auto object-contain shrink-0"
               />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight">Ishwa HRMS</span>
+              <span className="text-lg font-semibold text-slate-900 tracking-tight">WorkAxis HRMS</span>
             </Link>
           </div>
         </div>
