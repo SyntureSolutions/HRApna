@@ -241,6 +241,11 @@ export default function DashboardLayout({ children }) {
           icon: BarChart3,
         },
         {
+          name: t("analyticsCharts") || "Analytics & Charts",
+          href: "/payroll/analytics",
+          icon: BarChart3,
+        },
+        {
           name: t("jvReport") || "JV Report",
           href: "/payroll/reports/jv",
           icon: FileText,

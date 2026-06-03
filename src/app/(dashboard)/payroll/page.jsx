@@ -46,6 +46,14 @@ export default function PayrollPage() {
       href: '/payroll/bonuses',
       color: 'text-pink-600',
       disabled: false
+    },
+    {
+      title: 'Analytics & Charts',
+      description: 'Import data and view interactive performance, attendance and leave metrics',
+      icon: BarChart3,
+      href: '/payroll/analytics',
+      color: 'text-indigo-600',
+      disabled: false
     }
   ];
 
