@@ -759,6 +759,26 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
     }
   }, [formData.jobDetails.departmentId, formData.jobDetails.organizationId]);
 
+  useEffect(() => {
+    if (
+      formData.jobDetails.organizationId &&
+      formData.jobDetails.departmentId &&
+      formData.jobDetails.employeeTypeId
+    ) {
+      fetchCategories(
+        formData.jobDetails.organizationId,
+        formData.jobDetails.departmentId,
+        formData.jobDetails.employeeTypeId
+      );
+    } else {
+      setCategories([]);
+    }
+  }, [
+    formData.jobDetails.organizationId,
+    formData.jobDetails.departmentId,
+    formData.jobDetails.employeeTypeId
+  ]);
+
 
 
   // Load existing employee data in edit mode
@@ -972,7 +992,13 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       const response = await fetch(`/api/payroll/employees?${params.toString()}`);
       const data = await response.json();
 
-      const teamLeadEmp = data.employees.filter(emp => emp.jobDetails.category === "Team Lead");
+      const teamLeadEmp = data.employees.filter(
+        (emp) =>
+          emp.jobDetails?.category?.toLowerCase() === "team lead" ||
+          emp.jobDetails?.category?.toLowerCase() === "supervisor" ||
+          emp.jobDetails?.category?.toLowerCase() === "manager" ||
+          emp.role === "supervisor"
+      );
 
       if (!response.ok) {
         throw new Error(data.error || "Failed to fetch team leads");
@@ -1078,6 +1104,8 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
         if (selectedType) {
           newData.jobDetails.employeeType = selectedType.typeName;
           newData.jobDetails.employeeTypeId = value;
+          newData.jobDetails.categoryId = "";
+          newData.jobDetails.category = "";
         }
       }
       // In the handleSelectChange function, update the category handler:
@@ -2111,6 +2139,17 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                             <label className="block text-sm font-medium text-slate-700 mb-1">
                               Probation Period
                             </label>
+                            <SimpleSelect
+                              value={formData.probation}
+                              onChange={(e) =>
+                                handleSelectChange("probation", e.target.value)
+                              }
+                              options={[
+                                { value: "yes", label: "Yes" },
+                                { value: "no", label: "No" },
+                              ]}
+                              placeholder="Select Option"
+                            />
                           </div>
 
                           {/* 7. Team Lead Dropdown */}

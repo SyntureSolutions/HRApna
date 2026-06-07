@@ -150,7 +150,7 @@ async function seed() {
                 dept: dept1._id,
                 team: team1._id,
                 cc: cc1._id,
-                role: "manager",
+                role: "supervisor",
                 designation: "Frontend Manager"
             },
             {

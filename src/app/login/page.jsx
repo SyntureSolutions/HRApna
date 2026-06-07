@@ -30,7 +30,7 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({
     username: "",
     password: "",
-    role: "employee",
+    role: "admin",
   });
   const [rememberMe, setRememberMe] = useState(false);
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
@@ -58,56 +58,6 @@ const LoginPage = () => {
       passwordPlaceholder: t("enterPassword"),
       passwordType: "password",
       usernameIcon: Shield,
-    },
-    {
-      value: "employee",
-      label: t("employee") || "Employee",
-      usernameLabel: t("employeeIdOrEmail") || "Employee ID / Email",
-      usernamePlaceholder: t("enterEmployeeIdOrEmail") || "Enter ID or Email",
-      passwordLabel: t("passwordDob") || "Password",
-      passwordPlaceholder: t("enterPasswordOrDob") || "Enter Password",
-      passwordType: "password",
-      usernameIcon: User,
-    },
-    {
-      value: "hr",
-      label: "HR Admin",
-      usernameLabel: "HR ID / Email",
-      usernamePlaceholder: "Enter HR ID or Email",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter Password",
-      passwordType: "password",
-      usernameIcon: Briefcase,
-    },
-    {
-      value: "supervisor",
-      label: "Supervisor",
-      usernameLabel: "Supervisor ID / Email",
-      usernamePlaceholder: "Enter ID or Email",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter Password",
-      passwordType: "password",
-      usernameIcon: ClipboardCheck,
-    },
-    {
-      value: "attendance_only",
-      label: "Attendance Only",
-      usernameLabel: "Employee ID",
-      usernamePlaceholder: "Enter Employee ID",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter Password",
-      passwordType: "password",
-      usernameIcon: User,
-    },
-    {
-      value: "sales",
-      label: "Sales Team",
-      usernameLabel: "Sales ID / Email",
-      usernamePlaceholder: "Enter ID or Email",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter Password",
-      passwordType: "password",
-      usernameIcon: LayoutDashboard,
     },
   ];
 
@@ -144,13 +94,7 @@ const LoginPage = () => {
 
       if (response.success) {
         toast.success(t('loginSuccessful'));
-        if (formData.role === "admin") router.push("/payroll/employees");
-        else if (formData.role === "employee") router.push("/payroll/my-payslip");
-        else if (formData.role === "hr") router.push("/dashboard");
-        else if (formData.role === "supervisor") router.push("/dashboard");
-        else if (formData.role === "attendance_only") router.push("/payroll/attendance");
-        else if (formData.role === "sales") router.push("/sales-dashboard");
-        else router.push("/");
+        router.push("/payroll/reports");
       } else {
         const msg = response.message || t('loginFailed');
         setErrors({ general: msg });
@@ -170,7 +114,7 @@ const LoginPage = () => {
     if (e.key === "Enter" && !loading) handleSubmit(e);
   };
 
-  const selectedRole = roles.find((r) => r.value === formData.role) || roles[1];
+  const selectedRole = roles.find((r) => r.value === formData.role) || roles[0];
   const UsernameIcon = selectedRole.usernameIcon;
 
   return (
@@ -181,12 +125,29 @@ const LoginPage = () => {
       <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 sm:px-12 lg:px-20 xl:px-24 bg-white z-10">
         <div className="max-w-md w-full mx-auto">
           {/* Brand / Logo */}
-          <div className="flex items-center gap-2 mb-8">
-            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-              {/* Simple Logo Icon */}
-              <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg>
+          <div className="flex items-center gap-2.5 mb-8">
+            <div className="w-9 h-9 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 40 40" className="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="16" width="6" height="18" rx="3" transform="rotate(-15 8 16)" fill="url(#logo_grad_1)"/>
+                <rect x="18" y="8" width="6" height="26" rx="3" transform="rotate(-15 18 8)" fill="url(#logo_grad_2)"/>
+                <rect x="28" y="4" width="6" height="32" rx="3" transform="rotate(-15 28 4)" fill="url(#logo_grad_3)"/>
+                <defs>
+                  <linearGradient id="logo_grad_1" x1="8" y1="16" x2="14" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#06b6d4"/>
+                    <stop offset="1" stopColor="#3b82f6"/>
+                  </linearGradient>
+                  <linearGradient id="logo_grad_2" x1="18" y1="8" x2="24" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#a855f7"/>
+                    <stop offset="1" stopColor="#6366f1"/>
+                  </linearGradient>
+                  <linearGradient id="logo_grad_3" x1="28" y1="4" x2="34" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#ec4899"/>
+                    <stop offset="1" stopColor="#db2777"/>
+                  </linearGradient>
+                </defs>
+              </svg>
             </div>
-            <span className="text-xl font-bold text-slate-900 tracking-tight">Bizmate</span>
+            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">Bizmate</span>
           </div>
 
           {/* Language Switcher */}
