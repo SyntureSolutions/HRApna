@@ -174,7 +174,7 @@ const LoginPage = () => {
                 </defs>
               </svg>
             </div>
-            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">Bizmate</span>
+            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">WorkAxis</span>
           </div>
 
           {/* Language Switcher */}
