@@ -575,6 +575,26 @@ function ESSDashboardContent() {
 
                         {/* Right Column: Mini Widgets */}
                         <div className="space-y-8">
+                            {/* Attendance Punch Widget Link */}
+                            <Card className="p-6 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-100">
+                                <div className="flex flex-col gap-4">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <h4 className="font-bold text-emerald-900 text-sm flex items-center gap-2">
+                                                <Clock className="w-4 h-4" /> Daily Attendance
+                                            </h4>
+                                            <p className="text-xs text-emerald-700 font-medium mt-1">Record your daily punch in and punch out</p>
+                                        </div>
+                                        <button 
+                                            onClick={() => window.location.href = '/attendance'} 
+                                            className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 transition-colors shadow-sm whitespace-nowrap"
+                                        >
+                                            Punch Action
+                                        </button>
+                                    </div>
+                                </div>
+                            </Card>
+
                             {/* Tax Tip Widget */}
                             <Card className="p-6 bg-blue-50/50">
                                 <div className="flex items-center gap-3 mb-4">

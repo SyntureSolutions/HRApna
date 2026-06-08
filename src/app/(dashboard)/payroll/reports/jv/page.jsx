@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   FileText, 
   Download, 
@@ -8,8 +8,10 @@ import {
   Calendar,
   Building,
   Briefcase,
-  ChevronDown
+  ChevronDown,
+  Upload
 } from 'lucide-react';
+import toast, { Toaster } from 'react-hot-toast';
 import * as XLSX from "xlsx";
 import { 
   Card, 
@@ -89,6 +91,171 @@ const mockContractorJV = [
 
 export default function JVReportsPage() {
   const [activeMainTab, setActiveMainTab] = useState("pay_reconciliation");
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef(null);
+
+  // State for JV Data
+  const [payReconciliationData, setPayReconciliationData] = useState([
+      { EMP_CODE: "EMP001", EMP_NAME: "Rahul Patil", DEPT_NAME: "IT", DESIG_NAME: "Software Engineer", COSTCENTER_NAME: "32810205", LOCATION_NAME: "Pune", BASIC_AMT: 25000, HRA_AMT: 12500, CONVEYANCE_AMT: 1600, MEDICAL_AMT: 1250, SPECIAL_ALLOW_AMT: 8000, FUEL_AMT: 2000, EDUCATION_ALLOW_AMT: 1000, PERSONAL_ALLOW_AMT: 1500, LTA_AMT: 2500, BONUS_AMT: 5000, LEAVE_ENCASHMENT_AMT: 2000, P4P_AMT: 3000, MISC_EARNINGS_AMT: 1000, GROSS_INCOME_AMT: 65350, PF: 1800, PT: 200, INCOME_TAX: 2900, TOTAL_DEDUCTIONS_AMT: 4900, NET_PAY_AMT: 60450 },
+      { EMP_CODE: "EMP002", EMP_NAME: "Priya Sharma", DEPT_NAME: "HR", DESIG_NAME: "HR Executive", COSTCENTER_NAME: "32810206", LOCATION_NAME: "Pune", BASIC_AMT: 22000, HRA_AMT: 11000, CONVEYANCE_AMT: 1600, MEDICAL_AMT: 1250, SPECIAL_ALLOW_AMT: 7000, FUEL_AMT: 1500, EDUCATION_ALLOW_AMT: 1000, PERSONAL_ALLOW_AMT: 1000, LTA_AMT: 2000, BONUS_AMT: 3000, LEAVE_ENCASHMENT_AMT: 1000, P4P_AMT: 2000, MISC_EARNINGS_AMT: 500, GROSS_INCOME_AMT: 53850, PF: 1800, PT: 200, INCOME_TAX: 1200, TOTAL_DEDUCTIONS_AMT: 3200, NET_PAY_AMT: 50650 },
+      { EMP_CODE: "EMP003", EMP_NAME: "Amit Joshi", DEPT_NAME: "Finance", DESIG_NAME: "Accountant", COSTCENTER_NAME: "32810207", LOCATION_NAME: "Mumbai", BASIC_AMT: 30000, HRA_AMT: 15000, CONVEYANCE_AMT: 1600, MEDICAL_AMT: 1250, SPECIAL_ALLOW_AMT: 9000, FUEL_AMT: 2500, EDUCATION_ALLOW_AMT: 1000, PERSONAL_ALLOW_AMT: 2000, LTA_AMT: 3000, BONUS_AMT: 6000, LEAVE_ENCASHMENT_AMT: 2500, P4P_AMT: 4000, MISC_EARNINGS_AMT: 1500, GROSS_INCOME_AMT: 78350, PF: 1800, PT: 200, INCOME_TAX: 4500, TOTAL_DEDUCTIONS_AMT: 6500, NET_PAY_AMT: 71850 },
+      { EMP_CODE: "EMP004", EMP_NAME: "Sneha Kulkarni", DEPT_NAME: "Sales", DESIG_NAME: "Sales Executive", COSTCENTER_NAME: "32810208", LOCATION_NAME: "Nashik", BASIC_AMT: 28000, HRA_AMT: 14000, CONVEYANCE_AMT: 1600, MEDICAL_AMT: 1250, SPECIAL_ALLOW_AMT: 8500, FUEL_AMT: 2000, EDUCATION_ALLOW_AMT: 1000, PERSONAL_ALLOW_AMT: 1500, LTA_AMT: 2500, BONUS_AMT: 4000, LEAVE_ENCASHMENT_AMT: 1500, P4P_AMT: 3500, MISC_EARNINGS_AMT: 1000, GROSS_INCOME_AMT: 68850, PF: 1800, PT: 200, INCOME_TAX: 3000, TOTAL_DEDUCTIONS_AMT: 5000, NET_PAY_AMT: 63850 },
+      { EMP_CODE: "EMP005", EMP_NAME: "Rohit Deshmukh", DEPT_NAME: "Operations", DESIG_NAME: "Operations Executive", COSTCENTER_NAME: "32810209", LOCATION_NAME: "Nagpur", BASIC_AMT: 20000, HRA_AMT: 10000, CONVEYANCE_AMT: 1600, MEDICAL_AMT: 1250, SPECIAL_ALLOW_AMT: 6000, FUEL_AMT: 1500, EDUCATION_ALLOW_AMT: 1000, PERSONAL_ALLOW_AMT: 1000, LTA_AMT: 2000, BONUS_AMT: 2000, LEAVE_ENCASHMENT_AMT: 1000, P4P_AMT: 1500, MISC_EARNINGS_AMT: 500, GROSS_INCOME_AMT: 48350, PF: 1800, PT: 200, INCOME_TAX: 500, TOTAL_DEDUCTIONS_AMT: 2500, NET_PAY_AMT: 45850 },
+  ]);
+
+  const [salaryJVData, setSalaryJVData] = useState(mockSalaryJV);
+  const [taxJVData, setTaxJVData] = useState(mockIncomeTaxJV);
+  const [netPayableJVData, setNetPayableJVData] = useState(mockNetPayableJV);
+  const [pfJV, setPfJV] = useState(mockPfJV);
+
+  useEffect(() => {
+    fetchLegacyData();
+  }, []);
+
+  const fetchLegacyData = async () => {
+    try {
+      const month = 5; // Using May as default for testing/demo
+      const year = 2026;
+      const res = await fetch(`/api/payroll/legacy-jv?month=${month}&year=${year}`);
+      const data = await res.json();
+      
+      if (data.success && data.legacyData && data.legacyData.length > 0) {
+        const newReconData = [];
+        const newSalaryJV = [];
+        const newTaxJV = [];
+        const newNetPayJV = [];
+        const newPfJV = [];
+
+        data.legacyData.forEach(record => {
+          const raw = record.rawData;
+          
+          // Construct Reconciliation row
+          newReconData.push({
+            EMP_CODE: raw["EMP_CODE"] || raw["Employee Code"] || record.employeeCode,
+            EMP_NAME: raw["EMP_NAME"] || raw["Employee Name"] || record.employeeName,
+            DEPT_NAME: raw["DEPT_NAME"] || raw["Department"] || "Imported",
+            LOCATION_NAME: raw["LOCATION_NAME"] || raw["Location"] || "Imported",
+            BASIC_AMT: parseFloat(raw["BASIC_AMT"] || raw["Basic"] || 0),
+            HRA_AMT: parseFloat(raw["HRA_AMT"] || raw["HRA"] || 0),
+            CONVEYANCE_AMT: parseFloat(raw["CONVEYANCE_AMT"] || raw["Conveyance"] || 0),
+            SPECIAL_ALLOW_AMT: parseFloat(raw["SPECIAL_ALLOW_AMT"] || raw["Special Allowance"] || 0),
+            GROSS_INCOME_AMT: parseFloat(raw["GROSS_INCOME_AMT"] || raw["Gross"] || 0),
+            PF: parseFloat(raw["PF"] || 0),
+            INCOME_TAX: parseFloat(raw["INCOME_TAX"] || raw["TDS"] || raw["Tax"] || 0),
+            TOTAL_DEDUCTIONS_AMT: parseFloat(raw["TOTAL_DEDUCTIONS_AMT"] || raw["Total Deductions"] || 0),
+            NET_PAY_AMT: parseFloat(raw["NET_PAY_AMT"] || raw["Net Pay"] || 0)
+          });
+
+          // Salary JV
+          const basic = parseFloat(raw["BASIC_AMT"] || raw["Basic"] || 0);
+          if (basic > 0) {
+            newSalaryJV.push({
+              account: "600001",
+              date: `31-05-2026`,
+              cc: raw["Cost Center"] || "Unknown",
+              amount: basic,
+              text: "BASIC (Imported)",
+              location: raw["LOCATION_NAME"] || raw["Location"] || "Imported"
+            });
+          }
+
+          // Tax JV
+          const tax = parseFloat(raw["INCOME_TAX"] || raw["TDS"] || raw["Tax"] || 0);
+          if (tax > 0) {
+            newTaxJV.push({
+              account: "210500",
+              date: "31-05-2026",
+              empId: record.employeeCode,
+              empName: record.employeeName,
+              amount: tax,
+              text: "TDS (Imported)",
+              location: raw["LOCATION_NAME"] || raw["Location"] || "Imported"
+            });
+          }
+
+          // Net Payable JV
+          const net = parseFloat(raw["NET_PAY_AMT"] || raw["Net Pay"] || 0);
+          if (net > 0) {
+            newNetPayJV.push({
+              account: "210100",
+              date: "31-05-2026",
+              bank: raw["Bank Name"] || "Imported",
+              amount: net,
+              text: "NET SALARY (Imported)",
+              location: raw["LOCATION_NAME"] || raw["Location"] || "Imported"
+            });
+          }
+          
+          // PF JV
+          const pf = parseFloat(raw["PF"] || 0);
+          if (pf > 0) {
+            newPfJV.push({
+              account: "210300",
+              date: "31-05-2026",
+              cc: raw["Cost Center"] || "Unknown",
+              empPf: pf,
+              employerPf: pf,
+              total: pf * 2,
+              text: "PF (Imported)",
+              location: raw["LOCATION_NAME"] || raw["Location"] || "Imported"
+            });
+          }
+        });
+
+        // Append to existing mock data to show both
+        setPayReconciliationData(prev => [...prev, ...newReconData]);
+        setSalaryJVData(prev => [...prev, ...newSalaryJV]);
+        setTaxJVData(prev => [...prev, ...newTaxJV]);
+        setNetPayableJVData(prev => [...prev, ...newNetPayJV]);
+        setPfJV(prev => [...prev, ...newPfJV]);
+      }
+    } catch (error) {
+      console.error("Error fetching legacy JV data", error);
+    }
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const bstr = evt.target.result;
+        const wb = XLSX.read(bstr, { type: "binary" });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws);
+
+        // Send to backend
+        const res = await fetch("/api/payroll/legacy-jv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            month: 5, // Default May 2026 for demo
+            year: 2026,
+            rows: data,
+          }),
+        });
+
+        const result = await res.json();
+        if (res.ok) {
+          toast.success("Legacy JV Data Imported Successfully!");
+          fetchLegacyData(); // Refresh UI
+        } else {
+          toast.error(result.error || "Failed to import data");
+        }
+      } catch (error) {
+        console.error("Error importing file", error);
+        toast.error("Error reading file");
+      } finally {
+        setIsUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    };
+    reader.readAsBinaryString(file);
+  };
 
   const handleDownloadExcel = () => {
     // 1. Pay Reconciliation Data
@@ -214,6 +381,22 @@ export default function JVReportsPage() {
           <p className="text-sm text-slate-500 mt-1">View, analyze and export payroll reconciliation and accounting JVs.</p>
         </div>
         <div className="flex items-center gap-3">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileUpload} 
+            accept=".xlsx, .xls, .csv" 
+            className="hidden" 
+          />
+          <Button 
+            variant="outline" 
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="flex items-center gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+          >
+            <Upload className="w-4 h-4" /> 
+            {isUploading ? "Importing..." : "Import Manual Data"}
+          </Button>
           <Button variant="outline" className="flex items-center gap-2 border-slate-200 text-slate-600 hover:bg-slate-50">
             <Filter className="w-4 h-4" /> Filter
           </Button>
@@ -319,56 +502,32 @@ export default function JVReportsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {/* Mock Data Row 1 */}
-                    <TableRow className="hover:bg-slate-50">
-                      <TableCell className="border-r border-slate-200 font-medium">10000040</TableCell>
-                      <TableCell className="border-r border-slate-200">Manohar Gaikwad</TableCell>
-                      <TableCell className="border-r border-slate-200">Engineering</TableCell>
-                      <TableCell className="border-r border-slate-200">Pune</TableCell>
-                      <TableCell className="border-r border-slate-200">ABCDE1234F</TableCell>
-                      
-                      <TableCell className="border-r border-slate-200">16,000.00</TableCell>
-                      <TableCell className="border-r border-slate-200">8,000.00</TableCell>
-                      <TableCell className="border-r border-slate-200">2,000.00</TableCell>
-                      <TableCell className="border-r border-slate-200">4,000.00</TableCell>
+                    {payReconciliationData.map((row, idx) => (
+                      <TableRow key={idx} className="hover:bg-slate-50">
+                        <TableCell className="border-r border-slate-200 font-medium">{row.EMP_CODE}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.EMP_NAME}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.DEPT_NAME || "Engineering"}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.LOCATION_NAME || "Pune"}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.PAN_NO || "ABCDE1234F"}</TableCell>
+                        
+                        <TableCell className="border-r border-slate-200">{row.BASIC_AMT?.toLocaleString()}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.HRA_AMT?.toLocaleString()}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.CONVEYANCE_AMT?.toLocaleString()}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.SPECIAL_ALLOW_AMT?.toLocaleString()}</TableCell>
 
-                      <TableCell className="border-r border-slate-200 font-semibold bg-blue-50/30">30,000.00</TableCell>
-                      
-                      <TableCell className="border-r border-slate-200">1,800.00</TableCell>
-                      <TableCell className="border-r border-slate-200">2,500.00</TableCell>
+                        <TableCell className="border-r border-slate-200 font-semibold bg-blue-50/30">{row.GROSS_INCOME_AMT?.toLocaleString()}</TableCell>
+                        
+                        <TableCell className="border-r border-slate-200">{row.PF?.toLocaleString()}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.TOTAL_DEDUCTIONS_AMT?.toLocaleString()}</TableCell>
 
-                      <TableCell className="border-r border-slate-200">27,500.00</TableCell>
-                      <TableCell className="border-r border-slate-200">0.00</TableCell>
+                        <TableCell className="border-r border-slate-200">{(row.GROSS_INCOME_AMT - (row.TOTAL_DEDUCTIONS_AMT || 0)).toLocaleString()}</TableCell>
+                        <TableCell className="border-r border-slate-200">{row.INCOME_TAX?.toLocaleString()}</TableCell>
 
-                      <TableCell className="border-r border-slate-200 text-emerald-600 font-medium">30,000.00</TableCell>
-                      <TableCell className="border-r border-slate-200 text-rose-600 font-medium">2,500.00</TableCell>
-                      <TableCell className="border-r border-slate-200 text-indigo-600 font-bold">27,500.00</TableCell>
-                    </TableRow>
-                    {/* Mock Data Row 2 */}
-                    <TableRow className="hover:bg-slate-50">
-                      <TableCell className="border-r border-slate-200 font-medium">10000120</TableCell>
-                      <TableCell className="border-r border-slate-200">Priya Sharma</TableCell>
-                      <TableCell className="border-r border-slate-200">Sales</TableCell>
-                      <TableCell className="border-r border-slate-200">Mumbai</TableCell>
-                      <TableCell className="border-r border-slate-200">XYZDE5678G</TableCell>
-                      
-                      <TableCell className="border-r border-slate-200">25,000.00</TableCell>
-                      <TableCell className="border-r border-slate-200">12,500.00</TableCell>
-                      <TableCell className="border-r border-slate-200">3,000.00</TableCell>
-                      <TableCell className="border-r border-slate-200">10,000.00</TableCell>
-
-                      <TableCell className="border-r border-slate-200 font-semibold bg-blue-50/30">50,500.00</TableCell>
-                      
-                      <TableCell className="border-r border-slate-200">2,500.00</TableCell>
-                      <TableCell className="border-r border-slate-200">12,000.00</TableCell>
-
-                      <TableCell className="border-r border-slate-200">38,500.00</TableCell>
-                      <TableCell className="border-r border-slate-200">1,200.00</TableCell>
-
-                      <TableCell className="border-r border-slate-200 text-emerald-600 font-medium">50,500.00</TableCell>
-                      <TableCell className="border-r border-slate-200 text-rose-600 font-medium">13,200.00</TableCell>
-                      <TableCell className="border-r border-slate-200 text-indigo-600 font-bold">37,300.00</TableCell>
-                    </TableRow>
+                        <TableCell className="border-r border-slate-200 text-emerald-600 font-medium">{row.GROSS_INCOME_AMT?.toLocaleString()}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-rose-600 font-medium">{row.TOTAL_DEDUCTIONS_AMT?.toLocaleString()}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-indigo-600 font-bold">{row.NET_PAY_AMT?.toLocaleString()}</TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </div>
@@ -484,7 +643,7 @@ export default function JVReportsPage() {
                 { key: 'text', header: 'Line Text' },
                 { key: 'location', header: 'Location' },
               ]}
-              data={mockSalaryJV}
+              data={salaryJVData}
             />
             <JVTable 
               title="Net Payable Salary JV" 
@@ -496,7 +655,7 @@ export default function JVReportsPage() {
                 { key: 'text', header: 'Line Text' },
                 { key: 'location', header: 'Location' },
               ]}
-              data={mockNetPayableJV}
+              data={netPayableJVData}
             />
           </div>
         </TabsContent>
@@ -538,7 +697,7 @@ export default function JVReportsPage() {
                 { key: 'employerPf', header: 'Employer PF' },
                 { key: 'total', header: 'Total PF' },
               ]}
-              data={mockPfJV}
+              data={pfJV}
             />
             <JVTable 
               title="ESIC JV" 
@@ -574,7 +733,7 @@ export default function JVReportsPage() {
                 { key: 'amount', header: 'Amount' },
                 { key: 'text', header: 'Line Text' },
               ]}
-              data={mockIncomeTaxJV}
+              data={taxJVData}
             />
           </div>
           <JVTable 

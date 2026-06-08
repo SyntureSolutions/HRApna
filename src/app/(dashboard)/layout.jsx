@@ -139,128 +139,11 @@ export default function DashboardLayout({ children }) {
   };
 
   const adminNavigation = [
+    { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
     { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
-    {
-      name: t("payrollManagement"),
-      href: "/payroll",
-      icon: CreditCard,
-      children: [
-        {
-          name: t("attendanceDirectory"),
-          href: "/payroll/attendance",
-          icon: UserCheck,
-        },
-        {
-          name: t("holidayManagement"),
-          href: "/payroll/holidays",
-          icon: Calendar,
-        },
-        {
-          name: t("shiftManagement"),
-          href: "/payroll/shifts",
-          icon: Clock,
-        },
-        {
-          name: t("rosterPlanning"),
-          href: "/payroll/roster",
-          icon: CalendarRange,
-        },
-        {
-          name: t("payslipGeneration"),
-          href: "/payroll/payslip",
-          icon: FileText,
-        },
-        {
-          name: t("payrollRun"),
-          href: "/payroll/run",
-          icon: Banknote,
-        },
-        {
-          name: t("salaryComponents"),
-          href: "/payroll/components",
-          icon: CalculatorIcon,
-        },
-        {
-          name: t("loansAdvances"),
-          href: "/payroll/loans",
-          icon: BanknoteArrowUp,
-        },
-        {
-          name: t("bonusIncentives"),
-          href: "/payroll/bonuses",
-          icon: Award,
-        },
-        {
-          name: t("settings"),
-          href: "/payroll/settings",
-          icon: Shield,
-        },
-        {
-          name: t("leaveManagement"),
-          href: "/payroll/leaves",
-          icon: CalendarRange,
-        },
-        {
-          name: t("leaveApprovals"),
-          href: "/payroll/leave-approvals",
-          icon: CheckSquare,
-        },
-        {
-          name: t("otApprovals"),
-          href: "/payroll/ot-approvals",
-          icon: Clock,
-        },
-        {
-          name: t("coApprovals"),
-          href: "/payroll/co-approvals",
-          icon: CalendarRange,
-        },
-        {
-          name: t("investmentReviews"),
-          href: "/payroll/investments",
-          icon: ShieldCheck,
-        },
-        {
-          name: t("myPortal"),
-          href: "/ess",
-          icon: Eye,
-        },
-        {
-          name: t("talentManagement"),
-          href: "/talent",
-          icon: Award,
-        },
-        {
-          name: t("goalsPerformance") || "Goals & Performance",
-          href: "/talent/goals",
-          icon: Target,
-        },
-        {
-          name: t("comparisonReports"),
-          href: "/payroll/reports/comparison",
-          icon: BarChart3,
-        },
-        {
-          name: t("analyticsCharts") || "Analytics & Charts",
-          href: "/payroll/analytics",
-          icon: BarChart3,
-        },
-        {
-          name: t("jvReport") || "JV Report",
-          href: "/payroll/reports/jv",
-          icon: FileText,
-        },
-      ],
-    },
-    {
-      name: t("projectTracking"),
-      href: "/tasks/projects",
-      icon: Briefcase,
-      children: [
-        { name: t("projects"), href: "/tasks/projects", icon: Briefcase },
-        { name: t("timesheetApprovals"), href: "/tasks/approvals", icon: CheckSquare },
-      ],
-    },
+    { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
+    { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
+    { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
     {
       name: t("crmManagement"),
       href: "/dashboard/crm",
@@ -279,100 +162,20 @@ export default function DashboardLayout({ children }) {
         { name: "User Management", href: "/admin/users", icon: ShieldCheck },
       ],
     },
-    {
-      name: t("recruitment"),
-      href: "/recruitment",
-      icon: Briefcase,
-      children: [
-        { name: t("recruitmentHub"), href: "/recruitment", icon: GitGraph },
-        { name: t("applicantTrackingAts"), href: "/recruitment/ats", icon: Users },
-        { name: t("interviewScheduling"), href: "/recruitment/interviews", icon: Calendar },
-        { name: t("onboardingTracker"), href: "/recruitment/onboarding", icon: UserCheck },
-      ],
-    },
-    {
-      name: t("financeAccounting"),
-      href: "/finance",
-      icon: CreditCard,
-      children: [
-        { name: t("financeHub"), href: "/finance", icon: GitGraph },
-        { name: t("expenseClaims"), href: "/finance/expenses", icon: Receipt },
-        { name: t("generalLedger"), href: "/finance/ledger", icon: History },
-        { name: t("journalVouchers") || "Journal Vouchers", href: "/finance/jv", icon: Receipt },
-        { name: t("vendorManagement"), href: "/finance/vendors", icon: Users },
-      ],
-    },
-    {
-      name: t("engagement"),
-      href: "/engagement",
-      icon: Target,
-      children: [
-        { name: t("engagementHub"), href: "/engagement", icon: BarChart3 },
-        { name: t("socialFeed"), href: "/engagement/feed", icon: GitGraph },
-        { name: t("pulseSurveys"), href: "/engagement/surveys", icon: MessageSquare },
-      ],
-    },
-    {
-      name: t("notifications"),
-      href: "/notifications",
-      icon: Bell,
-    },
-    {
-      name: t("assetManagement"),
-      href: "/assets",
-      icon: Monitor,
-    },
-    {
-      name: t("exitManagement"),
-      href: "/exit",
-      icon: LogOut,
-    },
-    {
-      name: t("activityLogs"),
-      href: "/logs",
-      icon: Clock,
-    },
   ];
 
   const supervisorNavigation = [
-    {
-      name: t("attendanceDirectory"),
-      href: "/payroll/attendance",
-      icon: UserCheck,
-    },
-    { name: t("teamGoals") || "Team Goals", href: "/talent/goals", icon: Target },
-    { name: t("myPayslip"), href: "/payroll/my-payslip", icon: Receipt },
-    { name: t("myPortal"), href: "/ess", icon: Eye },
-    { name: t("myLoans"), href: "/payroll/loans", icon: BanknoteArrowUp },
-    { name: t("myEngagement"), href: "/engagement", icon: Target },
+    { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
   ];
 
-  // Employee navigation with only Dashboard and My Payslip
   let employeeNavigation = [
-    { name: t("myPortal"), href: "/ess", icon: Eye },
-    { name: t("myTimesheet"), href: "/ess?tab=timesheets", icon: ListTodo },
-    { name: t("myProjects"), href: "/tasks/projects", icon: Briefcase },
-    { name: t("myPayslip"), href: "/payroll/my-payslip", icon: Receipt },
-    { name: t("taxRegime") || "Tax Regime", href: "/payroll/tax-calculations/regime-selection", icon: ShieldCheck },
-    { name: t("myGoals") || "My Goals", href: "/talent/goals", icon: Target },
-    { name: t("myLoans"), href: "/payroll/loans", icon: BanknoteArrowUp },
-    { name: t("myAttendance"), href: "/attendance", icon: UserCheck },
-    { name: t("exitManagement"), href: "/exit", icon: LogOut },
-    { name: t("hrHelpdesk"), href: "/helpdesk", icon: MessageSquare },
-    { name: t("employeeHandbook"), href: "/handbook", icon: BookOpen },
-    { name: t("myEngagement"), href: "/engagement", icon: Target },
-    { name: t("notifications"), href: "/notifications", icon: Bell },
-    { name: t("changePassword"), href: "/change-password", icon: Lock },
+    { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
+    { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+    { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
   ];
 
-  // Attendance-only user navigation - minimal access
   const attendanceOnlyNavigation = [
-    {
-      name: t("attendanceDirectory"),
-      href: "/payroll/attendance",
-      icon: UserCheck,
-    },
-    { name: t("changePassword"), href: "/change-password", icon: Lock },
+    { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
   ];
 
   // Define mapping of permissions to navigation items
@@ -380,13 +183,13 @@ export default function DashboardLayout({ children }) {
     'payroll': adminNavigation.find(n => n.name === t("payrollManagement")),
     'finance': adminNavigation.find(n => n.name === t("financeAccounting")),
     'talent': adminNavigation.find(n => n.name === t("talentManagement")) || {
-          name: t("talentManagement"),
-          href: "/talent",
-          icon: Award,
-          children: [
-            { name: t("goalsPerformance") || "Goals & Performance", href: "/talent/goals", icon: Target },
-          ]
-        },
+      name: t("talentManagement"),
+      href: "/talent",
+      icon: Award,
+      children: [
+        { name: t("goalsPerformance") || "Goals & Performance", href: "/talent/goals", icon: Target },
+      ]
+    },
     'recruitment': adminNavigation.find(n => n.name === t("recruitment")),
     'attendance': { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
     'crm': adminNavigation.find(n => n.name === t("crmManagement")),
@@ -458,25 +261,41 @@ export default function DashboardLayout({ children }) {
         className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"
           } fixed inset-y-0 left-0 z-50 w-80 bg-white shadow-xl border-r border-indigo-100 transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-screen`}
       >
-        <div className="flex-shrink-0 p-6 border-b border-indigo-50 bg-white">
-          <div className="flex items-center justify-start">
-            <Link
+        <div className="flex-shrink-0 p-6 border-b border-slate-100 bg-white">
+          <div className="flex items-center space-x-3 justify-center">
+              <Link
               href={
                 role === 'admin' ? '/payroll/employees' :
                   role === 'hr' ? '/payroll/employees' :
-                    role === 'employee' ? '/payroll/my-payslip' :
+                    role === 'employee' ? '/ess' :
                       role === 'supervisor' ? '/payroll/attendance' :
-                        role === 'attendance_only' ? '/payroll/attendance' :
+                        role === 'attendance_only' ? '/attendance' :
                           '/payroll/employees'
               }
-              className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+              className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
             >
-              <img
-                src="/WorkAxis-logo-HRMS.png"
-                alt="WorkAxis Logo"
-                className="h-8 w-auto object-contain shrink-0"
-              />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight">WorkAxis HRMS</span>
+              <div className="w-9 h-9 flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 40 40" className="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="8" y="16" width="6" height="18" rx="3" transform="rotate(-15 8 16)" fill="url(#logo_grad_1)" />
+                  <rect x="18" y="8" width="6" height="26" rx="3" transform="rotate(-15 18 8)" fill="url(#logo_grad_2)" />
+                  <rect x="28" y="4" width="6" height="32" rx="3" transform="rotate(-15 28 4)" fill="url(#logo_grad_3)" />
+                  <defs>
+                    <linearGradient id="logo_grad_1" x1="8" y1="16" x2="14" y2="34" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#06b6d4" />
+                      <stop offset="1" stopColor="#3b82f6" />
+                    </linearGradient>
+                    <linearGradient id="logo_grad_2" x1="18" y1="8" x2="24" y2="34" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#a855f7" />
+                      <stop offset="1" stopColor="#6366f1" />
+                    </linearGradient>
+                    <linearGradient id="logo_grad_3" x1="28" y1="4" x2="34" y2="36" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#ec4899" />
+                      <stop offset="1" stopColor="#db2777" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">Bizmate</span>
             </Link>
           </div>
         </div>
@@ -488,8 +307,8 @@ export default function DashboardLayout({ children }) {
                 <div>
                   <button
                     onClick={() => toggleMenu(item.name)}
-                    className={`flex items-center w-full p-3 rounded-xl text-sm font-semibold transition-all duration-200 group ${isParentActive(item)
-                      ? "bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-indigo-200"
+                    className={`flex items-center w-full p-3.5 rounded-xl text-sm font-bold transition-all duration-200 group ${isParentActive(item)
+                      ? "bg-indigo-50/70 text-indigo-700 shadow-sm"
                       : "text-slate-600 hover:bg-slate-50 hover:text-indigo-600"
                       }`}
                     aria-expanded={openMenu === item.name}
@@ -517,15 +336,15 @@ export default function DashboardLayout({ children }) {
                         <Link
                           key={child.name}
                           href={child.href}
-                          className={`flex items-center p-2.5 rounded-lg text-sm font-medium transition-all duration-200 group ${isActive(child.href)
-                            ? "bg-indigo-50 text-indigo-700"
-                            : "text-slate-500 hover:bg-slate-50 hover:text-indigo-600"
+                          className={`flex items-center p-2.5 rounded-xl text-sm font-bold transition-all duration-200 group ${isActive(child.href)
+                            ? "bg-gradient-to-r from-[#5046e5] to-[#7c3aed] text-white shadow-sm"
+                            : "text-slate-500 hover:bg-indigo-50/40 hover:text-indigo-600"
                             }`}
                         >
                           {child.icon && (
                             <child.icon
                               className={`h-4 w-4 mr-3 ${isActive(child.href)
-                                ? "text-indigo-600"
+                                ? "text-white"
                                 : "text-slate-400 group-hover:text-indigo-500"
                                 }`}
                             />
@@ -539,15 +358,15 @@ export default function DashboardLayout({ children }) {
               ) : (
                 <Link
                   href={item.href}
-                  className={`flex items-center p-3 rounded-xl text-sm font-semibold transition-all duration-200 group ${isActive(item.href)
-                    ? "bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-indigo-200"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-indigo-600"
+                  className={`flex items-center p-3.5 rounded-xl text-sm font-bold transition-all duration-300 group ${isActive(item.href)
+                    ? "bg-gradient-to-r from-[#5046e5] to-[#7c3aed] text-white shadow-md shadow-indigo-100/50 scale-[1.02]"
+                    : "text-slate-500 hover:bg-indigo-50/40 hover:text-indigo-600"
                     }`}
                 >
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center mr-3 transition-colors ${isActive(item.href)
-                      ? "bg-indigo-100 text-indigo-600"
-                      : "bg-slate-100/50 text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600"
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-100/50 text-slate-400 group-hover:bg-indigo-50 group-hover:text-indigo-600"
                       }`}
                   >
                     <item.icon className="h-4 w-4" />
@@ -606,14 +425,15 @@ export default function DashboardLayout({ children }) {
                 </button>
 
                 <div className="hidden md:flex flex-col items-start gap-1 ml-2">
-                  <h2 className="text-xl font-bold text-slate-800 leading-none">
-                    {{
-                      '/': t("dashboard"),
-                      '/payroll/employees': t("employeeManagement")
-                    }[pathname] || (pathname || "").split('/').filter(Boolean).slice(-1)[0]?.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') || t("overview")}
+                  <h2 className="text-xl font-black text-slate-900 leading-none">
+                    {t("welcome") || "Hi"},{" "}
+                    {user?.personalDetails?.firstName ||
+                      (role === "admin" ? "Admin" : "Employee")}!
                   </h2>
-                  <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                    <Calendar className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+                    <span>Here Is Your Overview For Today</span>
+                    <span className="text-slate-300">•</span>
+                    <Calendar className="w-3.5 h-3.5 text-indigo-500" />
                     <span suppressHydrationWarning>
                       {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                     </span>
@@ -652,12 +472,11 @@ export default function DashboardLayout({ children }) {
                   <DropdownMenu>
                     <DropdownMenuTrigger className="flex items-center space-x-3 outline-none group">
                       <div className="text-right hidden sm:block">
-                        <p className="text-sm font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                          {t("welcome")},{" "}
+                        <p className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
                           {user?.personalDetails?.firstName ||
                             (role === "admin" ? "Admin" : "Employee")}
                         </p>
-                        <p className="text-xs text-slate-500 capitalize">{role}</p>
+                        <p className="text-[10px] text-indigo-600 font-bold uppercase tracking-wider bg-indigo-50/70 px-2 py-0.5 rounded-full w-fit ml-auto mt-0.5">{role}</p>
                       </div>
                       <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-full flex items-center justify-center shadow-md shadow-indigo-200 ring-2 ring-white group-hover:ring-indigo-100 transition-all">
                         <span className="text-white font-bold text-sm">

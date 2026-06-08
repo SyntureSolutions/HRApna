@@ -59,6 +59,7 @@ export default function PayslipGenerator() {
     leaveDays: 0,
     paidLeaveDays: 0,
     unpaidLeaveDays: 0,
+    absentDays: 0,
     overtimeHours: 0,
     overtimeRate: 0,
     notes: "",
@@ -99,7 +100,7 @@ export default function PayslipGenerator() {
       setFormData((prev) => ({
         ...prev,
         totalDays,
-        presentDays: totalDays - (prev.unpaidLeaveDays || 0),
+        presentDays: Math.max(0, totalDays - (prev.unpaidLeaveDays || 0) - (prev.absentDays || 0)),
       }));
     }
   }, [formData.month, formData.year]);
@@ -108,9 +109,9 @@ export default function PayslipGenerator() {
   useEffect(() => {
     setFormData((prev) => ({
       ...prev,
-      presentDays: prev.totalDays - (prev.unpaidLeaveDays || 0),
+      presentDays: Math.max(0, prev.totalDays - (prev.unpaidLeaveDays || 0) - (prev.absentDays || 0)),
     }));
-  }, [formData.totalDays, formData.unpaidLeaveDays]);
+  }, [formData.totalDays, formData.unpaidLeaveDays, formData.absentDays]);
 
   useEffect(() => {
     fetchEmployees();
@@ -160,8 +161,10 @@ export default function PayslipGenerator() {
         const newDeductions = prev.deductions.map((d) => {
           if (!d.enabled) return d;
 
+          const nameLower = (d.name || d.type || "").toLowerCase();
+
           // Case A: Professional Tax
-          if (d.name === "Professional Tax" || d.type === "Professional Tax") {
+          if (nameLower === "professional tax") {
             const ptAmount = calculateProfessionalTax(
               fullMonthGrossSalary,
               employeeData.personalDetails?.gender,
@@ -175,21 +178,33 @@ export default function PayslipGenerator() {
           }
 
           // Case B: Provident Fund
-          if (d.name.includes("Provident Fund")) {
-            const pfCalcs = calculatePF(fullBasicSalary);
-            let amount = 0;
-            if (d.name.includes("Employee")) {
-              amount = pfCalcs.employeePF;
-            } else if (d.name.includes("Employer")) {
-              amount = pfCalcs.employerPF;
+          const isPF = nameLower === "pf" || 
+                       nameLower.includes("provident fund") || 
+                       nameLower.startsWith("pf ") || 
+                       nameLower.endsWith(" pf") || 
+                       nameLower.includes(" pf ");
+
+          if (isPF) {
+            const pfBase = Math.min(fullBasicSalary, 15000);
+            let percentage = 12; // Default Employee
+            if (nameLower.includes("employer")) {
+              percentage = 13; // Default Employer
             }
+
+            // Use custom percentage if set in UI, otherwise default
+            if (d.calculationType === "percentage" && d.percentage > 0) {
+              percentage = parseFloat(d.percentage);
+            }
+
+            const amount = (pfBase * percentage) / 100;
             return { ...d, amount: parseFloat(amount.toFixed(2)) };
           }
 
           // Case C: ESIC
-          if (d.name.includes("ESIC") || d.name.includes("Employee State Insurance")) {
+          const isESIC = nameLower.includes("esic") || nameLower.includes("employee state insurance");
+          if (isESIC) {
             let percentage = 0.75; // Default Employee
-            if (d.name.includes("Employer")) {
+            if (nameLower.includes("employer")) {
               percentage = 3.25;
             }
             // Use custom percentage if set, otherwise default
@@ -227,7 +242,7 @@ export default function PayslipGenerator() {
         };
       });
     }
-  }, [formData.basicSalary, formData.month, employeeData]);
+  }, [formData.basicSalary, formData.month, employeeData, formData.deductions, formData.earnings]);
 
 
   // Effect 2: Calculate totals whenever components or days change
@@ -256,13 +271,13 @@ export default function PayslipGenerator() {
 
   useEffect(() => {
     if (formData.employee && formData.month && formData.year) {
-      fetchEmployeeLeaves();
-      fetchEmployeeOvertime(formData.employee, formData.month, formData.year);
+      fetchEmployeePayrollData(formData.employee, formData.month, formData.year);
     } else {
       setLeaveData(null);
       setFormData((prev) => ({
         ...prev,
         overtimeHours: 0,
+        absentDays: 0,
       }));
     }
   }, [formData.employee, formData.month, formData.year]);
@@ -318,7 +333,7 @@ export default function PayslipGenerator() {
           earnings,
           deductions,
         }));
-        await fetchEmployeeOvertime(employeeId, formData.month, formData.year);
+        await fetchEmployeePayrollData(employeeId, formData.month, formData.year);
       } else {
         console.error("Failed to fetch employee details:", data.error);
         setErrors((prev) => ({
@@ -337,54 +352,103 @@ export default function PayslipGenerator() {
     }
   };
 
-  const fetchEmployeeLeaves = async () => {
+  const fetchEmployeePayrollData = async (employeeId, month, year) => {
+    if (!employeeId) return;
     setLoadingLeaves(true);
     try {
-      const response = await fetch(
-        `/api/payroll/leaves?employeeId=${formData.employee}&year=${formData.year}`
-      );
-      const data = await response.json();
-      if (response.ok && data.leaves && data.leaves.length > 0) {
-        const monthLeaveRecord = data.leaves.find(
+      const startDate = new Date(year, month - 1, 1);
+      const endDate = new Date(year, month, 0, 23, 59, 59);
+
+      // Fetch leaves and attendance in parallel
+      const [leavesRes, attendanceRes] = await Promise.all([
+        fetch(`/api/payroll/leaves?employeeId=${employeeId}&year=${year}`),
+        fetch(
+          `/api/payroll/attendance?employeeId=${employeeId}&startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`
+        )
+      ]);
+
+      const leavesData = await leavesRes.json();
+      const attendanceData = await attendanceRes.json();
+
+      let paidLeaves = 0;
+      let unpaidLeaves = 0;
+      let totalLeaves = 0;
+      let leaveEntries = [];
+      let summary = {};
+
+      if (leavesRes.ok && leavesData.leaves && leavesData.leaves.length > 0) {
+        const monthLeaveRecord = leavesData.leaves.find(
           (record) =>
-            record.month === formData.month && record.year === formData.year
+            record.month === month && record.year === year
         );
         if (monthLeaveRecord) {
-          const leaveEntries = monthLeaveRecord.leaves || [];
-          const summary = monthLeaveRecord.summary || {};
-          const paidLeaves =
+          leaveEntries = monthLeaveRecord.leaves || [];
+          summary = monthLeaveRecord.summary || {};
+          paidLeaves =
             (summary.paidLeaves || 0) + (summary.halfDayPaidLeaves || 0) * 0.5;
-          const unpaidLeaves =
+          unpaidLeaves =
             (summary.unpaidLeaves || 0) +
             (summary.halfDayUnpaidLeaves || 0) * 0.5;
-          const totalLeaves = summary.totalDays || 0;
-          setFormData((prev) => ({
-            ...prev,
-            leaveDays: totalLeaves,
-            paidLeaveDays: paidLeaves,
-            unpaidLeaveDays: unpaidLeaves,
-            presentDays: prev.totalDays - unpaidLeaves,
-          }));
-          setLeaveData({
-            totalLeaves,
-            paidLeaves,
-            unpaidLeaves,
-            details: leaveEntries,
-            summary: summary,
-          });
-          toast.success(
-            `Found ${totalLeaves} leave day(s) for ${months[formData.month - 1]
-            }`
-          );
-        } else {
-          resetLeaveData();
+          totalLeaves = summary.totalDays || 0;
         }
+      }
+
+      let roundedOvertime = 0;
+      let absentCount = 0;
+
+      if (attendanceRes.ok && attendanceData.attendance) {
+        const totalOvertime = attendanceData.attendance.reduce((sum, record) => {
+          return sum + (record.overtimeHours || 0);
+        }, 0);
+        roundedOvertime = parseFloat(totalOvertime.toFixed(1));
+        absentCount = attendanceData.attendance.filter(
+          (record) => record.status === "Absent"
+        ).length;
+      }
+
+      const { totalDays } = getMonthDetails(month, year);
+      const finalPresentDays = Math.max(0, totalDays - unpaidLeaves - absentCount);
+
+      setFormData((prev) => ({
+        ...prev,
+        totalDays,
+        leaveDays: totalLeaves,
+        paidLeaveDays: paidLeaves,
+        unpaidLeaveDays: unpaidLeaves,
+        absentDays: absentCount,
+        presentDays: finalPresentDays,
+        overtimeHours: roundedOvertime,
+      }));
+
+      if (totalLeaves > 0 || absentCount > 0) {
+        setLeaveData({
+          totalLeaves,
+          paidLeaves,
+          unpaidLeaves,
+          absentDays: absentCount,
+          details: leaveEntries,
+          summary: summary,
+        });
       } else {
-        resetLeaveData();
+        setLeaveData(null);
+      }
+
+      const msgs = [];
+      if (totalLeaves > 0) {
+        msgs.push(`${totalLeaves} leave day(s)`);
+      }
+      if (absentCount > 0) {
+        msgs.push(`${absentCount} absent day(s)`);
+      }
+      if (roundedOvertime > 0) {
+        msgs.push(`${roundedOvertime.toFixed(1)} overtime hour(s)`);
+      }
+      if (msgs.length > 0) {
+        toast.success(`Synced: ${msgs.join(", ")} for ${months[month - 1]}`);
       }
     } catch (error) {
-      console.error("Error fetching employee leaves:", error);
-      toast.error("Failed to fetch leave data");
+      console.error("Error fetching employee payroll data:", error);
+      toast.error("Failed to sync employee leave and attendance data");
     } finally {
       setLoadingLeaves(false);
     }
@@ -397,47 +461,9 @@ export default function PayslipGenerator() {
       leaveDays: 0,
       paidLeaveDays: 0,
       unpaidLeaveDays: 0,
+      absentDays: 0,
       presentDays: prev.totalDays,
     }));
-  };
-
-  const fetchEmployeeOvertime = async (employeeId, month, year) => {
-    try {
-      const startDate = new Date(year, month - 1, 1);
-      const endDate = new Date(year, month, 0, 23, 59, 59);
-      const response = await fetch(
-        `/api/payroll/attendance?employeeId=${employeeId}&startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`
-      );
-      const data = await response.json();
-      if (response.ok && data.attendance) {
-        const totalOvertime = data.attendance.reduce((sum, record) => {
-          return sum + (record.overtimeHours || 0);
-        }, 0);
-        const roundedOvertime = parseFloat(totalOvertime.toFixed(1));
-        setFormData((prev) => ({
-          ...prev,
-          overtimeHours: roundedOvertime,
-        }));
-        if (roundedOvertime > 0) {
-          toast.success(
-            `Found ${roundedOvertime.toFixed(1)} overtime hour(s) for ${months[month - 1]
-            }`
-          );
-        }
-      } else {
-        setFormData((prev) => ({
-          ...prev,
-          overtimeHours: 0,
-        }));
-      }
-    } catch (error) {
-      console.error("Error fetching employee overtime:", error);
-      toast.error("Failed to fetch overtime data");
-      setFormData((prev) => ({
-        ...prev,
-        overtimeHours: 0,
-      }));
-    }
   };
 
   const checkDuplicatePayslip = async () => {
@@ -843,6 +869,7 @@ export default function PayslipGenerator() {
           leaveDays: 0,
           paidLeaveDays: 0,
           unpaidLeaveDays: 0,
+          absentDays: 0,
           overtimeHours: 0,
           overtimeRate: 0,
           notes: "",
@@ -1201,11 +1228,18 @@ export default function PayslipGenerator() {
                       • Unpaid Leaves: {leaveData.unpaidLeaves} day(s) (Salary
                       deducted)
                     </p>
-                    {leaveData.unpaidLeaves > 0 && (
+                    {leaveData.absentDays > 0 && (
+                      <p>
+                        • Absent Days: {leaveData.absentDays} day(s) (Salary
+                        deducted)
+                      </p>
+                    )}
+                    {(leaveData.unpaidLeaves > 0 || leaveData.absentDays > 0) && (
                       <p className="text-orange-700 font-medium mt-2">
                         ⚠ Present Days: {formData.totalDays} -{" "}
-                        {leaveData.unpaidLeaves} unpaid = {formData.presentDays}{" "}
-                        days
+                        {leaveData.unpaidLeaves} unpaid leaves
+                        {leaveData.absentDays > 0 ? ` - ${leaveData.absentDays} absent` : ""} ={" "}
+                        {formData.presentDays} days
                       </p>
                     )}
                   </div>

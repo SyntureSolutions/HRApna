@@ -16,7 +16,8 @@ import {
   ClipboardCheck,
   LayoutDashboard,
   Globe,
-  ChevronDown
+  ChevronDown,
+  Clock
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "react-hot-toast";
@@ -30,7 +31,7 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({
     username: "",
     password: "",
-    role: "employee",
+    role: "admin",
   });
   const [rememberMe, setRememberMe] = useState(false);
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
@@ -63,51 +64,21 @@ const LoginPage = () => {
       value: "employee",
       label: t("employee") || "Employee",
       usernameLabel: t("employeeIdOrEmail") || "Employee ID / Email",
-      usernamePlaceholder: t("enterEmployeeIdOrEmail") || "Enter ID or Email",
-      passwordLabel: t("passwordDob") || "Password",
-      passwordPlaceholder: t("enterPasswordOrDob") || "Enter Password",
+      usernamePlaceholder: t("enterEmployeeIdOrEmail") || "Enter Employee ID or Email",
+      passwordLabel: t("passwordOrDOB") || "Password / DOB (YYYY-MM-DD)",
+      passwordPlaceholder: t("enterPasswordOrDOB") || "Enter Password or DOB",
       passwordType: "password",
       usernameIcon: User,
-    },
-    {
-      value: "hr",
-      label: "HR Admin",
-      usernameLabel: "HR ID / Email",
-      usernamePlaceholder: "Enter HR ID or Email",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter Password",
-      passwordType: "password",
-      usernameIcon: Briefcase,
-    },
-    {
-      value: "supervisor",
-      label: "Supervisor",
-      usernameLabel: "Supervisor ID / Email",
-      usernamePlaceholder: "Enter ID or Email",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter Password",
-      passwordType: "password",
-      usernameIcon: ClipboardCheck,
     },
     {
       value: "attendance_only",
-      label: "Attendance Only",
-      usernameLabel: "Employee ID",
-      usernamePlaceholder: "Enter Employee ID",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter Password",
+      label: t("attendanceOnly") || "Attendance Only",
+      usernameLabel: t("employeeId") || "Employee ID",
+      usernamePlaceholder: t("enterEmployeeId") || "Enter Employee ID",
+      passwordLabel: t("password"),
+      passwordPlaceholder: t("enterPassword"),
       passwordType: "password",
-      usernameIcon: User,
-    },
-    {
-      value: "sales",
-      label: "Sales Team",
-      usernameLabel: "Sales ID / Email",
-      usernamePlaceholder: "Enter ID or Email",
-      passwordLabel: "Password",
-      passwordPlaceholder: "Enter Password",
-      passwordType: "password",
-      usernameIcon: LayoutDashboard,
+      usernameIcon: Clock,
     },
   ];
 
@@ -144,13 +115,11 @@ const LoginPage = () => {
 
       if (response.success) {
         toast.success(t('loginSuccessful'));
-        if (formData.role === "admin") router.push("/payroll/employees");
-        else if (formData.role === "employee") router.push("/payroll/my-payslip");
-        else if (formData.role === "hr") router.push("/payroll/employees");
-        else if (formData.role === "supervisor") router.push("/payroll/attendance");
-        else if (formData.role === "attendance_only") router.push("/payroll/attendance");
-        else if (formData.role === "sales") router.push("/sales-dashboard/accounts");
-        else router.push("/");
+        if (formData.role === 'employee' || formData.role === 'attendance_only') {
+          router.push("/ess");
+        } else {
+          router.push("/payroll/reports");
+        }
       } else {
         const msg = response.message || t('loginFailed');
         setErrors({ general: msg });
@@ -170,7 +139,7 @@ const LoginPage = () => {
     if (e.key === "Enter" && !loading) handleSubmit(e);
   };
 
-  const selectedRole = roles.find((r) => r.value === formData.role) || roles[1];
+  const selectedRole = roles.find((r) => r.value === formData.role) || roles[0];
   const UsernameIcon = selectedRole.usernameIcon;
 
   return (
@@ -178,112 +147,136 @@ const LoginPage = () => {
       <Toaster position="top-center" />
 
       {/* Left Side - Form Section */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-between h-screen py-8 px-8 sm:px-12 lg:px-20 xl:px-24 bg-white z-10">
+      <div className="w-full lg:w-1/2 flex flex-col justify-between h-full overflow-y-auto py-8 px-8 sm:px-12 lg:px-20 xl:px-24 bg-white z-10">
         
         {/* Header Row: Brand Logo + Language Switcher */}
         <div className="w-full max-w-md mx-auto pt-2">
-          <div className="flex flex-row items-center justify-between gap-4">
-            {/* Logo + Name */}
-            <div className="flex flex-row items-center gap-2.5">
-              <img
-                src="/WorkAxis-logo-HRMS.png"
-                alt="WorkAxis Logo"
-                className="h-8 w-auto object-contain shrink-0"
-              />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight relative -top-[0.5px]">WorkAxis HRMS</span>
+          {/* Brand / Logo */}
+          <div className="flex items-center gap-2.5 mb-8">
+            <div className="w-9 h-9 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 40 40" className="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="16" width="6" height="18" rx="3" transform="rotate(-15 8 16)" fill="url(#logo_grad_1)" />
+                <rect x="18" y="8" width="6" height="26" rx="3" transform="rotate(-15 18 8)" fill="url(#logo_grad_2)" />
+                <rect x="28" y="4" width="6" height="32" rx="3" transform="rotate(-15 28 4)" fill="url(#logo_grad_3)" />
+                <defs>
+                  <linearGradient id="logo_grad_1" x1="8" y1="16" x2="14" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#06b6d4" />
+                    <stop offset="1" stopColor="#3b82f6" />
+                  </linearGradient>
+                  <linearGradient id="logo_grad_2" x1="18" y1="8" x2="24" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#a855f7" />
+                    <stop offset="1" stopColor="#6366f1" />
+                  </linearGradient>
+                  <linearGradient id="logo_grad_3" x1="28" y1="4" x2="34" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#ec4899" />
+                    <stop offset="1" stopColor="#db2777" />
+                  </linearGradient>
+                </defs>
+              </svg>
             </div>
+            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">Bizmate</span>
+          </div>
 
-            {/* Language Switcher */}
-            <div className="relative group">
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-white hover:border-indigo-300 transition-all cursor-pointer">
-                <Globe className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
-                <span>{t(locale)}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </div>
-              <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-200 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 py-1">
-                {[
-                  { id: 'en', label: t('english') },
-                  { id: 'hi', label: t('hindi') },
-                  { id: 'mr', label: t('marathi') },
-                  { id: 'kn', label: t('kannada') },
-                  { id: 'ta', label: t('tamil') }
-                ].map(lang => (
-                  <button
-                    key={lang.id}
-                    onClick={() => changeLanguage(lang.id)}
-                    className={`w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors ${locale === lang.id ? 'text-indigo-600 font-semibold bg-indigo-50/50' : 'text-slate-600'
-                      }`}
-                  >
-                    {lang.label}
-                  </button>
-                ))}
-              </div>
+          {/* Language Switcher */}
+          <div className="relative group flex justify-end mb-4">
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-white hover:border-indigo-300 transition-all cursor-pointer">
+              <Globe className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
+              <span>{t(locale)}</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </div>
+            <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-200 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 py-1">
+              {[
+                { id: 'en', label: t('english') },
+                { id: 'hi', label: t('hindi') },
+                { id: 'mr', label: t('marathi') },
+                { id: 'kn', label: t('kannada') },
+                { id: 'ta', label: t('tamil') }
+              ].map(lang => (
+                <button
+                  key={lang.id}
+                  onClick={() => changeLanguage(lang.id)}
+                  className={`w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors ${locale === lang.id ? 'text-indigo-600 font-semibold bg-indigo-50/50' : 'text-slate-600'}`}
+                >
+                  {lang.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
         {/* Center Section: Welcome Text & Form */}
         <div className="flex-1 flex flex-col justify-center max-w-md w-full mx-auto py-4">
-          
-          {/* Role selector tab container */}
-          <div className="relative mb-6" ref={dropdownRef}>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-              {t("selectLoginRole")}
-            </label>
-            <button
-              type="button"
-              onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
-              className="w-full flex items-center justify-between px-4 py-3 bg-indigo-50/50 border border-indigo-100 hover:border-indigo-200 hover:bg-indigo-50 text-indigo-950 font-bold rounded-2xl transition-all duration-200"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-white rounded-lg text-indigo-600 shadow-sm">
-                  <UsernameIcon className="w-4 h-4" />
-                </div>
-                <span className="text-sm">{selectedRole.label}</span>
-              </div>
-              <ChevronDown className={`w-4 h-4 text-indigo-500 transition-transform duration-300 ${isRoleDropdownOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            {isRoleDropdownOpen && (
-              <div className="absolute left-0 right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-xl z-50 py-1.5 max-h-60 overflow-y-auto">
-                {roles.map((r) => {
-                  const RoleIcon = r.usernameIcon;
-                  return (
-                    <button
-                      key={r.value}
-                      type="button"
-                      onClick={() => {
-                        setFormData((prev) => ({
-                          ...prev,
-                          role: r.value,
-                          username: "",
-                          password: ""
-                        }));
-                        setIsRoleDropdownOpen(false);
-                      }}
-                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors ${formData.role === r.value
-                        ? "text-indigo-600 bg-indigo-50/50 font-bold"
-                        : "text-slate-600 hover:bg-slate-50"
-                        }`}
-                    >
-                      <RoleIcon className={`w-4 h-4 ${formData.role === r.value ? 'text-indigo-600' : 'text-slate-400'}`} />
-                      <span>{r.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-slate-900 mb-2">{t("welcomeBack")}</h1>
+            <p className="text-slate-500">{t("loginDescription").replace("{label}", selectedRole.usernameLabel.toLowerCase())}</p>
           </div>
 
-
-
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {errors.general && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 text-red-600 text-sm">
                 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>{errors.general}</span>
               </div>
             )}
+
+            {/* Role Selection Dropdown */}
+            <div className="space-y-3 relative" ref={dropdownRef}>
+              <label className="block text-sm font-semibold text-slate-700 ml-1">
+                {t("selectRole") || "Select Your Role"}
+              </label>
+              
+              <button
+                type="button"
+                onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
+                className={`w-full flex items-center justify-between p-3.5 bg-white border-2 rounded-2xl transition-all duration-300 ${isRoleDropdownOpen ? 'border-indigo-600 ring-4 ring-indigo-50 shadow-sm' : 'border-slate-100 hover:border-indigo-200 hover:bg-slate-50/50'}`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-indigo-50 rounded-xl text-indigo-600 transition-colors">
+                    <selectedRole.usernameIcon className="w-5 h-5" />
+                  </div>
+                  <span className="font-bold text-sm text-slate-700 uppercase tracking-wider">
+                    {selectedRole.label}
+                  </span>
+                </div>
+                <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isRoleDropdownOpen ? 'rotate-180 text-indigo-600' : ''}`} />
+              </button>
+
+              {/* Dropdown Menu */}
+              {isRoleDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-2xl z-50 py-2 animate-in fade-in zoom-in-95 duration-200 origin-top">
+                  <div className="max-h-64 overflow-y-auto px-2 space-y-1">
+                    {roles.map(role => {
+                      const isActive = formData.role === role.value;
+                      const Icon = role.usernameIcon;
+                      return (
+                        <button
+                          key={role.value}
+                          type="button"
+                          onClick={() => {
+                            setFormData(prev => ({ ...prev, role: role.value, username: "", password: "" }));
+                            setIsRoleDropdownOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 ${isActive
+                            ? 'bg-indigo-600 text-white shadow-md'
+                            : 'hover:bg-slate-50 text-slate-600'
+                            }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <span className="font-bold text-xs uppercase tracking-wide">
+                              {role.label}
+                            </span>
+                          </div>
+                          {isActive && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Username/Email Input */}
             <div className="space-y-1.5">
@@ -302,9 +295,9 @@ const LoginPage = () => {
                   onChange={handleChange}
                   onKeyPress={handleKeyPress}
                   placeholder={selectedRole.usernamePlaceholder}
-                  className={`w-full pl-10 pr-4 py-3 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.username
+                  className={`w-full pl-10 pr-4 py-3.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.username
                     ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
-                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400 text-sm"
+                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400"
                     }`}
                 />
               </div>
@@ -328,9 +321,9 @@ const LoginPage = () => {
                   onChange={handleChange}
                   onKeyPress={handleKeyPress}
                   placeholder={selectedRole.passwordPlaceholder}
-                  className={`w-full pl-10 pr-12 py-3 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.password
+                  className={`w-full pl-10 pr-12 py-3.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.password
                     ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
-                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400 text-sm"
+                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400"
                     }`}
                 />
                 <button
@@ -377,7 +370,7 @@ const LoginPage = () => {
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : t("logIn")}
             </button>
 
-            <div className="text-center mt-4">
+            <div className="text-center mt-6">
               <p className="text-sm text-slate-500">
                 {t("dontHaveAccount")}{" "}
                 <button type="button" onClick={() => router.push("/auth/register")} className="text-indigo-600 font-semibold hover:underline">
@@ -386,12 +379,11 @@ const LoginPage = () => {
               </p>
             </div>
           </form>
-        </div>
-
-        {/* Bottom Section: Footer */}
-        <div className="w-full max-w-md mx-auto border-t border-slate-100 py-4 flex justify-between text-xs text-slate-400">
-          <span>{t("copyright")}</span>
-          <span className="cursor-pointer hover:text-slate-600">{t("privacyPolicy")}</span>
+          
+          <div className="mt-8 pt-6 border-t border-slate-100 flex justify-between text-xs text-slate-400">
+            <span>{t("copyright")}</span>
+            <span className="cursor-pointer hover:text-slate-600">{t("privacyPolicy")}</span>
+          </div>
         </div>
       </div>
 
@@ -414,14 +406,14 @@ const LoginPage = () => {
 
           {/* Dashboard Hero Image */}
           <div className="relative w-full aspect-[16/10] bg-white rounded-2xl border border-white/20 shadow-2xl overflow-hidden group">
-            <img 
-              src="/images/hr_hero.png" 
+            <img
+              src="/images/hr_hero.png"
               alt="HR & Payroll Management System"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
             {/* Overlay Gradient for better text readability and premium look */}
             <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/40 via-transparent to-transparent"></div>
-            
+
             {/* Subtle Floating Elements/Badges for identification */}
             <div className="absolute top-4 left-4 flex gap-2">
               <div className="px-3 py-1 bg-white/90 backdrop-blur-sm rounded-full text-[10px] font-bold text-indigo-600 shadow-sm border border-white/50 uppercase tracking-wider">

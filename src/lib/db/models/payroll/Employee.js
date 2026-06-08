@@ -231,6 +231,7 @@ const employeeSchema = new mongoose.Schema(
       },
       // NEW FIELD: Blood Group
       bloodGroup: String,
+      fhName: { type: String, default: "" },
       // NEW FIELDS: Addresses
       address: { // Keeping for backward compatibility or as Current Address
         street: String,
@@ -296,6 +297,11 @@ const employeeSchema = new mongoose.Schema(
         type: String,
         default: null,
       },
+      divisionName: { type: String, default: "" },
+      gradeName: { type: String, default: "" },
+      ptLocationName: { type: String, default: "" },
+      tdsLocationName: { type: String, default: "" },
+      companyEmail: { type: String, default: "" },
       organization: String,
       organizationId: {
         type: mongoose.Schema.Types.ObjectId,
@@ -388,6 +394,9 @@ const employeeSchema = new mongoose.Schema(
       },
       panNumber: String,
       aadharNumber: String,
+      payMode: { type: String, default: "Bank Transfer" },
+      pfNumber: { type: String, default: "" },
+      uanNumber: { type: String, default: "" },
     },
 
     // Employee's Personal Payslip Structure
@@ -448,6 +457,11 @@ const employeeSchema = new mongoose.Schema(
       type: String,
       enum: ["yes", "no"],
       default: "no",
+    },
+    payrollPreferences: {
+      taxRegime: { type: String, enum: ["Old", "New"], default: "Old" },
+      lwfApplicable: { type: String, enum: ["yes", "no"], default: "yes" },
+      esicApplicable: { type: String, enum: ["yes", "no"], default: "yes" },
     },
     attendanceApproval: {
       type: attendanceApprovalSchema,
