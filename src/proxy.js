@@ -71,6 +71,9 @@ export function proxy(req) {
   }
 
   // 2. Allow public routes
+  if (pathname === "/") {
+    return NextResponse.next();
+  }
   if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {
     return NextResponse.next();
   }

@@ -57,9 +57,9 @@ export const SessionProvider = ({ children }) => {
       } else {
         setUser(null);
         setLoading(false);
-        // Only redirect to login if we explicitly get a 401 or after retries fail
         if (response.status === 401 || retryCount >= 5) {
-          if (window.location.pathname !== '/login') {
+          const path = window.location.pathname;
+          if (path !== '/login' && path !== '/' && !path.startsWith('/auth/')) {
             router.push('/login');
           }
         }
