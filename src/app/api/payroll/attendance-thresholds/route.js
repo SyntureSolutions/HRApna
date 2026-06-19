@@ -3,12 +3,32 @@ import dbConnect from "@/lib/db/connect";
 import AttendanceThreshold from "@/lib/db/models/payroll/AttendanceThreshold";
 import Organization from "@/lib/db/models/crm/organization/Organization";
 import EmployeeCategory from "@/lib/db/models/crm/employee/EmployeeCategory";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET;
 // GET - Fetch all attendance thresholds
 export async function GET(request) {
   try {
     await dbConnect();
 
-    const thresholds = await AttendanceThreshold.find()
+    let query = {};
+
+    // --- ENFORCE TENANT ISOLATION ---
+    const token = request.cookies.get('authToken')?.value || request.cookies.get('employee_token')?.value;
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const userRole = decoded.role || 'employee';
+        // Force the filter to the user's org if they are not a super_admin
+        if (userRole !== 'super_admin' && decoded.organization) {
+          query['criteria.organizationId'] = decoded.organization;
+        }
+      } catch (err) {
+        console.error("Token verification failed in GET attendance thresholds:", err);
+      }
+    }
+
+    const thresholds = await AttendanceThreshold.find(query)
       .populate('criteria.organizationId', 'name')
       .populate('criteria.categoryId', 'employeeCategory')
       .populate('createdBy', 'name')

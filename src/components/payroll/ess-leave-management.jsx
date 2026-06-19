@@ -149,6 +149,7 @@ export default function ESSLeaveManagement({ employeeId }) {
                                     <option value="Casual">Casual Leave</option>
                                     <option value="Sick">Sick Leave</option>
                                     <option value="Earned">Earned Leave</option>
+                                    <option value="LWP">Leave Without Pay (LWP)</option>
                                     <option value="Other">Other</option>
                                 </select>
                             </div>

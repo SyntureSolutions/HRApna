@@ -410,7 +410,7 @@ export default function MyAttendancePage() {
                         <div className="w-full mt-6 pt-6 border-t border-slate-100 flex justify-around">
                             <div className="text-center">
                                 <p className="text-[9px] font-bold text-slate-400 uppercase">In Time</p>
-                                <p className="text-xs font-bold text-slate-700">{todayRecord ? format(new Date(todayRecord.checkIn), 'h:mm a') : '--:--'}</p>
+                                <p className="text-xs font-bold text-slate-700">{(todayRecord && todayRecord.checkIn) ? format(new Date(todayRecord.checkIn), 'h:mm a') : '--:--'}</p>
                             </div>
                             <div className="text-center">
                                 <p className="text-[9px] font-bold text-slate-400 uppercase">Status</p>
@@ -517,8 +517,8 @@ export default function MyAttendancePage() {
                                             {record ? (
                                                 <>
                                                     <p className="font-black text-indigo-400">{record.status}</p>
-                                                    <p>Time: {format(new Date(record.checkIn), 'h:mm a')}</p>
-                                                    <p>Hours: {record.totalHours}h</p>
+                                                    <p>Time: {record.checkIn ? format(new Date(record.checkIn), 'h:mm a') : '--:--'}</p>
+                                                    <p>Hours: {record.totalHours || 0}h</p>
                                                 </>
                                             ) : (
                                                 <p className="opacity-60">No Record Found</p>
@@ -630,11 +630,11 @@ export default function MyAttendancePage() {
                                                 <div className="flex flex-col gap-1">
                                                     <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
                                                         <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-                                                        {format(new Date(r.checkIn), 'h:mm a')}
+                                                        {r.checkIn ? format(new Date(r.checkIn), 'h:mm a') : '--:--'}
                                                     </span>
                                                     <span className="flex items-center gap-1.5 text-xs font-bold text-slate-400">
                                                         <div className="w-1.5 h-1.5 rounded-full bg-rose-500"></div>
-                                                        {format(new Date(r.checkOut || r.checkIn), 'h:mm a')}
+                                                        {r.checkOut ? format(new Date(r.checkOut), 'h:mm a') : (r.checkIn ? format(new Date(r.checkIn), 'h:mm a') : '--:--')}
                                                     </span>
                                                 </div>
                                             </td>

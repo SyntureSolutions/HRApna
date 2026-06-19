@@ -34,7 +34,7 @@ export async function POST(req) {
 
     const newUser = new SalesUser({
       name,
-      email,
+      email: email.toLowerCase(),
       salesUserId,
       password,
       role: role || "Sales Executive",

@@ -3,48 +3,25 @@
  *
  * HR / Admin only.
  * Accepts a JSON array of employee records (parsed from CSV/Excel on the frontend)
- * and creates PRE_ONBOARDING employee records for each one.
- * Sends onboarding invitation emails to each candidate.
- *
- * Expected body:
- * {
- *   employees: [
- *     {
- *       firstName: string,
- *       lastName: string,
- *       email: string,
- *       phone: string,
- *       department: string,
- *       designation: string,
- *       dateOfJoining: string (ISO date),
- *       employeeType?: string,
- *       workLocation?: string,
- *     },
- *     ...
- *   ]
- * }
- *
- * Returns:
- * {
- *   created: number,
- *   skipped: number,
- *   errors: [{ email, reason }],
- *   employees: [created employee objects]
- * }
+ * and creates Active employee records for each one with auto-generated credentials.
+ * Sends welcome emails to each candidate with their username and password.
  */
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import Employee from "@/lib/db/models/payroll/Employee";
 import { withHR } from "@/lib/auth/withAuth";
-import { sendOnboardingEmail } from "@/lib/email/sendActivationEmail";
-import crypto from "crypto";
+import { sendCredentialsEmail } from "@/lib/email/sendActivationEmail";
 
 async function generateEmployeeId(organizationId) {
-  // Generate a unique employee ID: EMP-{ORGSHORT}-{TIMESTAMP}
+  // Generate a unique employee ID: EMP{YY}{COUNT}
   const count = await Employee.countDocuments({ "jobDetails.organizationId": organizationId });
   const paddedCount = String(count + 1).padStart(4, "0");
   const year = new Date().getFullYear().toString().slice(-2);
   return `EMP${year}${paddedCount}`;
+}
+
+function generateRandomPassword() {
+  return Math.floor(10000000 + Math.random() * 90000000).toString(); // 8 digit random
 }
 
 async function bulkUploadHandler(req) {
@@ -73,6 +50,7 @@ async function bulkUploadHandler(req) {
     const created = [];
     const errors = [];
     let skipped = 0;
+    const emailPromises = [];
 
     for (const emp of employees) {
       try {
@@ -95,31 +73,59 @@ async function bulkUploadHandler(req) {
           continue;
         }
 
-        // Generate onboarding token (7 days expiry)
-        const onboardingToken = crypto.randomBytes(32).toString("hex");
-        const onboardingTokenExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        // Check or generate Employee ID
+        let employeeId = emp.employeeId?.trim();
+        if (!employeeId) {
+          employeeId = await generateEmployeeId(orgId);
+        } else {
+          // Verify it doesn't already exist
+          const existingEmpId = await Employee.findOne({ employeeId });
+          if (existingEmpId) {
+            skipped++;
+            errors.push({ email: emailLower, reason: `Employee Code ${employeeId} already exists.` });
+            continue;
+          }
+        }
 
-        // Generate employee ID
-        const employeeId = await generateEmployeeId(orgId);
+        // Find reporting manager ID (optional fallback)
+        let reportingManagerId = null;
+        if (emp.reportingManagerEmail) {
+          const manager = await Employee.findOne({ "personalDetails.email": emp.reportingManagerEmail.toLowerCase().trim() });
+          if (manager) reportingManagerId = manager._id;
+        }
 
-        // Create minimal PRE_ONBOARDING record
+        const plainPassword = generateRandomPassword();
+
+        // Create Active record
         const newEmployee = await Employee.create({
           employeeId,
           role: "employee",
+          password: plainPassword,
+          status: "Active", // Made active immediately per request
           personalDetails: {
             firstName: emp.firstName.trim(),
             lastName: emp.lastName.trim(),
             email: emailLower,
             phone: emp.phone.trim(),
             dateOfJoining: new Date(emp.dateOfJoining),
+            gender: emp.gender || "Male",
           },
           jobDetails: {
             department: emp.department.trim(),
             designation: emp.designation.trim(),
             employeeType: emp.employeeType || "Full-Time",
             organizationId: orgId,
-            workLocation: emp.workLocation || null,
+            workLocation: emp.branch || emp.workLocation || null,
             workState: emp.workState || "Maharashtra",
+            reportingManager: reportingManagerId,
+            defaultShift: null, // Shift linking ignored for now
+          },
+          salaryDetails: {
+            bankAccount: {
+              bankName: emp.bankName || "N/A",
+              accountNumber: emp.accountNumber || "N/A",
+              ifscCode: emp.ifscCode || "N/A",
+            }
           },
           // Minimal salary structure to satisfy required field
           payslipStructure: {
@@ -128,26 +134,26 @@ async function bulkUploadHandler(req) {
             deductions: [],
           },
           workingHr: 9,
-          status: "PRE_ONBOARDING",
-          onboardingStage: "kyc_pending",
-          onboardingToken,
-          onboardingTokenExpiry,
+          onboardingStage: "completed",
           createdBy: session.id,
           updatedBy: session.id,
         });
 
         created.push(newEmployee);
 
-        // Send onboarding email (non-blocking, fire and forget)
-        const onboardingUrl = `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?token=${onboardingToken}`;
-        sendOnboardingEmail({
+        // Send credentials email
+        const loginUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/login`;
+        const emailPromise = sendCredentialsEmail({
           to: emailLower,
           name: `${emp.firstName} ${emp.lastName}`,
+          email: emailLower,
+          password: plainPassword,
+          loginUrl,
           companyName: emp.companyName || "Our Company",
-          onboardingUrl,
         }).catch((emailErr) => {
-          console.error(`[bulk-upload] Failed to send onboarding email to ${emailLower}:`, emailErr.message);
+          console.error(`[bulk-upload] Failed to send credentials email to ${emailLower}:`, emailErr.message);
         });
+        emailPromises.push(emailPromise);
       } catch (empErr) {
         errors.push({
           email: emp.email || "unknown",
@@ -155,6 +161,9 @@ async function bulkUploadHandler(req) {
         });
       }
     }
+
+    // Wait for all emails to be sent before responding
+    await Promise.allSettled(emailPromises);
 
     return NextResponse.json({
       message: `Bulk upload complete. ${created.length} created, ${skipped} skipped.`,

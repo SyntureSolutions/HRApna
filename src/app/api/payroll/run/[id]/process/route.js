@@ -55,8 +55,10 @@ export async function POST(request, { params }) {
                     status: { $in: ['Absent', 'Leave'] }
                 });
 
-                // Simplified LOP: Count any 'Absent' or unpaid 'Leave'
-                const lopDays = attendance.length;
+                // Simplified LOP: Count any 'Absent' or unpaid 'Leave' (LWP)
+                const lopDays = attendance.filter(a => 
+                    a.status === 'Absent' || (a.status === 'Leave' && a.leaveType === 'LWP')
+                ).length;
 
                 const retros = await RetroAdjustment.find({
                     employeeId: employee._id,

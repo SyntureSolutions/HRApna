@@ -10,8 +10,8 @@ export async function PUT(request) {
   try {
     await dbConnect();
 
-    // 1. Get Token
-    const token = request.cookies.get("employee_token")?.value;
+    // 1. Get Token (login sets 'authToken')
+    const token = request.cookies.get("authToken")?.value;
     if (!token) {
       return NextResponse.json(
         { error: "Unauthorized. Please login again." },
@@ -30,7 +30,7 @@ export async function PUT(request) {
       );
     }
 
-    const employeeId = decoded.id;
+    const userId = decoded.id;
     const { currentPassword, newPassword, confirmPassword } = await request.json();
 
     // 3. Validation
@@ -55,17 +55,32 @@ export async function PUT(request) {
         );
     }
 
-    // 4. Find Employee & Verify Current Password
-    const employee = await Employee.findById(employeeId).select("+password");
+    // 4. Find User/Employee & Verify Current Password
+    const bcrypt = require('bcryptjs');
+    const User = require('@/lib/db/models/User').default;
+    
+    let accountType = 'user';
+    let account = await User.findById(userId).select("+password");
 
-    if (!employee) {
+    if (!account) {
+      accountType = 'employee';
+      account = await Employee.findById(userId).select("+password");
+    }
+
+    if (!account) {
       return NextResponse.json(
-        { error: "Employee not found." },
+        { error: "User not found." },
         { status: 404 }
       );
     }
 
-    const isMatch = await employee.comparePassword(currentPassword);
+    let isMatch = false;
+    if (accountType === 'employee' && typeof account.comparePassword === 'function') {
+      isMatch = await account.comparePassword(currentPassword);
+    } else {
+      isMatch = await bcrypt.compare(currentPassword, account.password);
+    }
+
     if (!isMatch) {
       return NextResponse.json(
         { error: "Incorrect current password." },
@@ -74,8 +89,13 @@ export async function PUT(request) {
     }
 
     // 5. Update Password
-    employee.password = newPassword;
-    await employee.save(); // Pre-save hook will hash the password
+    if (accountType === 'employee') {
+      account.password = newPassword; // Pre-save hook will hash it
+    } else {
+      account.password = await bcrypt.hash(newPassword, 10);
+    }
+    
+    await account.save();
 
     return NextResponse.json({
       success: true,

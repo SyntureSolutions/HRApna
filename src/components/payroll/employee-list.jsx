@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import {
   Plus, Search, Filter, MoreVertical, Edit, Trash2, Eye, Users, Calendar,
-  Building, TrendingUp, Grid3X3, List, ChevronDown, Briefcase, RefreshCw, X,
+  Building, TrendingUp, Grid3X3, List, ChevronDown, Briefcase, RefreshCw, X, Upload,
   Truck, Warehouse, Package, BarChart3, Settings, Bell, MapPin, Phone, Mail,
   FilterX, AlertCircle, CheckCircle, CheckCircle2,
   Download, ChevronLeft, ChevronRight, MoreHorizontal, Loader2, Building2,
@@ -261,7 +261,7 @@ export default function EmployeeList() {
     if (!confirm('Are you sure you want to delete this employee?')) return;
 
     try {
-      const response = await fetch(`/api/payroll/employees/${id}`, {
+      const response = await fetch(`/api/payroll/employees/${id}?permanent=true`, {
         method: 'DELETE',
       });
 
@@ -601,6 +601,13 @@ export default function EmployeeList() {
                 {exportLoading ? "Exporting..." : "Export"}
               </button>
 
+              <Link
+                href="/payroll/employees/bulk-upload"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 rounded-lg font-medium transition-colors"
+              >
+                <Upload className="w-4 h-4" />
+                Bulk Upload
+              </Link>
               <Link
                 href="/payroll/employees/new"
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors shadow-sm shadow-indigo-200"

@@ -419,7 +419,9 @@ export default function PayrollReportsPage() {
                     <th className="p-4 whitespace-nowrap text-right">HRA_AMT</th>
                     <th className="p-4 whitespace-nowrap text-right">GROSS_INCOME</th>
                     <th className="p-4 whitespace-nowrap text-right">PF_DEDUCTION</th>
+                    <th className="p-4 whitespace-nowrap text-right">PT_DEDUCTION</th>
                     <th className="p-4 whitespace-nowrap text-right">TDS_DEDUCTION</th>
+                    <th className="p-4 whitespace-nowrap text-right text-rose-600">TOTAL_DEDUCTIONS</th>
                     <th className="p-4 whitespace-nowrap text-right font-black">NET_PAYABLE</th>
                   </tr>
                 </thead>
@@ -435,7 +437,9 @@ export default function PayrollReportsPage() {
                       <td className="p-4 text-right font-bold text-slate-900">₹{row.HRA_AMT?.toLocaleString()}</td>
                       <td className="p-4 text-right font-extrabold text-slate-900">₹{row.GROSS_INCOME_AMT?.toLocaleString()}</td>
                       <td className="p-4 text-right font-semibold text-rose-600">₹{(row.PROVIDENT_FUND_AMT !== undefined ? row.PROVIDENT_FUND_AMT : (row.TOTAL_DEDUCTIONS_AMT - row.PROFESSIONAL_TAX_AMT - row.TAX_DEDUCTION_AMT - (row.NET_PAY_AMT < 21000 ? Math.ceil(row.GROSS_INCOME_AMT * 0.0075) : 0))).toLocaleString()}</td>
+                      <td className="p-4 text-right font-semibold text-rose-600">₹{row.PROFESSIONAL_TAX_AMT?.toLocaleString()}</td>
                       <td className="p-4 text-right font-semibold text-rose-600">₹{row.TAX_DEDUCTION_AMT?.toLocaleString()}</td>
+                      <td className="p-4 text-right font-bold text-rose-700">₹{row.TOTAL_DEDUCTIONS_AMT?.toLocaleString()}</td>
                       <td className="p-4 text-right font-black text-emerald-600 text-[15px]">₹{row.NET_PAY_AMT?.toLocaleString()}</td>
                     </tr>
                   ))}

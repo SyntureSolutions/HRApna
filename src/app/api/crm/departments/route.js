@@ -166,6 +166,9 @@ import Department from "@/lib/db/models/crm/Department/department"
 import Organization from "@/lib/db/models/crm/organization/Organization";
 import User from "@/lib/db/models/User";
 import { logActivity } from "@/lib/logger";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET;
 export async function POST(request) {
   try {
     await dbConnect();
@@ -265,7 +268,22 @@ export async function GET(request) {
     const limit = Number(searchParams.get("limit")) || 9;
     const search = searchParams.get("search") || "";
     const status = searchParams.get("status") || "";
-    const organizationId = searchParams.get("organizationId") || "";
+    let organizationId = searchParams.get("organizationId") || "";
+
+    // --- ENFORCE TENANT ISOLATION ---
+    const token = request.cookies.get('authToken')?.value || request.cookies.get('employee_token')?.value;
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const userRole = decoded.role || 'employee';
+        // Force the filter to the user's org if they are not a super_admin
+        if (userRole !== 'super_admin' && decoded.organization) {
+          organizationId = decoded.organization;
+        }
+      } catch (err) {
+        console.error("Token verification failed in GET departments:", err);
+      }
+    }
 
     // Build query
     let query = {};

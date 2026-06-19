@@ -573,14 +573,8 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
       };
     });
 
-  // Add LOP as a deduction if it was calculated
-  if (lopAmount > 0) {
-    calculatedDeductions.push({
-      name: 'Loss of Pay (LOP)',
-      calculatedAmount: lopAmount,
-      autoCalculated: true
-    });
-  }
+  // Removed LOP as a deduction here because it is already subtracted from the 'basicSalary'.
+  // Adding it as a deduction would double count the penalty.
 
   // ========== AUTO-CALCULATED STATUTORY DEDUCTIONS (India Compliance) ==========
 

@@ -84,9 +84,22 @@ export async function GET(req) {
       );
     }
 
+    const token = req.cookies.get("authToken")?.value;
+    let organizationId = null;
+    if (token) {
+      const jwt = require('jsonwebtoken');
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_secret_key_change_me");
+        organizationId = decoded.organization;
+      } catch (e) {
+        console.error("JWT verification failed in legacy-jv:", e);
+      }
+    }
+
     const legacyData = await LegacyJVData.find({
       month,
       year,
+      ...(organizationId ? { organizationId } : {})
     });
 
     return NextResponse.json({

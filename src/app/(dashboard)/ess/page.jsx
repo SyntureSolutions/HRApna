@@ -98,9 +98,11 @@ function ESSDashboardContent() {
     const [employee, setEmployee] = useState(null);
     const [payslips, setPayslips] = useState([]);
     const [investments, setInvestments] = useState(null);
+    const [taxDocuments, setTaxDocuments] = useState([]);
 
     const [showPolicyModal, setShowPolicyModal] = useState(false);
     const [selectedFY, setSelectedFY] = useState("2025-26");
+    const [selectedMonth, setSelectedMonth] = useState("All");
     const [previewSlip, setPreviewSlip] = useState(null);
     const [userRoster, setUserRoster] = useState([]);
     const [otRequests, setOtRequests] = useState([]);
@@ -326,19 +328,24 @@ function ESSDashboardContent() {
     const fetchDashboardData = async (employeeId) => {
         try {
             setLoading(true);
-            const [empRes, slipsRes, invRes] = await Promise.all([
+            const [empRes, slipsRes, invRes, taxDocsRes] = await Promise.all([
                 fetch(`/api/payroll/employees/${employeeId}`),
                 fetch(`/api/payroll/payslip?employeeId=${employeeId}`),
-                fetch(`/api/payroll/investments?employeeId=${employeeId}&financialYear=2025-26`)
+                fetch(`/api/payroll/investments?employeeId=${employeeId}&financialYear=2025-26`),
+                fetch(`/api/payroll/taxes/documents?employeeId=${employeeId}`)
             ]);
 
             const empData = await empRes.json();
             const slipsData = await slipsRes.json();
             const invData = await invRes.json();
+            const taxDocsData = await taxDocsRes.json();
 
             setEmployee(empData);
             setPayslips(slipsData.payslips || []);
             setInvestments(invData);
+            if (taxDocsData.success) {
+                setTaxDocuments(taxDocsData.documents || []);
+            }
         } catch (error) {
             toast.error("Failed to load dashboard data");
         } finally {
@@ -697,10 +704,22 @@ function ESSDashboardContent() {
                             <h2 className="text-xl font-bold text-slate-900">Historic Payslips</h2>
                             <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg p-1.5 shadow-sm">
                                 <select
+                                    value={selectedMonth}
+                                    onChange={(e) => setSelectedMonth(e.target.value)}
+                                    className="text-xs bg-transparent border-none focus:ring-0 pr-8"
+                                >
+                                    <option value="All">All Months</option>
+                                    {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
+                                        <option key={m} value={m}>{getMonthName(m)}</option>
+                                    ))}
+                                </select>
+                                <div className="w-px h-4 bg-slate-200"></div>
+                                <select
                                     value={selectedFY}
                                     onChange={(e) => setSelectedFY(e.target.value)}
                                     className="text-xs bg-transparent border-none focus:ring-0 pr-8"
                                 >
+                                    <option value="2026-27">2026-27</option>
                                     <option value="2025-26">2025-26</option>
                                     <option value="2024-25">2024-25</option>
                                 </select>
@@ -711,7 +730,9 @@ function ESSDashboardContent() {
                             {payslips.filter(slip => {
                                 const fyStart = slip.month >= 4 ? slip.year : slip.year - 1;
                                 const fyString = `${fyStart}-${(fyStart + 1).toString().slice(-2)}`;
-                                return fyString === selectedFY;
+                                const matchesFY = fyString === selectedFY;
+                                const matchesMonth = selectedMonth === "All" || slip.month.toString() === selectedMonth.toString();
+                                return matchesFY && matchesMonth;
                             }).map((slip, idx) => (
                                 <Card key={slip._id} className="p-0 overflow-hidden group">
                                     <div className={`h-2 ${idx === 0 ? 'bg-indigo-600' : 'bg-slate-200'} group-hover:h-3 transition-all duration-300`}></div>
@@ -750,10 +771,12 @@ function ESSDashboardContent() {
                             {payslips.filter(slip => {
                                 const fyStart = slip.month >= 4 ? slip.year : slip.year - 1;
                                 const fyString = `${fyStart}-${(fyStart + 1).toString().slice(-2)}`;
-                                return fyString === selectedFY;
+                                const matchesFY = fyString === selectedFY;
+                                const matchesMonth = selectedMonth === "All" || slip.month.toString() === selectedMonth.toString();
+                                return matchesFY && matchesMonth;
                             }).length === 0 && (
                                     <div className="col-span-full p-12 text-center text-slate-400">
-                                        <p>No payslips found for {selectedFY}</p>
+                                        <p>No payslips found for {selectedMonth !== "All" ? `${getMonthName(parseInt(selectedMonth))} ` : ''}{selectedFY}</p>
                                     </div>
                                 )}
                         </div>
@@ -884,6 +907,50 @@ function ESSDashboardContent() {
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        {/* Form 16 Documents Section */}
+                        <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm mt-8">
+                            <div className="flex items-center gap-4 mb-8">
+                                <div className="p-3 bg-emerald-50 rounded-2xl text-emerald-600">
+                                    <FileText className="w-8 h-8" />
+                                </div>
+                                <div>
+                                    <h2 className="text-2xl font-black text-slate-900">Official Tax Documents</h2>
+                                    <p className="text-slate-500 text-sm">Download your official Form 16 provided by the employer.</p>
+                                </div>
+                            </div>
+
+                            {taxDocuments.length === 0 ? (
+                                <div className="p-12 bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-center">
+                                    <FileText className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                                    <h3 className="font-bold text-slate-900 mb-1">No Documents Available</h3>
+                                    <p className="text-sm text-slate-500">Your Form 16 has not been uploaded yet for this financial year.</p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {taxDocuments.map((doc, idx) => (
+                                        <div key={idx} className="flex items-center justify-between p-4 border border-slate-200 rounded-xl hover:border-emerald-200 hover:bg-emerald-50 transition-colors">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center">
+                                                    <FileText className="w-5 h-5" />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-bold text-slate-900">{doc.fileName || 'Form 16'}</h4>
+                                                    <p className="text-xs text-slate-500">FY {doc.financialYear} • Uploaded {new Date(doc.createdAt).toLocaleDateString()}</p>
+                                                </div>
+                                            </div>
+                                            <a 
+                                                href={doc.fileUrl} 
+                                                download
+                                                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors flex items-center gap-2"
+                                            >
+                                                <Download className="w-4 h-4" /> Download
+                                            </a>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

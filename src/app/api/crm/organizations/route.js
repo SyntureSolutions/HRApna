@@ -5,6 +5,8 @@ import Organization from "@/lib/db/models/crm/organization/Organization";
 import cloudinary from "@/lib/cloudinary";
 import User from "@/lib/db/models/User";
 import { logActivity } from "@/lib/logger";
+import bcrypt from "bcryptjs";
+import { sendOrgAdminWelcomeEmail } from "@/utils/notifications";
 
 export async function GET(request) {
   try {
@@ -121,6 +123,31 @@ export async function POST(request) {
       performer = await User.findById(createdBy);
     }
 
+    // --- AUTO-GENERATE ORG ADMIN USER ---
+    let plainPassword = null;
+    if (email) {
+      try {
+        // Generate a random 8-character password
+        plainPassword = Math.random().toString(36).slice(-8);
+        const hashedPassword = await bcrypt.hash(plainPassword, 10);
+        
+        await User.create({
+          name: `${name} Admin`,
+          email: email,
+          password: hashedPassword,
+          role: "org_admin",
+          organization: organization._id,
+          isActive: true
+        });
+
+        // Send Welcome Email
+        await sendOrgAdminWelcomeEmail(email, plainPassword, name);
+      } catch (err) {
+        console.error("Failed to auto-generate org_admin user or send email:", err);
+        // We don't fail the org creation if email fails, but we log it
+      }
+    }
+
     await logActivity({
       action: "created",
       entity: "Organization",
@@ -135,7 +162,8 @@ export async function POST(request) {
       details: {
         email,
         phone,
-        website
+        website,
+        autoCreatedAdmin: !!plainPassword
       },
       req: request
     });

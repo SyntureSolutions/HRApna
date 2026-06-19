@@ -188,3 +188,42 @@ export async function sendUserInviteEmail({ to, name, role, companyName, activat
     `,
   });
 }
+
+/**
+ * Send welcome email with username and auto-generated password
+ */
+export async function sendCredentialsEmail({ to, name, email, password, loginUrl, companyName }) {
+  const transporter = createTransporter();
+  const appName = process.env.NEXT_PUBLIC_APP_NAME || "HRMS Platform";
+
+  await transporter.sendMail({
+    from: `"${companyName} HR" <${process.env.SMTP_USER}>`,
+    to,
+    subject: `Your ${companyName} account is ready — Login Credentials`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 30px; border-radius: 12px 12px 0 0;">
+          <h1 style="color: white; margin: 0; font-size: 24px;">${companyName}</h1>
+        </div>
+        <div style="background: #f8f9fa; padding: 40px; border-radius: 0 0 12px 12px; border: 1px solid #e9ecef;">
+          <h2 style="color: #2d3748; margin-top: 0;">Welcome to the team, ${name}!</h2>
+          <p style="color: #4a5568; font-size: 16px;">Your employee account has been created. You can now log in using the credentials below.</p>
+          <div style="background: #eef2ff; border-radius: 8px; padding: 20px; margin: 20px 0;">
+            <p style="margin: 0; color: #3730a3; font-weight: bold;">Your Login Details:</p>
+            <p style="margin: 8px 0 0 0; color: #4f46e5;">Username/Email: <strong>${email}</strong></p>
+            <p style="margin: 8px 0 0 0; color: #4f46e5;">Password: <strong>${password}</strong></p>
+            <p style="margin: 8px 0 0 0; color: #718096; font-size: 14px;">Please change your password after logging in.</p>
+          </div>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${loginUrl}" 
+               style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); 
+                      color: white; padding: 14px 32px; text-decoration: none; 
+                      border-radius: 8px; font-size: 16px; font-weight: bold; display: inline-block;">
+              Log In to Your Account
+            </a>
+          </div>
+        </div>
+      </div>
+    `,
+  });
+}

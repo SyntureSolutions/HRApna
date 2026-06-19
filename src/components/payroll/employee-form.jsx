@@ -1913,8 +1913,9 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                           onChange={(e) => handleSelectChange("role", e.target.value)}
                           options={[
                             { value: "employee", label: "Employee" },
+                            { value: "supervisor", label: "Supervisor" },
+                            { value: "hr", label: "HR Admin" },
                             { value: "attendance_only", label: "Attendance Only" },
-                            { value: "admin", label: "Admin" },
                           ]}
                           placeholder="Select Role"
                         />

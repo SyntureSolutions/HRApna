@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import jwt from "jsonwebtoken";
 import dbConnect from "@/lib/db/connect";
 import Attendance from "@/lib/db/models/payroll/Attendance";
 import AttendanceThreshold from "@/lib/db/models/payroll/AttendanceThreshold";
@@ -180,6 +181,51 @@ export async function GET(request) {
 
     let filter = {};
 
+    // Server-side security checks
+    const authToken = request.cookies.get('authToken')?.value;
+    if (authToken) {
+      try {
+        const decoded = jwt.verify(authToken, process.env.JWT_SECRET || 'fallback_secret_key_change_me');
+        if ((decoded.role === 'hr' || decoded.role === 'org_admin') && decoded.organization) {
+          // HR and Org Admin can only see their organization's attendance
+          const orgEmployees = await Employee.find({
+            $or: [
+              { 'jobDetails.organizationId': decoded.organization },
+              { 'jobDetails.organization': { $regex: new RegExp("^" + decoded.organization + "$", "i") } }
+            ]
+          }).distinct('_id');
+          filter.employee = { $in: orgEmployees };
+        } else if (decoded.role === 'supervisor') {
+          // Supervisor can only see attendance of employees under them
+          const supervisees = await Employee.find({
+            $or: [
+              { "attendanceApproval.shift1Supervisor": decoded.id },
+              { "attendanceApproval.shift2Supervisor": decoded.id },
+              { "jobDetails.reportingManager": decoded.id },
+              { "jobDetails.supervisorId": decoded.id }
+            ]
+          }).distinct('_id');
+          filter.employee = { $in: supervisees };
+        } else if (decoded.role === 'employee') {
+          // Employee can only see their own attendance
+          const emp = await Employee.findOne({
+            $or: [
+              { _id: decoded.id },
+              { employeeId: decoded.id },
+              { 'personalDetails.email': decoded.email }
+            ]
+          }).select('_id');
+          if (emp) {
+            filter.employee = emp._id;
+          } else {
+            filter.employee = decoded.id; // Fallback
+          }
+        }
+      } catch (err) {
+        console.error("JWT verification failed in attendance route", err);
+      }
+    }
+
     // Date filtering - support both single date and date range
     if (date) {
       const startOfDay = new Date(date);
@@ -311,49 +357,11 @@ export async function POST(request) {
       );
     }
 
-    // --- GEO-FENCING LOGIC START ---
-    let isGeofenceVerified = false;
+    // --- GEO-FENCING LOGIC REMOVED AS REQUESTED ---
+    let isGeofenceVerified = true;
     let distanceFromOffice = null;
     let verificationFailureReason = null;
     let attendanceStatus = status;
-
-    // Fetch employee details for geofencing check
-    if (attendanceMethod === 'Mobile' || attendanceMethod === 'Web') {
-      const employeeRecord = await Employee.findOne({ _id: employee, 'jobDetails.assignedOfficeId': { $ne: null } })
-        .populate('jobDetails.assignedOfficeId');
-
-      if (employeeRecord && employeeRecord.jobDetails?.assignedOfficeId && location?.coordinates) {
-        const office = employeeRecord.jobDetails.assignedOfficeId;
-        if (office.coordinates && office.isActive) {
-          // Calculate Distance (Haversine Formula) - Simple implementation
-          const R = 6371e3; // metres
-          const lat1 = location.coordinates[1] * Math.PI / 180; // lat
-          const lat2 = office.coordinates.latitude * Math.PI / 180;
-          const deltaLat = (office.coordinates.latitude - location.coordinates[1]) * Math.PI / 180;
-          const deltaLng = (office.coordinates.longitude - location.coordinates[0]) * Math.PI / 180;
-
-          const a = Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2) +
-            Math.cos(lat1) * Math.cos(lat2) *
-            Math.sin(deltaLng / 2) * Math.sin(deltaLng / 2);
-          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-          distanceFromOffice = R * c; // in meters
-
-          const allowedRadius = office.radius || 100;
-
-          if (distanceFromOffice <= allowedRadius) {
-            isGeofenceVerified = true;
-          } else {
-            isGeofenceVerified = false;
-            verificationFailureReason = `Outside allowed radius. Distance: ${Math.round(distanceFromOffice)}m, Allowed: ${allowedRadius}m`;
-
-            // If strict geofencing is enabled, reject or mark as absent/mismatched?
-            // For now, we just log it. The UI can show a warning.
-            // Optional: attendanceStatus = 'Pending Approval'; 
-          }
-        }
-      }
-    }
     // --- GEO-FENCING LOGIC END ---
 
     // Calculate total hours if both checkIn and checkOut are provided
@@ -467,6 +475,17 @@ export async function PUT(request) {
         const diffMs = checkOutTime - checkInTime;
         const totalHours = parseFloat((diffMs / (1000 * 60 * 60)).toFixed(2));
 
+        let calculatedStatus = status || "Present";
+        let calculatedDayType = "Full";
+
+        if (totalHours < 8) {
+          calculatedStatus = "Half-day";
+          calculatedDayType = "Half";
+        } else {
+          calculatedStatus = "Present";
+          calculatedDayType = "Full";
+        }
+
         updatedAttendance = await Attendance.findOneAndUpdate(
           {
             employee,
@@ -476,7 +495,8 @@ export async function PUT(request) {
             $set: {
               checkOut: checkOutTime,
               totalHours: totalHours,
-              status: status || "Present",
+              status: calculatedStatus,
+              dayType: calculatedDayType,
             },
           },
           { new: true }
@@ -503,7 +523,16 @@ export async function PUT(request) {
 
         if (newCheckIn && newCheckOut) {
           const diffMs = new Date(newCheckOut) - new Date(newCheckIn);
-          updateData.totalHours = parseFloat((diffMs / (1000 * 60 * 60)).toFixed(2));
+          const totalHours = parseFloat((diffMs / (1000 * 60 * 60)).toFixed(2));
+          updateData.totalHours = totalHours;
+
+          if (totalHours < 8) {
+            updateData.status = "Half-day";
+            updateData.dayType = "Half";
+          } else {
+            updateData.status = "Present";
+            updateData.dayType = "Full";
+          }
         }
       }
 

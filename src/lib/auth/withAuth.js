@@ -46,7 +46,7 @@ export function withAuth(handler, options = {}) {
     }
 
     // 3. Org isolation check (skip for super_admin)
-    if (requireOrg && session.role !== "super_admin" && !session.organizationId) {
+    if (requireOrg && session.role !== "super_admin" && !session.organizationId && !session.organization) {
       return NextResponse.json(
         { message: "Forbidden. No organization associated with your account." },
         { status: 403 }
@@ -55,7 +55,7 @@ export function withAuth(handler, options = {}) {
 
     // 4. Attach session to request object for use in the handler
     req.session = session;
-    req.orgId = session.organizationId || null;
+    req.orgId = session.organizationId || session.organization || null;
 
     return handler(req, context);
   };

@@ -8,13 +8,16 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-const REQUIRED_FIELDS = ["firstName", "lastName", "email", "phone", "department", "designation", "dateOfJoining"];
-const ALL_FIELDS = [...REQUIRED_FIELDS, "employeeType", "workLocation", "workState"];
+const REQUIRED_FIELDS = ["employeeId", "firstName", "lastName", "email", "phone", "department", "designation", "dateOfJoining"];
+const ALL_FIELDS = [
+  ...REQUIRED_FIELDS, "gender", "branch", "shift", "bankName", "accountNumber", "ifscCode", "reportingManagerEmail", "employeeType"
+];
 
 const EMPTY_ROW = () => ({
-  firstName: "", lastName: "", email: "", phone: "",
-  department: "", designation: "", dateOfJoining: "",
-  employeeType: "Full-Time", workLocation: "", workState: "Maharashtra",
+  employeeId: "", firstName: "", lastName: "", email: "", phone: "",
+  gender: "Male", dateOfJoining: "", branch: "", department: "",
+  designation: "", shift: "", bankName: "", accountNumber: "", ifscCode: "",
+  reportingManagerEmail: "", employeeType: "Full-Time",
 });
 
 export default function BulkUploadPage() {
@@ -44,16 +47,22 @@ export default function BulkUploadPage() {
             norm[key] = row[k];
           });
           return {
+            employeeId: norm.employeecode || norm.employeeid || norm.empid || "",
             firstName: norm.firstname || norm.first_name || "",
             lastName: norm.lastname || norm.last_name || "",
             email: norm.email || "",
-            phone: norm.phone || norm.mobile || "",
+            phone: norm.phone || norm.mobile || norm.mobilenumber || "",
+            gender: norm.gender || "Male",
+            dateOfJoining: norm.dateofjoining || norm.doj || norm.joiningdate || "",
+            branch: norm.branch || norm.worklocation || norm.location || "",
             department: norm.department || norm.dept || "",
             designation: norm.designation || norm.position || "",
-            dateOfJoining: norm.dateofjoining || norm.doj || norm.joiningdate || "",
+            shift: norm.shift || "",
+            bankName: norm.bankname || "",
+            accountNumber: norm.accountnumber || norm.accno || "",
+            ifscCode: norm.ifsccode || norm.ifsc || "",
+            reportingManagerEmail: norm.reportingmanageremail || norm.manageremail || "",
             employeeType: norm.employeetype || norm.type || "Full-Time",
-            workLocation: norm.worklocation || norm.location || "",
-            workState: norm.workstate || norm.state || "Maharashtra",
           };
         });
 
@@ -78,10 +87,21 @@ export default function BulkUploadPage() {
   const downloadTemplate = () => {
     const templateData = [
       {
-        firstName: "Rajesh", lastName: "Kumar", email: "rajesh@company.com",
-        phone: "9876543210", department: "Engineering", designation: "Software Engineer",
-        dateOfJoining: "2026-07-01", employeeType: "Full-Time",
-        workLocation: "Pune HQ", workState: "Maharashtra",
+        "Employee Code": "EMP001",
+        "First Name": "Amit",
+        "Last Name": "Sharma",
+        "Email": "amit@company.com",
+        "Mobile": "9876543210",
+        "Gender": "Male",
+        "Joining Date": "2026-01-01",
+        "Branch": "Pune",
+        "Department": "IT",
+        "Designation": "Developer",
+        "Shift": "General",
+        "Bank Name": "SBI",
+        "Account Number": "1234567890",
+        "IFSC Code": "SBIN0001234",
+        "Reporting Manager Email": "manager@company.com"
       }
     ];
     const ws = XLSX.utils.json_to_sheet(templateData);
@@ -148,11 +168,11 @@ export default function BulkUploadPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-6 max-w-[100vw] overflow-x-hidden mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard/payroll/employees" className="w-9 h-9 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+          <Link href="/payroll/employees" className="w-9 h-9 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-xl transition">
             <ArrowLeft className="w-4 h-4 text-slate-600" />
           </Link>
           <div>
@@ -169,7 +189,7 @@ export default function BulkUploadPage() {
             Download Template
           </button>
           <Link
-            href="/dashboard/payroll/employees/new"
+            href="/payroll/employees/new"
             className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition shadow-sm shadow-indigo-200"
           >
             <Plus className="w-4 h-4" />
@@ -258,9 +278,21 @@ export default function BulkUploadPage() {
             <thead>
               <tr className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
                 <th className="text-left px-4 py-3 w-8">#</th>
-                {["First Name*", "Last Name*", "Email*", "Phone*", "Department*", "Designation*", "Joining Date*", "Type", "Location"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 whitespace-nowrap">{h}</th>
-                ))}
+                <th className="text-left px-4 py-3 whitespace-nowrap">Emp Code*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">First Name*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Last Name*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Email*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Phone*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Gender</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Joining Date*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Branch</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Department*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Designation*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Shift</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Bank Name</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Account #</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">IFSC</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Manager Email</th>
                 <th className="px-4 py-3 w-8" />
               </tr>
             </thead>
@@ -268,13 +300,17 @@ export default function BulkUploadPage() {
               {rows.map((row, idx) => (
                 <tr key={idx} className="hover:bg-slate-50 transition">
                   <td className="px-4 py-2 text-slate-400 text-xs">{idx + 1}</td>
-                  {["firstName", "lastName", "email", "phone", "department", "designation", "dateOfJoining", "employeeType", "workLocation"].map((field) => (
+                  {[
+                    "employeeId", "firstName", "lastName", "email", "phone", "gender", 
+                    "dateOfJoining", "branch", "department", "designation", "shift", 
+                    "bankName", "accountNumber", "ifscCode", "reportingManagerEmail"
+                  ].map((field) => (
                     <td key={field} className="px-2 py-2">
                       <input
                         type={field === "dateOfJoining" ? "date" : field === "email" ? "email" : "text"}
                         value={row[field]}
                         onChange={(e) => updateRow(idx, field, e.target.value)}
-                        className="w-full min-w-[100px] bg-white border border-slate-200 text-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-400 transition"
+                        className="w-full min-w-[120px] bg-white border border-slate-200 text-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-400 transition"
                       />
                     </td>
                   ))}
@@ -297,7 +333,7 @@ export default function BulkUploadPage() {
         <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
           <p className="text-slate-500 text-sm flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-amber-500" />
-            All employees will receive an onboarding invitation email automatically
+            Employees will receive login credentials via email and be marked as Active.
           </p>
           <button
             onClick={handleSubmit}

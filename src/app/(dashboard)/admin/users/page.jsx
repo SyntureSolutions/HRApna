@@ -47,7 +47,7 @@ export default function UserManagementPage() {
   // Create State (Unified Dialog)
   const [isCreating, setIsCreating] = useState(false);
   const [createForm, setCreateForm] = useState({
-    firstName: "", lastName: "", email: "", employeeId: "", password: "", role: "employee", department: "", designation: ""
+    firstName: "", lastName: "", email: "", employeeId: "", role: "employee", department: "", designation: ""
   });
   const [createSalesForm, setCreateSalesForm] = useState({
     name: "", email: "", salesUserId: "", password: "", role: "Sales Executive"
@@ -154,6 +154,26 @@ export default function UserManagementPage() {
     }
   };
 
+  const handleDelete = async (id) => {
+    if (!confirm("Are you sure you want to delete this user? This action cannot be undone.")) return;
+    
+    try {
+      const res = await fetch(`/api/admin/users/${id}`, {
+        method: "DELETE"
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        toast.success("User deleted successfully!");
+        fetchUsers();
+      } else {
+        toast.error(data.error || "Failed to delete user");
+      }
+    } catch (err) {
+      toast.error("An error occurred while deleting");
+    }
+  };
+
   const handleSaveSales = async (e) => {
     e.preventDefault();
     setSavingSales(true);
@@ -201,7 +221,7 @@ export default function UserManagementPage() {
           setCreateSalesForm({ name: "", email: "", salesUserId: "", password: "", role: "Sales Executive" });
           fetchSalesUsers();
         } else {
-          setCreateForm({ firstName: "", lastName: "", email: "", employeeId: "", password: "", role: "employee", department: "", designation: "" });
+          setCreateForm({ firstName: "", lastName: "", email: "", employeeId: "", role: "employee", department: "", designation: "" });
           fetchUsers();
         }
       } else {
@@ -224,8 +244,8 @@ export default function UserManagementPage() {
     u.salesUserId.toLowerCase().includes(search.toLowerCase())
   );
 
-  if (user?.role !== "admin") {
-    return <div className="p-8 text-center text-red-600 font-semibold">Access Denied. Admins only.</div>;
+  if (user?.role !== "admin" && user?.role !== "org_admin") {
+    return <div className="p-8 text-center text-red-600 font-semibold">Access Denied. Admins and Org Admins only.</div>;
   }
 
   return (
@@ -294,8 +314,9 @@ export default function UserManagementPage() {
                       <td className="p-4 text-xs text-slate-600">
                         {emp.modulePermissions?.filter(p => p.read).map(p => p.moduleName).join(", ") || "None"}
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="p-4 text-right flex justify-end gap-2">
                          <Button variant="outline" size="sm" onClick={() => handleEditClick(emp)}>Manage Access</Button>
+                         <Button variant="destructive" size="sm" onClick={() => handleDelete(emp._id)}>Delete</Button>
                       </td>
                     </tr>
                   ))
@@ -500,10 +521,6 @@ export default function UserManagementPage() {
                   <div className="space-y-2">
                     <Label>Employee ID</Label>
                     <Input required value={createForm.employeeId} onChange={e => setCreateForm({...createForm, employeeId: e.target.value})} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Temporary Password</Label>
-                    <Input required type="password" value={createForm.password} onChange={e => setCreateForm({...createForm, password: e.target.value})} />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">

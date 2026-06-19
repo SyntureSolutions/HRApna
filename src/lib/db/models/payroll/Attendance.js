@@ -24,6 +24,10 @@ const attendanceSchema = new mongoose.Schema({
     enum: ['Present', 'Absent', 'Half-day', 'Leave', 'Holiday', 'Weekend'],
     default: 'Present'
   },
+  leaveType: {
+    type: String, // e.g., 'Sick', 'Casual', 'LWP'
+    default: null
+  },
   isProxy: {
     type: Boolean,
     default: false

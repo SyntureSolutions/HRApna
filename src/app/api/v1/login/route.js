@@ -64,11 +64,12 @@ export async function POST(req) {
 
       console.log('Admin user found:', user.email);
 
-      const isAdminUser = (user.role && user.role.toLowerCase() === 'admin') ||
-        (user.department && user.department.toLowerCase() === 'admin');
+      const userRoleStr = (user.role || '').toString().trim().toLowerCase();
+      const userDeptStr = (user.department || '').toString().trim().toLowerCase();
+      const isAdminUser = (userRoleStr === 'admin' || userRoleStr === 'super_admin') || (userDeptStr === 'admin');
 
       if (!isAdminUser) {
-        console.log('User found but not admin:', emailOrUsername, 'Role:', user.role);
+        console.log('User found but not admin/super_admin:', emailOrUsername, 'Role:', user.role);
         return NextResponse.json({ message: 'Unauthorized as admin' }, { status: 403 });
       }
 
@@ -131,8 +132,8 @@ export async function POST(req) {
       return res;
     }
 
-    // --- HR LOGIN ---
-    if (role === 'hr') {
+    // --- HR / ORG_ADMIN LOGIN ---
+    if (role === 'hr' || role === 'org_admin') {
       const emailOrUsername = username.toLowerCase();
 
       const user = await User.findOne({
@@ -147,7 +148,7 @@ export async function POST(req) {
         return NextResponse.json({ message: 'User not registered' }, { status: 401 });
       }
 
-      const isHRUser = (user.role && user.role.toLowerCase() === 'hr') ||
+      const isHRUser = (user.role && (user.role.toLowerCase() === 'hr' || user.role.toLowerCase() === 'org_admin')) ||
         (user.department && user.department.toLowerCase() === 'hr') || 
         (user.role && user.role.toLowerCase() === 'admin'); // Admin can login as HR
 
@@ -166,7 +167,7 @@ export async function POST(req) {
       }
 
       const token = jwt.sign(
-        { id: user._id.toString(), role: 'hr', department: user.department || 'hr', organization: user.organization },
+        { id: user._id.toString(), role: user.role, department: user.department || 'hr', organization: user.organization },
         JWT_SECRET,
         { expiresIn: TOKEN_MAX_AGE }
       );
@@ -180,7 +181,7 @@ export async function POST(req) {
         user: {
           id: user._id.toString(),
           email: user.email,
-          role: 'hr',
+          role: user.role,
           department: user.department || 'hr',
           organization: user.organization,
         }
@@ -237,9 +238,10 @@ export async function POST(req) {
           'personalDetails.email': email,
           $or: [
             { 'jobDetails.designation': { $regex: /supervisor|manager|lead|head/i } },
-            { 'jobDetails.isSupervisor': true }
+            { 'jobDetails.isSupervisor': true },
+            { role: 'supervisor' }
           ]
-        });
+        }).select('+password');
 
         console.log('Employee supervisor lookup result:', employee ? 'Found' : 'Not found');
 
@@ -247,22 +249,29 @@ export async function POST(req) {
           return NextResponse.json({ message: 'Invalid email or Date of Birth' }, { status: 401 });
         }
 
-        // Verify DOB for employee supervisor
-        const rawDob = employee.personalDetails?.dateOfBirth;
-        if (!rawDob) {
-          return NextResponse.json({ message: 'Date of Birth not available' }, { status: 500 });
+        let isMatch = false;
+
+        // 1. Try password match (if password exists)
+        if (employee.password) {
+          isMatch = await bcrypt.compare(password, employee.password);
         }
 
-        const dobDate = new Date(rawDob);
-        if (isNaN(dobDate.getTime())) {
-          return NextResponse.json({ message: 'Date of Birth format invalid' }, { status: 500 });
+        // 2. Try DOB match only if password didn't match
+        if (!isMatch) {
+          const rawDob = employee.personalDetails?.dateOfBirth;
+          if (rawDob) {
+            const dobDate = new Date(rawDob);
+            if (!isNaN(dobDate.getTime())) {
+              const dobString = dobDate.toISOString().split('T')[0]; // YYYY-MM-DD
+              if (dobString === password) {
+                isMatch = true;
+              }
+            }
+          }
         }
 
-        const dobString = dobDate.toISOString().split('T')[0]; // YYYY-MM-DD
-
-        // Compare DOB
-        if (dobString !== password) {
-          return NextResponse.json({ message: 'Invalid email or Date of Birth' }, { status: 401 });
+        if (!isMatch) {
+          return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
         }
 
         // Create token for employee supervisor

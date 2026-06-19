@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import LeaveApplication from "@/lib/db/models/payroll/LeaveApplication";
+import LeaveLedger from "@/lib/db/models/payroll/LeaveLedger";
 import Employee from "@/lib/db/models/payroll/Employee";
 import { logActivity } from "@/lib/logger";
 
@@ -53,6 +54,23 @@ export async function POST(request) {
                 { error: "Missing required fields" },
                 { status: 400 }
             );
+        }
+
+        // Check Leave Ledger Balance for Paid Leaves
+        if (leaveType !== 'LWP' && leaveType !== 'Other') {
+            const latestLedger = await LeaveLedger.findOne({ 
+                employeeId, 
+                leaveTypeCode: leaveType 
+            }).sort({ effectiveDate: -1, createdAt: -1 });
+
+            const currentBalance = latestLedger ? latestLedger.balanceAfter : 0;
+
+            if (currentBalance < totalDays) {
+                return NextResponse.json(
+                    { error: `Insufficient leave balance. You have ${currentBalance} ${leaveType} leaves remaining. Please apply for LWP instead.` },
+                    { status: 400 }
+                );
+            }
         }
 
         const application = await LeaveApplication.create({

@@ -109,7 +109,7 @@ export default function AttendanceDashboard() {
 
       console.log(user.role);
 
-      if (user.role === "admin") {
+      if (user.role === "admin" || user.role === "hr" || user.role === "org_admin") {
         setEmployees(data.employees || []);
       } else if (user.role === "supervisor") {
         // Filter employees assigned to this supervisor
@@ -162,7 +162,7 @@ export default function AttendanceDashboard() {
       );
       const data = await response.json();
 
-      if (user?.role === "admin") {
+      if (user?.role === "admin" || user?.role === "hr" || user?.role === "org_admin") {
         const filteredAttendance = data.attendance || [];
         console.log("Fetched attendance:", filteredAttendance);
         setAttendance(filteredAttendance);
@@ -965,23 +965,25 @@ export default function AttendanceDashboard() {
           <div className="p-6">
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
               {/* Organization Filter */}
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  Organization
-                </label>
-                <select
-                  value={selectedOrganization}
-                  onChange={(e) => setSelectedOrganization(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors bg-white"
-                >
-                  <option value="">All Organizations</option>
-                  {organizations.map((org) => (
-                    <option key={org.value} value={org.value}>
-                      {org.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {user?.role === "admin" && (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    Organization
+                  </label>
+                  <select
+                    value={selectedOrganization}
+                    onChange={(e) => setSelectedOrganization(e.target.value)}
+                    className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors bg-white"
+                  >
+                    <option value="">All Organizations</option>
+                    {organizations.map((org) => (
+                      <option key={org.value} value={org.value}>
+                        {org.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Date/Month Picker */}
               {viewMode === "daily" ? (

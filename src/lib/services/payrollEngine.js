@@ -12,11 +12,15 @@ export class PayrollProcessingEngine {
    * Processes payroll for all active employees for a given month and year.
    * Compiles the 144 reconciliation fields per employee.
    */
-  static async processMonthlyPayroll(month, year) {
+  static async processMonthlyPayroll(month, year, organizationId = null) {
     const calendarDays = new Date(year, month, 0).getDate(); // Get total days in month
 
     // Load active employees
-    const employees = await Employee.find({ status: "Active" }).lean();
+    let filter = { status: "Active" };
+    if (organizationId) {
+      filter['jobDetails.organizationId'] = organizationId;
+    }
+    const employees = await Employee.find(filter).lean();
     
     // Load generated payslips for this month and year
     const payslips = await Payslip.find({ month, year }).lean();
@@ -285,7 +289,7 @@ export class PayrollProcessingEngine {
       } else {
         // SCENARIO B: No saved payslip. Perform dynamic proration based on the employee's actual structure.
         const attendanceList = await Attendance.find({
-          employeeId: emp._id,
+          employee: emp._id,
           date: {
             $gte: new Date(year, month - 1, 1),
             $lte: new Date(year, month - 1, calendarDays)
@@ -300,21 +304,34 @@ export class PayrollProcessingEngine {
           else if (att.status === "WeeklyOff") weeklyOffs++;
           else if (att.status === "Holiday") publicHolidays++;
           else if (att.status === "Absent") absentDays++;
-          else if (att.status === "Leave" && att.leaveType !== "LWP") paidLeaves++;
+          else if (att.status === "Leave") {
+            const lType = (att.leaveType || "").toLowerCase();
+            if (lType === "lwp" || lType.includes("unpaid") || lType.includes("loss of pay")) {
+              absentDays++; // Unpaid leaves act exactly like absences for salary calculation
+            } else {
+              paidLeaves++;
+            }
+          }
           
           if (att.overtime && att.overtime.hours) {
             overtimeHours += att.overtime.hours;
           }
         });
 
-        // Fallback for demo if no attendance seeded
-        if (attendanceList.length === 0) {
-          presentDays = calendarDays - 6;
-          weeklyOffs = 4;
-          publicHolidays = 1;
-          absentDays = 1;
-          paidLeaves = 0;
-          overtimeHours = 10;
+        // "Negative Attendance" Processing:
+        // If the database doesn't have a record for every single day of the month,
+        // we assume the employee was Present for the unrecorded days (minus standard weekends).
+        const recordedDays = presentDays + weeklyOffs + publicHolidays + absentDays + paidLeaves;
+        if (recordedDays < calendarDays) {
+          const missingDays = calendarDays - recordedDays;
+          
+          // Heuristic: Out of the missing days, assume 4 are weekly offs (if we haven't already counted them)
+          const expectedWeeklyOffs = 4;
+          const missingWeeklyOffs = Math.max(0, expectedWeeklyOffs - weeklyOffs);
+          const offsToAdd = Math.min(missingDays, missingWeeklyOffs);
+          
+          weeklyOffs += offsToAdd;
+          presentDays += (missingDays - offsToAdd);
         }
 
         paidDays = presentDays + paidLeaves + weeklyOffs + publicHolidays;

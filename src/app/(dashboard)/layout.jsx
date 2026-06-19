@@ -88,9 +88,9 @@ export default function DashboardLayout({ children }) {
 
     if (user) {
       setRole(user.role);
-      setLoadingRole(false);
       fetchUnreadNotifications();
     }
+    setLoadingRole(false);
   }, [user, isLoading, router, pathname]);
 
   // Poll for notifications every minute
@@ -143,7 +143,9 @@ export default function DashboardLayout({ children }) {
     { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
     { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
     { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
+    { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
     { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
+    { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
     {
       name: t("crmManagement"),
       href: "/dashboard/crm",
@@ -162,6 +164,37 @@ export default function DashboardLayout({ children }) {
         { name: "User Management", href: "/admin/users", icon: ShieldCheck },
       ],
     },
+  ];
+
+  const hrNavigation = [
+    { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
+    { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
+    { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
+    { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
+    { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
+    { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
+    { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
+  ];
+
+  const orgAdminNavigation = [
+    {
+      name: t("crmManagement"),
+      href: "/dashboard/crm",
+      icon: Cog,
+      children: [
+        { name: t("department"), href: "/crm/department", icon: Building2 },
+        { name: t("employee"), href: "/crm/employeeType", icon: Contact },
+        {
+          name: t("attendanceThresholds"),
+          href: "/crm/attendance-thresholds",
+          icon: Target,
+        },
+        { name: t("orgChart"), href: "/crm/org-chart", icon: GitGraph },
+        { name: t("orgSettings"), href: "/crm/org-settings", icon: Settings2 },
+        { name: "User Management", href: "/admin/users", icon: ShieldCheck },
+      ],
+    },
+    { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
   ];
 
   const supervisorNavigation = [
@@ -212,23 +245,33 @@ export default function DashboardLayout({ children }) {
   };
 
   let navigation = [];
-  if (role === "admin") {
+  if (role === "super_admin") {
+    // God Mode: See everything
+    navigation = [
+      { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
+      { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+      ...adminNavigation
+    ];
+  } else if (role === "admin") {
+    // Admin gets full management dashboard
     navigation = adminNavigation;
+  } else if (role === "org_admin") {
+    // Org Admin gets only CRM and settings, no payroll
+    navigation = orgAdminNavigation;
+  } else if (role === "hr") {
+    // HR only handles employees, attendance, JVs, and leaves (No CRM)
+    navigation = hrNavigation;
+  } else if (role === "supervisor") {
+    // Supervisor gets ESS and limited team management (no payroll)
+    navigation = [
+      { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
+      { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+      { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
+      { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
+      { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
+    ];
   } else if (role === "employee") {
     navigation = applyGranularPermissions(employeeNavigation);
-  } else if (role === "supervisor") {
-    navigation = applyGranularPermissions(supervisorNavigation);
-  } else if (role === "hr") {
-    // HR base with full organization management, payroll, and additional modules
-    navigation = applyGranularPermissions([
-      adminNavigation.find(n => n.name === t("crmManagement")),
-      adminNavigation.find(n => n.name === t("employeeDirectory")),
-      adminNavigation.find(n => n.name === t("payrollManagement")),
-      adminNavigation.find(n => n.name === t("financeAccounting")),
-      adminNavigation.find(n => n.name === t("recruitment")),
-      adminNavigation.find(n => n.name === t("projectTracking")),
-      { name: t("myPortal"), href: "/ess", icon: Eye },
-    ]);
   } else if (role === "attendance_only") {
     navigation = attendanceOnlyNavigation;
   } else {
@@ -392,17 +435,27 @@ export default function DashboardLayout({ children }) {
                 <p className="text-xs text-indigo-600 font-medium capitalize bg-indigo-50 px-2 py-0.5 rounded-full w-fit mt-0.5">{role}</p>
               </div>
             </div>
-            <button
-              className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-              onClick={() => {
-                logout();
-                router.push("/login");
-              }}
-              title="Sign out"
-              aria-label="Sign out"
-            >
-              <LogOut className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-1">
+              <Link
+                href="/change-password"
+                className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                title="Change Password"
+                aria-label="Change Password"
+              >
+                <Lock className="w-5 h-5" />
+              </Link>
+              <button
+                className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                onClick={() => {
+                  logout();
+                  router.push("/login");
+                }}
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut className="w-5 h-5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

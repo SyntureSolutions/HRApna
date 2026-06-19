@@ -16,6 +16,7 @@ import Team from '@/lib/db/models/crm/organization/Team';
 import CostCenter from '@/lib/db/models/finance/CostCenter';
 import WorkingShift from '@/lib/db/models/payroll/WorkingShift';
 import { logActivity } from '@/lib/logger';
+import { sendUserWelcomeEmail } from '@/utils/notifications';
 // Helper function to convert empty strings to null for ObjectId fields
 const cleanObjectIdFields = (data) => {
   const cleaned = { ...data };
@@ -80,10 +81,7 @@ const validateEmployeeData = (data) => {
     errors.push('Employee ID is required');
   }
 
-  // Password is required for new employees
-  if (!data.password) {
-    errors.push('Password is required');
-  }
+  // Auto-generation will handle the password, so we no longer require it from the frontend.
 
   // For attendance_only role, skip all other validations
   if (data.role === 'attendance_only') {
@@ -220,10 +218,17 @@ export async function GET(request) {
     if (authToken) {
       try {
         const decoded = jwt.verify(authToken, process.env.JWT_SECRET || 'fallback_secret_key_change_me');
-        if (decoded.role === 'hr' && decoded.organization) {
-          const org = await Organization.findOne({ name: { $regex: new RegExp("^" + decoded.organization + "$", "i") } });
-          if (org) {
-             filter['jobDetails.organizationId'] = org._id;
+        if ((decoded.role === 'hr' || decoded.role === 'org_admin') && decoded.organization) {
+          const mongoose = require('mongoose');
+          let orgFilter;
+          if (mongoose.Types.ObjectId.isValid(decoded.organization)) {
+            orgFilter = new mongoose.Types.ObjectId(decoded.organization);
+          } else {
+            const org = await Organization.findOne({ name: { $regex: new RegExp("^" + decoded.organization + "$", "i") } });
+            orgFilter = org ? org._id : null;
+          }
+          if (orgFilter) {
+             filter['jobDetails.organizationId'] = orgFilter;
           } else {
              filter['jobDetails.organization'] = { $regex: new RegExp("^" + decoded.organization + "$", "i") };
           }
@@ -471,13 +476,16 @@ export async function POST(request) {
     const isAttendanceOnly = cleanedBody.role === 'attendance_only';
 
     // Prepare employee data
+    // Auto-generate password
+    const generatedPassword = "Welcome@123";
+
     // Prepare employee data
     const employeeData = {
       ...cleanedBody,
       employeeId: employeeId,
       // Top Level Fields
       role: cleanedBody.role || 'employee',
-      password: cleanedBody.password, // Will be hashed by pre-save hook if provided
+      password: generatedPassword, // Will be hashed by pre-save hook
       isCompliant: cleanedBody.isCompliant || false,
       isTDSApplicable: cleanedBody.isTDSApplicable || false,
 
@@ -494,7 +502,7 @@ export async function POST(request) {
         ...cleanedBody.personalDetails,
         firstName: cleanedBody.personalDetails?.firstName || (isAttendanceOnly ? 'Attendance' : ''),
         lastName: cleanedBody.personalDetails?.lastName || (isAttendanceOnly ? 'User' : ''),
-        email: cleanedBody.personalDetails?.email || (isAttendanceOnly ? `${employeeId.toLowerCase()}@attendance.local` : ''),
+        email: (cleanedBody.personalDetails?.email || (isAttendanceOnly ? `${employeeId.toLowerCase()}@attendance.local` : '')).toLowerCase(),
         phone: cleanedBody.personalDetails?.phone || (isAttendanceOnly ? '0000000000' : ''),
         dateOfJoining: cleanedBody.personalDetails?.dateOfJoining || (isAttendanceOnly ? new Date().toISOString().split('T')[0] : ''),
         gender: cleanedBody.personalDetails?.gender || (isAttendanceOnly ? 'Other' : undefined),
@@ -594,6 +602,17 @@ export async function POST(request) {
     checkDocumentRequirements(employee).catch(error => {
       console.error("Error in document requirement check:", error);
     });
+
+    // Send welcome email asynchronously
+    const empEmail = employee.personalDetails?.email;
+    const empName = employee.personalDetails?.firstName;
+    if (empEmail && empName && !isAttendanceOnly) {
+      try {
+        await sendUserWelcomeEmail(empEmail, empName, generatedPassword, employee.role);
+      } catch (err) {
+        console.error("Email error:", err);
+      }
+    }
 
     // Fetch createdBy user details
     let performer = null;

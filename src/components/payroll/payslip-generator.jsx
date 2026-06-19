@@ -185,17 +185,14 @@ export default function PayslipGenerator() {
                        nameLower.includes(" pf ");
 
           if (isPF) {
+            if (nameLower.includes("employer") || d.percentage == 13) {
+              return { ...d, amount: 0, enabled: false };
+            }
             const pfBase = Math.min(fullBasicSalary, 15000);
             let percentage = 12; // Default Employee
-            if (nameLower.includes("employer")) {
-              percentage = 13; // Default Employer
-            }
-
-            // Use custom percentage if set in UI, otherwise default
             if (d.calculationType === "percentage" && d.percentage > 0) {
               percentage = parseFloat(d.percentage);
             }
-
             const amount = (pfBase * percentage) / 100;
             return { ...d, amount: parseFloat(amount.toFixed(2)) };
           }
@@ -203,15 +200,13 @@ export default function PayslipGenerator() {
           // Case C: ESIC
           const isESIC = nameLower.includes("esic") || nameLower.includes("employee state insurance");
           if (isESIC) {
-            let percentage = 0.75; // Default Employee
-            if (nameLower.includes("employer")) {
-              percentage = 3.25;
+            if (nameLower.includes("employer") || d.percentage == 3.25) {
+              return { ...d, amount: 0, enabled: false };
             }
-            // Use custom percentage if set, otherwise default
+            let percentage = 0.75; // Default Employee
             if (d.calculationType === "percentage" && d.percentage > 0) {
               percentage = d.percentage;
             }
-
             const amount = calculateESIC(fullMonthGrossSalary, percentage);
             return { ...d, amount: parseFloat(amount.toFixed(2)) };
           }
@@ -512,38 +507,83 @@ export default function PayslipGenerator() {
         0
       );
 
-      // Use the stored CTC (user-entered grossSalary) if available, otherwise calculate
-      const storedCTC = parseFloat(formData.ctcGrossSalary) || 0;
-      const calculatedGross = fullBasicSalary + totalEarnings;
-      const fullMonthGrossSalary = storedCTC > 0 ? storedCTC : calculatedGross;
+      // The payslip should always calculate Gross Salary as Basic + Earnings
+      // to ensure mathematical consistency on the generated payslip.
+      const fullMonthGrossSalary = fullBasicSalary + totalEarnings;
 
-      // Net Salary = CTC - Deductions (not Basic + Earnings - Deductions)
+      // Net Salary = Gross - Deductions
       const fullMonthNetSalary = fullMonthGrossSalary - totalDeductions;
 
       // Calculate pro-rated values based on present days
-      const effectiveBasicSalary =
-        (fullBasicSalary / formData.totalDays) * formData.presentDays;
-      const effectiveEarnings =
-        (totalEarnings / formData.totalDays) * formData.presentDays;
-      const effectiveDeductions =
-        (totalDeductions / formData.totalDays) * formData.presentDays;
-      const effectiveOvertime = overtimeAmount;
+      const effectiveBasicSalary = Math.round((fullBasicSalary / formData.totalDays) * formData.presentDays);
+      let effectiveEarnings = 0;
+      earnings.forEach((e) => {
+        if (e.enabled) {
+          if (e.calculationType === "percentage") {
+            effectiveEarnings += Math.round((effectiveBasicSalary * (parseFloat(e.percentage) || 0)) / 100);
+          } else {
+            effectiveEarnings += Math.round(((parseFloat(e.fixedAmount) || parseFloat(e.amount) || 0) / formData.totalDays) * formData.presentDays);
+          }
+        }
+      });
+      const effectiveOvertime = Math.round(overtimeAmount);
+      const grossSalary = effectiveBasicSalary + effectiveEarnings + effectiveOvertime;
 
-      // Calculate final values using CTC pro-rated
-      const effectiveCTC = (fullMonthGrossSalary / formData.totalDays) * formData.presentDays;
-      const grossSalary = effectiveCTC + effectiveOvertime;
+      // Calculate pro-rated deductions correctly
+      let effectiveDeductions = 0;
+      let pfDeducted = false;
+
+      deductions.forEach((d) => {
+        if (!d.enabled) return;
+        const nameLower = (d.name || d.type || "").toLowerCase();
+
+        if (nameLower === "professional tax" || nameLower === "pt") {
+          effectiveDeductions += Math.round(parseFloat(d.fixedAmount) || parseFloat(d.amount) || 0);
+        } else if (nameLower === "pf" || nameLower.includes("provident fund") || nameLower.includes(" pf ")) {
+          if (nameLower.includes("employer") || d.percentage == 13) return;
+          if (pfDeducted) return;
+          pfDeducted = true;
+          const pfBase = Math.min(effectiveBasicSalary, 15000);
+          let percentage = 12;
+          if (d.calculationType === "percentage" && d.percentage > 0) percentage = parseFloat(d.percentage);
+          effectiveDeductions += Math.round((pfBase * percentage) / 100);
+        } else if (nameLower.includes("esic") || nameLower.includes("employee state insurance")) {
+          if (nameLower.includes("employer") || d.percentage == 3.25) return;
+          if (grossSalary <= 21000) {
+            let percentage = 0.75;
+            if (d.calculationType === "percentage" && d.percentage > 0) percentage = parseFloat(d.percentage);
+            effectiveDeductions += Math.ceil((grossSalary * percentage) / 100);
+          }
+        } else if (d.calculationType === "percentage") {
+          effectiveDeductions += Math.round((effectiveBasicSalary * (parseFloat(d.percentage) || 0)) / 100);
+        } else {
+          effectiveDeductions += Math.round(parseFloat(d.fixedAmount) || parseFloat(d.amount) || 0);
+        }
+      });
+
+      // Check LWF Applicable from original employee data if available
+      const emp = employeeData;
+      if (emp?.payrollPreferences?.lwfApplicable === "yes" || emp?.jobDetails?.workState?.toLowerCase() === "maharashtra") {
+        let hasLWF = deductions.some(d => (d.name || "").toLowerCase().includes("lwf") || (d.name || "").toLowerCase().includes("labor welfare"));
+        if (!hasLWF && grossSalary > 0) {
+          effectiveDeductions += 12;
+        }
+      }
+
+      effectiveDeductions = Math.round(effectiveDeductions);
+
       const netSalary = grossSalary - effectiveDeductions;
 
       // ONLY update calculatedValues, NOT formData (prevents loop)
       setCalculatedValues({
-        effectiveBasicSalary: parseFloat(effectiveBasicSalary.toFixed(2)),
-        grossSalary: parseFloat(grossSalary.toFixed(2)),
-        totalEarnings: parseFloat(effectiveEarnings.toFixed(2)),
-        totalDeductions: parseFloat(effectiveDeductions.toFixed(2)),
-        netSalary: parseFloat(netSalary.toFixed(2)),
-        overtimeAmount: parseFloat(overtimeAmount.toFixed(2)),
-        fullMonthGrossSalary: parseFloat(fullMonthGrossSalary.toFixed(2)),
-        fullMonthNetSalary: parseFloat(fullMonthNetSalary.toFixed(2)),
+        effectiveBasicSalary: effectiveBasicSalary,
+        grossSalary: grossSalary,
+        totalEarnings: effectiveEarnings,
+        totalDeductions: effectiveDeductions,
+        netSalary: netSalary,
+        overtimeAmount: effectiveOvertime,
+        fullMonthGrossSalary: Math.round(fullMonthGrossSalary),
+        fullMonthNetSalary: Math.round(fullMonthNetSalary),
       });
     } else {
       // Per day salary calculation
