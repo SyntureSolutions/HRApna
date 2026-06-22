@@ -25,6 +25,7 @@ import { toast } from "react-hot-toast";
 import { format } from "date-fns";
 import BankPayoutModal from "@/components/payroll/bank-transfer-modal";
 import VariablePayInputModal from "@/components/payroll/VariablePayInputModal";
+import { useSession } from "@/context/SessionContext";
 
 const StatusBadge = ({ status }) => {
     const colors = {
@@ -43,6 +44,7 @@ const StatusBadge = ({ status }) => {
 };
 
 export default function PayrollRunPage() {
+    const { user } = useSession();
     const [runs, setRuns] = useState([]);
     const [loading, setLoading] = useState(true);
     const [organizations, setOrganizations] = useState([]);
@@ -56,12 +58,18 @@ export default function PayrollRunPage() {
     const [selectedRunForVariablePay, setSelectedRunForVariablePay] = useState(null);
 
     useEffect(() => {
-        fetchInitialData();
-    }, []);
+        if (user !== undefined) {
+            fetchInitialData();
+        }
+    }, [user]);
 
     const fetchInitialData = async () => {
         try {
             setLoading(true);
+            
+            // Wait for user to be loaded from session before fetching
+            if (user === undefined) return;
+            
             const [runsRes, orgsRes] = await Promise.all([
                 fetch("/api/payroll/run"),
                 fetch("/api/crm/organizations")
@@ -69,7 +77,14 @@ export default function PayrollRunPage() {
 
             const runsData = await runsRes.json();
             const orgsResponse = await orgsRes.json();
-            const orgsData = orgsResponse.organizations || [];
+            let orgsData = orgsResponse.organizations || [];
+
+            if (user && (user.role === "hr" || user.role === "org_admin" || user.role === "manager")) {
+                const userOrgId = user.organization?._id || user.organization;
+                if (userOrgId) {
+                    orgsData = orgsData.filter(org => org._id === userOrgId);
+                }
+            }
 
             setRuns(runsData);
             setOrganizations(orgsData);

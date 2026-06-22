@@ -26,6 +26,11 @@ const complianceReportSchema = new mongoose.Schema({
     required: true,
     unique: true
   },
+  complianceCategory: {
+    type: String,
+    enum: ['PF', 'ESIC', 'PT', 'TDS', 'Other'],
+    default: 'Other'
+  },
   reportType: {
     type: String,
     required: true,

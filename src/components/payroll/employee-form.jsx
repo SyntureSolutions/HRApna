@@ -402,6 +402,8 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       },
       panNumber: "",
       aadharNumber: "",
+      pfNumber: "",
+      uanNumber: "",
     },
     variablePayStructure: [],
     payslipStructure: {
@@ -2859,6 +2861,37 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                           onChange={handleChange}
                           maxLength={30}
                           placeholder="Vashi Branch"
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+                        />
+                      </div>
+                    </div>
+                    {/* PF & UAN Details */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                      <div className="space-y-2">
+                        <label className="block text-sm font-semibold text-slate-700">
+                          PF Number
+                        </label>
+                        <div className="relative">
+                          <FileText className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                          <input
+                            name="salaryDetails.pfNumber"
+                            value={formData.salaryDetails.pfNumber || ""}
+                            onChange={handleChange}
+                            placeholder="MH/BAN/12345/678"
+                            className="w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="block text-sm font-semibold text-slate-700">
+                          UAN Number
+                        </label>
+                        <input
+                          name="salaryDetails.uanNumber"
+                          value={formData.salaryDetails.uanNumber || ""}
+                          onChange={handleChange}
+                          placeholder="100000000000"
+                          maxLength={12}
                           className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
                         />
                       </div>

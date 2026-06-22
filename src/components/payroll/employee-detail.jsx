@@ -507,7 +507,7 @@ function DocumentUploadSection({
                 return Car;
               if (lowerName.includes("insurance") || lowerName.includes("fitness"))
                 return Shield;
-              if (lowerName.includes("salary")) return DollarSign;
+              if (lowerName.includes("salary")) return IndianRupee;
               if (lowerName.includes("experience") || lowerName.includes("letter"))
                 return PcCase;
               if (
@@ -1130,7 +1130,7 @@ function PayslipStructureSection({
       </div>
       <div className="space-y-4">
         <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-          <DollarSign className="w-5 h-5 text-green-600" />
+          <IndianRupee className="w-5 h-5 text-green-600" />
           Basic Salary Configuration
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1178,7 +1178,7 @@ function PayslipStructureSection({
               Basic Salary (₹) <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="number"
                 value={payslipStructure.basicSalary || ""}
@@ -1210,7 +1210,7 @@ function PayslipStructureSection({
           Gross Salary (₹) <span className="text-red-500">*</span>
         </label>
         <div className="relative">
-          <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="number"
             value={payslipStructure.grossSalary || ""}
@@ -1319,7 +1319,7 @@ function PayslipStructureSection({
                     </div>
                   ) : (
                     <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                       <input
                         type="number"
                         value={earning.fixedAmount || ""}
@@ -1456,7 +1456,7 @@ function PayslipStructureSection({
                     </div>
                   ) : (
                     <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                       <input
                         type="number"
                         value={deduction.fixedAmount || ""}
@@ -2070,7 +2070,7 @@ function OverviewTab({ employee, attendanceStats }) {
         {/* Compensation Snapshot */}
         <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-10">
-            <DollarSign className="w-24 h-24 text-green-500" />
+            <IndianRupee className="w-24 h-24 text-green-500" />
           </div>
           <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Compensation</h3>
           <div className="space-y-4 relative z-10">

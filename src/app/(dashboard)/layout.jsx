@@ -144,6 +144,7 @@ export default function DashboardLayout({ children }) {
     { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
     { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
     { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
+    { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
     { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
     { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
     {
@@ -172,6 +173,7 @@ export default function DashboardLayout({ children }) {
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
     { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
     { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
+    { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
     { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
     { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
   ];

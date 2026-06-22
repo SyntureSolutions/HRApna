@@ -8,6 +8,7 @@ import RetroAdjustment from '@/lib/db/models/payroll/RetroAdjustment';
 import PayrollVariableInput from '@/lib/db/models/payroll/PayrollVariableInput';
 import VariablePayConfig from '@/lib/db/models/payroll/VariablePayConfig';
 import { logActivity } from '@/lib/logger';
+import { generateAutomatedComplianceReports } from '@/lib/utils/complianceGenerator';
 
 export async function POST(request, { params }) {
     try {
@@ -188,6 +189,12 @@ export async function POST(request, { params }) {
         }
 
         run.status = 'Completed';
+        try {
+            await generateAutomatedComplianceReports(run.month, run.year, performedBy);
+            run.logs.push({ message: 'Compliance reports auto-generated.', level: 'info' });
+        } catch(e) {
+            console.error('Compliance Gen Error:', e);
+        }
         run.totalEmployees = employees.length;
         run.processedEmployees = processedCount;
         run.failedEmployeesCount = failedCount;

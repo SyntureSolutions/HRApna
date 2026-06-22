@@ -1,21 +1,21 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { 
-  FileSpreadsheet, 
-  Calculator, 
-  Download, 
-  TableProperties, 
-  Receipt, 
-  Coins, 
-  ArrowDownToLine, 
-  Printer, 
-  TrendingUp, 
-  TrendingDown, 
+import {
+  FileSpreadsheet,
+  Calculator,
+  Download,
+  TableProperties,
+  Receipt,
+  Coins,
+  ArrowDownToLine,
+  Printer,
+  TrendingUp,
+  TrendingDown,
   ShieldAlert,
   Loader2,
   CheckCircle2,
-  Upload
+  Upload,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import * as XLSX from "xlsx";
@@ -32,48 +32,83 @@ export default function PayrollReportsPage() {
   const [reconData, setReconData] = useState([]);
   const [registerData, setRegisterData] = useState(null);
   const [jvData, setJvData] = useState(null);
+  const [ecrData, setEcrData] = useState([]);
 
   // Trigger calculation and fetch data
   const handleCalculate = async () => {
     setLoading(true);
     try {
       // Fetch Pay Reconciliation Data
-      const reconRes = await fetch(`/api/payroll/reports/reconciliation?month=${month}&year=${year}`);
+      const reconRes = await fetch(
+        `/api/payroll/reports/reconciliation?month=${month}&year=${year}`,
+      );
       const reconJson = await reconRes.json();
-      
+
       // Fetch Pay Register Summary Data
-      const regRes = await fetch(`/api/payroll/reports/pay-register?month=${month}&year=${year}`);
+      const regRes = await fetch(
+        `/api/payroll/reports/pay-register?month=${month}&year=${year}`,
+      );
       const regJson = await regRes.json();
 
       // Fetch JV Posting Data
-      const jvRes = await fetch(`/api/payroll/reports/jv-posting?month=${month}&year=${year}`);
+      const jvRes = await fetch(
+        `/api/payroll/reports/jv-posting?month=${month}&year=${year}`,
+      );
       const jvJson = await jvRes.json();
+
+      // Fetch PF ECR Data
+      const ecrRes = await fetch(
+        `/api/payroll/reports/pf-ecr?month=${month}&year=${year}`,
+      );
+      const ecrJson = await ecrRes.json();
 
       if (reconJson.success && regJson.success && jvJson.success) {
         let finalRecon = reconJson.data || [];
         let finalJv = jvJson.jvData || {};
+        if (ecrJson.success) {
+          setEcrData(ecrJson.data || []);
+        }
 
         // Fetch Legacy Data
         try {
-          const legacyRes = await fetch(`/api/payroll/legacy-jv?month=${month}&year=${year}`);
+          const legacyRes = await fetch(
+            `/api/payroll/legacy-jv?month=${month}&year=${year}`,
+          );
           const legacyJson = await legacyRes.json();
-          if (legacyJson.success && legacyJson.legacyData && legacyJson.legacyData.length > 0) {
-            
-            legacyJson.legacyData.forEach(record => {
+          if (
+            legacyJson.success &&
+            legacyJson.legacyData &&
+            legacyJson.legacyData.length > 0
+          ) {
+            legacyJson.legacyData.forEach((record) => {
               const raw = record.rawData;
-              
+
               finalRecon.push({
-                EMP_CODE: raw["EMP_CODE"] || raw["Employee Code"] || record.employeeCode,
-                EMP_NAME: raw["EMP_NAME"] || raw["Employee Name"] || record.employeeName,
-                DESIG_NAME: raw["DESIG_NAME"] || raw["Designation"] || "Imported",
-                COSTCENTER_NAME: raw["COSTCENTER_NAME"] || raw["Cost Center"] || "Unknown",
+                EMP_CODE:
+                  raw["EMP_CODE"] ||
+                  raw["Employee Code"] ||
+                  record.employeeCode,
+                EMP_NAME:
+                  raw["EMP_NAME"] ||
+                  raw["Employee Name"] ||
+                  record.employeeName,
+                DESIG_NAME:
+                  raw["DESIG_NAME"] || raw["Designation"] || "Imported",
+                COSTCENTER_NAME:
+                  raw["COSTCENTER_NAME"] || raw["Cost Center"] || "Unknown",
                 BASIC_ACT: parseFloat(raw["BASIC_ACT"] || raw["Basic"] || 0),
                 BASIC_AMT: parseFloat(raw["BASIC_AMT"] || raw["Basic"] || 0),
                 HRA_AMT: parseFloat(raw["HRA_AMT"] || raw["HRA"] || 0),
-                GROSS_INCOME_AMT: parseFloat(raw["GROSS_INCOME_AMT"] || raw["Gross"] || 0),
+                GROSS_INCOME_AMT: parseFloat(
+                  raw["GROSS_INCOME_AMT"] || raw["Gross"] || 0,
+                ),
                 PROVIDENT_FUND_AMT: parseFloat(raw["PF"] || 0),
-                TAX_DEDUCTION_AMT: parseFloat(raw["INCOME_TAX"] || raw["TDS"] || 0),
-                NET_PAY_AMT: parseFloat(raw["NET_PAY_AMT"] || raw["Net Pay"] || 0)
+                TAX_DEDUCTION_AMT: parseFloat(
+                  raw["INCOME_TAX"] || raw["TDS"] || 0,
+                ),
+                NET_PAY_AMT: parseFloat(
+                  raw["NET_PAY_AMT"] || raw["Net Pay"] || 0,
+                ),
               });
 
               if (finalJv.salaryJV && parseFloat(raw["BASIC_AMT"] || 0) > 0) {
@@ -83,18 +118,21 @@ export default function PayrollReportsPage() {
                   costCenter: raw["COSTCENTER_NAME"] || "Unknown",
                   amount: parseFloat(raw["BASIC_AMT"]),
                   text: "BASIC (Imported)",
-                  location: raw["LOCATION_NAME"] || "Imported"
+                  location: raw["LOCATION_NAME"] || "Imported",
                 });
               }
 
-              if (finalJv.incomeTaxJV && parseFloat(raw["INCOME_TAX"] || 0) > 0) {
+              if (
+                finalJv.incomeTaxJV &&
+                parseFloat(raw["INCOME_TAX"] || 0) > 0
+              ) {
                 finalJv.incomeTaxJV.push({
                   account: "210500",
                   postingDate: "31-05-2026",
                   employeeCode: record.employeeCode,
                   employeeName: record.employeeName,
                   amount: parseFloat(raw["INCOME_TAX"]),
-                  text: "TDS (Imported)"
+                  text: "TDS (Imported)",
                 });
               }
             });
@@ -162,6 +200,41 @@ export default function PayrollReportsPage() {
   };
 
   // Helper to trigger CSV downloads
+  const downloadECRTxt = (data, filename) => {
+    if (!data || data.length === 0) {
+      toast.error("No data available to export.");
+      return;
+    }
+    const txtRows = [];
+    for (const row of data) {
+      const values = [
+        row.uan || "",
+        row.memberName || "",
+        row.grossWages || 0,
+        row.epfWages || 0,
+        row.epsWages || 0,
+        row.edliWages || 0,
+        row.epfContribution || 0,
+        row.epsContribution || 0,
+        row.epfEpsDifference || 0,
+        row.ncpDays || 0,
+        row.refundOfAdvances || 0,
+      ];
+      txtRows.push(values.join("#~#"));
+    }
+    const blob = new Blob([txtRows.join("\n")], {
+      type: "text/plain;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `${filename}.txt`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const downloadCSV = (data, filename) => {
     if (!data || data.length === 0) {
       toast.error("No data available to export.");
@@ -172,15 +245,20 @@ export default function PayrollReportsPage() {
     csvRows.push(headers.join(","));
 
     for (const row of data) {
-      const values = headers.map(header => {
+      const values = headers.map((header) => {
         const val = row[header];
-        const valStr = val !== undefined && val !== null ? String(val).replace(/"/g, '""') : '';
+        const valStr =
+          val !== undefined && val !== null
+            ? String(val).replace(/"/g, '""')
+            : "";
         return `"${valStr}"`;
       });
       csvRows.push(values.join(","));
     }
 
-    const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([csvRows.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
@@ -194,10 +272,10 @@ export default function PayrollReportsPage() {
 
   const exportPayReconciliation = () => {
     // Generate clean output structure mapping the 144 columns directly
-    const formattedRows = reconData.map(r => {
+    const formattedRows = reconData.map((r) => {
       const row = {};
-      Object.keys(r).forEach(key => {
-        if (typeof r[key] !== 'object') {
+      Object.keys(r).forEach((key) => {
+        if (typeof r[key] !== "object") {
           row[key] = r[key];
         }
       });
@@ -210,38 +288,130 @@ export default function PayrollReportsPage() {
     if (!registerData) return;
     const items = [];
     // Add header rows
-    items.push({ Section: "Report Title", Head: registerData.header.title, Amount: "" });
-    items.push({ Section: "Company", Head: registerData.header.company, Amount: "" });
-    items.push({ Section: "Employees Count", Head: registerData.header.employeeCount, Amount: "" });
+    items.push({
+      Section: "Report Title",
+      Head: registerData.header.title,
+      Amount: "",
+    });
+    items.push({
+      Section: "Company",
+      Head: registerData.header.company,
+      Amount: "",
+    });
+    items.push({
+      Section: "Employees Count",
+      Head: registerData.header.employeeCount,
+      Amount: "",
+    });
     items.push({ Section: "", Head: "", Amount: "" });
 
     // Earnings
-    items.push({ Section: "EARNINGS", Head: "Basic", Amount: registerData.earnings.basic });
-    items.push({ Section: "EARNINGS", Head: "HRA", Amount: registerData.earnings.hra });
-    items.push({ Section: "EARNINGS", Head: "Education Allowance", Amount: registerData.earnings.educationAllowance });
-    items.push({ Section: "EARNINGS", Head: "Personal Allowance", Amount: registerData.earnings.personalAllowance });
-    items.push({ Section: "EARNINGS", Head: "Stipend", Amount: registerData.earnings.stipend });
-    items.push({ Section: "EARNINGS", Head: "Fuel", Amount: registerData.earnings.fuel });
-    items.push({ Section: "EARNINGS", Head: "Driver", Amount: registerData.earnings.driver });
-    items.push({ Section: "EARNINGS", Head: "LTA", Amount: registerData.earnings.lta });
-    items.push({ Section: "EARNINGS", Head: "Bonus", Amount: registerData.earnings.bonus });
-    items.push({ Section: "EARNINGS", Head: "Leave Encashment", Amount: registerData.earnings.leaveEncashment });
-    items.push({ Section: "EARNINGS", Head: "Misc Earnings", Amount: registerData.earnings.miscEarnings });
-    items.push({ Section: "EARNINGS", Head: "Gross Earnings", Amount: registerData.earnings.totalGrossEarnings });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Basic",
+      Amount: registerData.earnings.basic,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "HRA",
+      Amount: registerData.earnings.hra,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Education Allowance",
+      Amount: registerData.earnings.educationAllowance,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Personal Allowance",
+      Amount: registerData.earnings.personalAllowance,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Stipend",
+      Amount: registerData.earnings.stipend,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Fuel",
+      Amount: registerData.earnings.fuel,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Driver",
+      Amount: registerData.earnings.driver,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "LTA",
+      Amount: registerData.earnings.lta,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Bonus",
+      Amount: registerData.earnings.bonus,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Leave Encashment",
+      Amount: registerData.earnings.leaveEncashment,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Misc Earnings",
+      Amount: registerData.earnings.miscEarnings,
+    });
+    items.push({
+      Section: "EARNINGS",
+      Head: "Gross Earnings",
+      Amount: registerData.earnings.totalGrossEarnings,
+    });
     items.push({ Section: "", Head: "", Amount: "" });
 
     // Deductions
-    items.push({ Section: "DEDUCTIONS", Head: "PF", Amount: registerData.deductions.pf });
-    items.push({ Section: "DEDUCTIONS", Head: "PT", Amount: registerData.deductions.pt });
-    items.push({ Section: "DEDUCTIONS", Head: "LWF", Amount: registerData.deductions.lwf });
-    items.push({ Section: "DEDUCTIONS", Head: "Income Tax (TDS)", Amount: registerData.deductions.incomeTax });
-    items.push({ Section: "DEDUCTIONS", Head: "ESI", Amount: registerData.deductions.esi });
-    items.push({ Section: "DEDUCTIONS", Head: "Gross Deductions", Amount: registerData.deductions.totalGrossDeductions });
+    items.push({
+      Section: "DEDUCTIONS",
+      Head: "PF",
+      Amount: registerData.deductions.pf,
+    });
+    items.push({
+      Section: "DEDUCTIONS",
+      Head: "PT",
+      Amount: registerData.deductions.pt,
+    });
+    items.push({
+      Section: "DEDUCTIONS",
+      Head: "LWF",
+      Amount: registerData.deductions.lwf,
+    });
+    items.push({
+      Section: "DEDUCTIONS",
+      Head: "Income Tax (TDS)",
+      Amount: registerData.deductions.incomeTax,
+    });
+    items.push({
+      Section: "DEDUCTIONS",
+      Head: "ESI",
+      Amount: registerData.deductions.esi,
+    });
+    items.push({
+      Section: "DEDUCTIONS",
+      Head: "Gross Deductions",
+      Amount: registerData.deductions.totalGrossDeductions,
+    });
     items.push({ Section: "", Head: "", Amount: "" });
 
     // Final
-    items.push({ Section: "SUMMARY", Head: "Rounding Off", Amount: registerData.final.roundingOff });
-    items.push({ Section: "SUMMARY", Head: "Net Salary Payable", Amount: registerData.final.netSalaryPayable });
+    items.push({
+      Section: "SUMMARY",
+      Head: "Rounding Off",
+      Amount: registerData.final.roundingOff,
+    });
+    items.push({
+      Section: "SUMMARY",
+      Head: "Net Salary Payable",
+      Amount: registerData.final.netSalaryPayable,
+    });
 
     downloadCSV(items, `PAY_REGISTER_SUMMARY_${month}_${year}`);
   };
@@ -252,19 +422,25 @@ export default function PayrollReportsPage() {
     let dataToExport = [];
     if (activeJVTab === "salaryJV") dataToExport = jvData.salaryJV;
     else if (activeJVTab === "gratuityJV") dataToExport = jvData.gratuityJV;
-    else if (activeJVTab === "leaveSalaryJV") dataToExport = jvData.leaveSalaryJV;
+    else if (activeJVTab === "leaveSalaryJV")
+      dataToExport = jvData.leaveSalaryJV;
     else if (activeJVTab === "pfJV") dataToExport = jvData.pfJV;
     else if (activeJVTab === "esicJV") dataToExport = jvData.esicJV;
     else if (activeJVTab === "mlwfJV") dataToExport = jvData.mlwfJV;
     else if (activeJVTab === "incomeTaxJV") dataToExport = jvData.incomeTaxJV;
     else if (activeJVTab === "bonusJV") dataToExport = jvData.bonusJV;
     else if (activeJVTab === "netPayableJV") dataToExport = jvData.netPayableJV;
-    else if (activeJVTab === "expensesReimbursementJV") dataToExport = jvData.expensesReimbursementJV;
+    else if (activeJVTab === "expensesReimbursementJV")
+      dataToExport = jvData.expensesReimbursementJV;
     else if (activeJVTab === "FNFJV") dataToExport = jvData.FNFJV;
     else if (activeJVTab === "overtimeJV") dataToExport = jvData.overtimeJV;
-    else if (activeJVTab === "contractorPayrollJV") dataToExport = jvData.contractorPayrollJV;
+    else if (activeJVTab === "contractorPayrollJV")
+      dataToExport = jvData.contractorPayrollJV;
 
-    downloadCSV(dataToExport, `${activeJVTab.toUpperCase()}_POSTING_SHEET_${month}_${year}`);
+    downloadCSV(
+      dataToExport,
+      `${activeJVTab.toUpperCase()}_POSTING_SHEET_${month}_${year}`,
+    );
   };
 
   const months = [
@@ -279,7 +455,7 @@ export default function PayrollReportsPage() {
     { value: 9, label: "September" },
     { value: 10, label: "October" },
     { value: 11, label: "November" },
-    { value: 12, label: "December" }
+    { value: 12, label: "December" },
   ];
 
   const years = [2025, 2026, 2027];
@@ -289,62 +465,95 @@ export default function PayrollReportsPage() {
       {/* Top Header Card */}
       <div className="bg-gradient-to-br from-[#4f46e5] via-[#6366f1] to-[#8b5cf6] rounded-3xl p-8 shadow-xl shadow-indigo-100/50 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6 border border-indigo-200/25">
         <div className="absolute right-0 bottom-0 top-0 opacity-10 pointer-events-none">
-          <FileSpreadsheet size={300} className="translate-y-1/4 translate-x-1/4" />
+          <FileSpreadsheet
+            size={300}
+            className="translate-y-1/4 translate-x-1/4"
+          />
         </div>
         <div className="space-y-2 relative z-10 max-w-xl">
-          <span className="text-xs font-bold uppercase tracking-widest text-indigo-100/80 bg-white/10 px-3 py-1 rounded-full backdrop-blur-md">Payroll Engine</span>
-          <h1 className="text-3xl font-black tracking-tight mt-1.5">Pay Reconciliation & JV Ledger</h1>
+          <span className="text-xs font-bold uppercase tracking-widest text-indigo-100/80 bg-white/10 px-3 py-1 rounded-full backdrop-blur-md">
+            Payroll Engine
+          </span>
+          <h1 className="text-3xl font-black tracking-tight mt-1.5">
+            Pay Reconciliation & JV Ledger
+          </h1>
           <p className="text-indigo-100/90 font-medium text-sm leading-relaxed mt-1">
-            Execute calculations, audit the 144-field pay reconciliation sheet, check PT/statutory limits, and download cost-center mapped Journal Vouchers.
+            Execute calculations, audit the 144-field pay reconciliation sheet,
+            check PT/statutory limits, and download cost-center mapped Journal
+            Vouchers.
           </p>
         </div>
         {/* Date Selector controls */}
         <div className="flex flex-wrap items-center gap-4 relative z-10 bg-white/10 p-4 rounded-2xl border border-white/20 backdrop-blur-md shadow-lg">
           <div className="flex flex-col">
-            <span className="text-xs uppercase text-indigo-100 font-bold mb-1.5 tracking-wider">Payroll Month</span>
-            <select 
-              value={month} 
+            <span className="text-xs uppercase text-indigo-100 font-bold mb-1.5 tracking-wider">
+              Payroll Month
+            </span>
+            <select
+              value={month}
               onChange={(e) => setMonth(parseInt(e.target.value))}
               className="bg-slate-900/40 backdrop-blur-md text-white rounded-xl px-3.5 py-2.5 border border-white/20 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-400 transition-all hover:bg-white/10 cursor-pointer"
             >
-              {months.map(m => (
-                <option key={m.value} value={m.value} className="text-slate-800 font-medium">{m.label}</option>
+              {months.map((m) => (
+                <option
+                  key={m.value}
+                  value={m.value}
+                  className="text-slate-800 font-medium"
+                >
+                  {m.label}
+                </option>
               ))}
             </select>
           </div>
           <div className="flex flex-col">
-            <span className="text-xs uppercase text-indigo-100 font-bold mb-1.5 tracking-wider">Year</span>
-            <select 
-              value={year} 
+            <span className="text-xs uppercase text-indigo-100 font-bold mb-1.5 tracking-wider">
+              Year
+            </span>
+            <select
+              value={year}
               onChange={(e) => setYear(parseInt(e.target.value))}
               className="bg-slate-900/40 backdrop-blur-md text-white rounded-xl px-3.5 py-2.5 border border-white/20 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-400 transition-all hover:bg-white/10 cursor-pointer"
             >
-              {years.map(y => (
-                <option key={y} value={y} className="text-slate-800 font-medium">{y}</option>
+              {years.map((y) => (
+                <option
+                  key={y}
+                  value={y}
+                  className="text-slate-800 font-medium"
+                >
+                  {y}
+                </option>
               ))}
             </select>
           </div>
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleFileUpload} 
-            accept=".xlsx, .xls, .csv" 
-            className="hidden" 
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileUpload}
+            accept=".xlsx, .xls, .csv"
+            className="hidden"
           />
-          <button 
+          <button
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading || loading}
             className="bg-white/10 text-white hover:bg-white/20 disabled:bg-white/5 border border-white/20 rounded-xl px-6 py-2.5 mt-auto flex items-center justify-center gap-2 font-bold shadow-md transition-all cursor-pointer"
           >
-            {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
+            {isUploading ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <Upload size={18} />
+            )}
             {isUploading ? "Importing..." : "Import Manual Data"}
           </button>
-          <button 
+          <button
             onClick={handleCalculate}
             disabled={loading}
             className="bg-white text-indigo-600 hover:bg-indigo-50 disabled:bg-indigo-100 disabled:text-indigo-400 rounded-xl px-6 py-2.5 mt-auto flex items-center justify-center gap-2 font-black shadow-md shadow-indigo-900/10 transition-all transform hover:-translate-y-0.5 active:translate-y-0 active:scale-95 duration-200 cursor-pointer"
           >
-            {loading ? <Loader2 size={18} className="animate-spin text-indigo-600" /> : <Calculator size={18} className="text-indigo-600" />}
+            {loading ? (
+              <Loader2 size={18} className="animate-spin text-indigo-600" />
+            ) : (
+              <Calculator size={18} className="text-indigo-600" />
+            )}
             {loading ? "Calculating..." : "Recalculate"}
           </button>
         </div>
@@ -385,6 +594,17 @@ export default function PayrollReportsPage() {
           <Coins size={18} />
           13 JV Posting Sheets
         </button>
+        <button
+          onClick={() => setActiveTab("pf-ecr")}
+          className={`flex items-center gap-2 px-6 py-3 rounded-xl font-extrabold transition-all text-sm cursor-pointer ${
+            activeTab === "pf-ecr"
+              ? "bg-white text-indigo-600 shadow-sm border border-slate-200/40"
+              : "text-slate-500 hover:text-slate-900 hover:bg-white/30"
+          }`}
+        >
+          <ShieldAlert size={18} />
+          PF ECR Return
+        </button>
       </div>
 
       {/* TABS CONTAINER */}
@@ -394,10 +614,15 @@ export default function PayrollReportsPage() {
           <div className="space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">Pay Reconciliation Sheet</h2>
-                <p className="text-slate-500 text-sm mt-0.5">Previewing core employee master details, earnings, and net pay columns.</p>
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                  Pay Reconciliation Sheet
+                </h2>
+                <p className="text-slate-500 text-sm mt-0.5">
+                  Previewing core employee master details, earnings, and net pay
+                  columns.
+                </p>
               </div>
-              <button 
+              <button
                 onClick={exportPayReconciliation}
                 className="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-emerald-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
               >
@@ -414,38 +639,99 @@ export default function PayrollReportsPage() {
                     <th className="p-4 whitespace-nowrap">EMP_NAME</th>
                     <th className="p-4 whitespace-nowrap">DESIGNATION</th>
                     <th className="p-4 whitespace-nowrap">COST CENTER</th>
-                    <th className="p-4 whitespace-nowrap text-right">BASIC_ACT</th>
-                    <th className="p-4 whitespace-nowrap text-right">BASIC_AMT</th>
-                    <th className="p-4 whitespace-nowrap text-right">HRA_AMT</th>
-                    <th className="p-4 whitespace-nowrap text-right">GROSS_INCOME</th>
-                    <th className="p-4 whitespace-nowrap text-right">PF_DEDUCTION</th>
-                    <th className="p-4 whitespace-nowrap text-right">PT_DEDUCTION</th>
-                    <th className="p-4 whitespace-nowrap text-right">TDS_DEDUCTION</th>
-                    <th className="p-4 whitespace-nowrap text-right text-rose-600">TOTAL_DEDUCTIONS</th>
-                    <th className="p-4 whitespace-nowrap text-right font-black">NET_PAYABLE</th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      BASIC_ACT
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      BASIC_AMT
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      HRA_AMT
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      GROSS_INCOME
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      PF_DEDUCTION
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      PT_DEDUCTION
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      TDS_DEDUCTION
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right text-rose-600">
+                      TOTAL_DEDUCTIONS
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right font-black">
+                      NET_PAYABLE
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100/70">
                   {reconData.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                      <td className="p-4 font-bold text-slate-900">{row.EMP_CODE}</td>
-                      <td className="p-4 font-semibold text-slate-800">{row.EMP_NAME}</td>
-                      <td className="p-4 text-slate-500 font-medium">{row.DESIG_NAME}</td>
-                      <td className="p-4 text-slate-500 font-medium">{row.COSTCENTER_NAME}</td>
-                      <td className="p-4 text-right font-medium text-slate-500">₹{row.BASIC_ACT?.toLocaleString()}</td>
-                      <td className="p-4 text-right font-bold text-slate-900">₹{row.BASIC_AMT?.toLocaleString()}</td>
-                      <td className="p-4 text-right font-bold text-slate-900">₹{row.HRA_AMT?.toLocaleString()}</td>
-                      <td className="p-4 text-right font-extrabold text-slate-900">₹{row.GROSS_INCOME_AMT?.toLocaleString()}</td>
-                      <td className="p-4 text-right font-semibold text-rose-600">₹{(row.PROVIDENT_FUND_AMT !== undefined ? row.PROVIDENT_FUND_AMT : (row.TOTAL_DEDUCTIONS_AMT - row.PROFESSIONAL_TAX_AMT - row.TAX_DEDUCTION_AMT - (row.NET_PAY_AMT < 21000 ? Math.ceil(row.GROSS_INCOME_AMT * 0.0075) : 0))).toLocaleString()}</td>
-                      <td className="p-4 text-right font-semibold text-rose-600">₹{row.PROFESSIONAL_TAX_AMT?.toLocaleString()}</td>
-                      <td className="p-4 text-right font-semibold text-rose-600">₹{row.TAX_DEDUCTION_AMT?.toLocaleString()}</td>
-                      <td className="p-4 text-right font-bold text-rose-700">₹{row.TOTAL_DEDUCTIONS_AMT?.toLocaleString()}</td>
-                      <td className="p-4 text-right font-black text-emerald-600 text-[15px]">₹{row.NET_PAY_AMT?.toLocaleString()}</td>
+                    <tr
+                      key={idx}
+                      className="hover:bg-indigo-50/20 transition-colors duration-150"
+                    >
+                      <td className="p-4 font-bold text-slate-900">
+                        {row.EMP_CODE}
+                      </td>
+                      <td className="p-4 font-semibold text-slate-800">
+                        {row.EMP_NAME}
+                      </td>
+                      <td className="p-4 text-slate-500 font-medium">
+                        {row.DESIG_NAME}
+                      </td>
+                      <td className="p-4 text-slate-500 font-medium">
+                        {row.COSTCENTER_NAME}
+                      </td>
+                      <td className="p-4 text-right font-medium text-slate-500">
+                        ₹{row.BASIC_ACT?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-bold text-slate-900">
+                        ₹{row.BASIC_AMT?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-bold text-slate-900">
+                        ₹{row.HRA_AMT?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-extrabold text-slate-900">
+                        ₹{row.GROSS_INCOME_AMT?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-rose-600">
+                        ₹
+                        {(row.PROVIDENT_FUND_AMT !== undefined
+                          ? row.PROVIDENT_FUND_AMT
+                          : row.TOTAL_DEDUCTIONS_AMT -
+                            row.PROFESSIONAL_TAX_AMT -
+                            row.TAX_DEDUCTION_AMT -
+                            (row.NET_PAY_AMT < 21000
+                              ? Math.ceil(row.GROSS_INCOME_AMT * 0.0075)
+                              : 0)
+                        ).toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-rose-600">
+                        ₹{row.PROFESSIONAL_TAX_AMT?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-rose-600">
+                        ₹{row.TAX_DEDUCTION_AMT?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-bold text-rose-700">
+                        ₹{row.TOTAL_DEDUCTIONS_AMT?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-black text-emerald-600 text-[15px]">
+                        ₹{row.NET_PAY_AMT?.toLocaleString()}
+                      </td>
                     </tr>
                   ))}
                   {reconData.length === 0 && (
                     <tr>
-                      <td colSpan={11} className="text-center p-12 text-slate-400 font-semibold">No calculation data found. Please trigger recalculation.</td>
+                      <td
+                        colSpan={11}
+                        className="text-center p-12 text-slate-400 font-semibold"
+                      >
+                        No calculation data found. Please trigger recalculation.
+                      </td>
                     </tr>
                   )}
                 </tbody>
@@ -459,10 +745,15 @@ export default function PayrollReportsPage() {
           <div className="space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">{registerData?.header?.title}</h2>
-                <p className="text-slate-500 text-sm mt-0.5">Company: {registerData?.header?.company} | Total Employees: {registerData?.header?.employeeCount}</p>
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                  {registerData?.header?.title}
+                </h2>
+                <p className="text-slate-500 text-sm mt-0.5">
+                  Company: {registerData?.header?.company} | Total Employees:{" "}
+                  {registerData?.header?.employeeCount}
+                </p>
               </div>
-              <button 
+              <button
                 onClick={exportPayRegister}
                 className="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-emerald-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
               >
@@ -479,7 +770,12 @@ export default function PayrollReportsPage() {
                     <TrendingUp size={20} className="text-white" />
                     Earnings
                   </span>
-                  <span className="text-xl font-black">₹{(registerData?.earnings?.totalGrossEarnings ?? 0).toLocaleString()}</span>
+                  <span className="text-xl font-black">
+                    ₹
+                    {(
+                      registerData?.earnings?.totalGrossEarnings ?? 0
+                    ).toLocaleString()}
+                  </span>
                 </div>
                 <div className="border border-slate-100 rounded-2xl overflow-hidden divide-y divide-slate-100 text-sm shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
                   <div className="flex justify-between p-3.5 bg-slate-50/50 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
@@ -488,31 +784,51 @@ export default function PayrollReportsPage() {
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Basic</span>
-                    <span className="font-bold text-slate-900">₹{(registerData?.earnings?.basic ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹{(registerData?.earnings?.basic ?? 0).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>HRA</span>
-                    <span className="font-bold text-slate-900">₹{(registerData?.earnings?.hra ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹{(registerData?.earnings?.hra ?? 0).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Education Allowance</span>
-                    <span className="font-bold text-slate-900">₹{(registerData?.earnings?.educationAllowance ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹
+                      {(
+                        registerData?.earnings?.educationAllowance ?? 0
+                      ).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Fuel Allowance</span>
-                    <span className="font-bold text-slate-900">₹{(registerData?.earnings?.fuel ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹{(registerData?.earnings?.fuel ?? 0).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>LTA</span>
-                    <span className="font-bold text-slate-900">₹{(registerData?.earnings?.lta ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹{(registerData?.earnings?.lta ?? 0).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Special Allowance</span>
-                    <span className="font-bold text-slate-900">₹{(registerData?.earnings?.specialAllowance ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹
+                      {(
+                        registerData?.earnings?.specialAllowance ?? 0
+                      ).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Stipend</span>
-                    <span className="font-bold text-slate-900">₹{(registerData?.earnings?.stipend ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹{(registerData?.earnings?.stipend ?? 0).toLocaleString()}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -524,7 +840,12 @@ export default function PayrollReportsPage() {
                     <TrendingDown size={20} className="text-white" />
                     Deductions
                   </span>
-                  <span className="text-xl font-black">₹{(registerData?.deductions?.totalGrossDeductions ?? 0).toLocaleString()}</span>
+                  <span className="text-xl font-black">
+                    ₹
+                    {(
+                      registerData?.deductions?.totalGrossDeductions ?? 0
+                    ).toLocaleString()}
+                  </span>
                 </div>
                 <div className="border border-slate-100 rounded-2xl overflow-hidden divide-y divide-slate-100 text-sm shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
                   <div className="flex justify-between p-3.5 bg-slate-50/50 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
@@ -533,23 +854,36 @@ export default function PayrollReportsPage() {
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Provident Fund (PF)</span>
-                    <span className="font-bold text-rose-600">₹{(registerData?.deductions?.pf ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-rose-600">
+                      ₹{(registerData?.deductions?.pf ?? 0).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Professional Tax (PT)</span>
-                    <span className="font-bold text-rose-600">₹{(registerData?.deductions?.pt ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-rose-600">
+                      ₹{(registerData?.deductions?.pt ?? 0).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Labor Welfare Fund (LWF)</span>
-                    <span className="font-bold text-rose-600">₹{(registerData?.deductions?.lwf ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-rose-600">
+                      ₹{(registerData?.deductions?.lwf ?? 0).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>Income Tax (TDS)</span>
-                    <span className="font-bold text-rose-600">₹{(registerData?.deductions?.incomeTax ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-rose-600">
+                      ₹
+                      {(
+                        registerData?.deductions?.incomeTax ?? 0
+                      ).toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between p-3.5 items-center font-medium">
                     <span>ESIC</span>
-                    <span className="font-bold text-rose-600">₹{(registerData?.deductions?.esi ?? 0).toLocaleString()}</span>
+                    <span className="font-bold text-rose-600">
+                      ₹{(registerData?.deductions?.esi ?? 0).toLocaleString()}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -558,18 +892,48 @@ export default function PayrollReportsPage() {
             {/* Pay Summary Footing */}
             <div className="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-950 text-white rounded-3xl p-7 flex flex-col md:flex-row items-center justify-between gap-6 mt-8 shadow-xl shadow-indigo-900/10 border border-indigo-950">
               <div className="space-y-1 text-center md:text-left">
-                <span className="text-xs uppercase text-indigo-300 font-bold tracking-wider">Final Payout Summary</span>
+                <span className="text-xs uppercase text-indigo-300 font-bold tracking-wider">
+                  Final Payout Summary
+                </span>
                 <div className="flex flex-wrap justify-center md:justify-start items-center gap-4 text-sm text-indigo-100/80 font-medium">
-                  <span>Gross: <strong className="text-white font-semibold">₹{(registerData?.final?.grossEarnings ?? 0).toLocaleString()}</strong></span>
+                  <span>
+                    Gross:{" "}
+                    <strong className="text-white font-semibold">
+                      ₹
+                      {(
+                        registerData?.final?.grossEarnings ?? 0
+                      ).toLocaleString()}
+                    </strong>
+                  </span>
                   <span className="text-indigo-800">•</span>
-                  <span>Deductions: <strong className="text-white font-semibold">₹{(registerData?.final?.grossDeductions ?? 0).toLocaleString()}</strong></span>
+                  <span>
+                    Deductions:{" "}
+                    <strong className="text-white font-semibold">
+                      ₹
+                      {(
+                        registerData?.final?.grossDeductions ?? 0
+                      ).toLocaleString()}
+                    </strong>
+                  </span>
                   <span className="text-indigo-800">•</span>
-                  <span>Rounding: <strong className="text-white font-semibold">₹{(registerData?.final?.roundingOff ?? 0).toFixed(2)}</strong></span>
+                  <span>
+                    Rounding:{" "}
+                    <strong className="text-white font-semibold">
+                      ₹{(registerData?.final?.roundingOff ?? 0).toFixed(2)}
+                    </strong>
+                  </span>
                 </div>
               </div>
               <div className="text-center md:text-right">
-                <span className="text-xs uppercase text-indigo-300 font-bold tracking-wider block mb-1">Net Salary Payable</span>
-                <span className="text-3xl font-black text-emerald-400 drop-shadow-sm">₹{(registerData?.final?.netSalaryPayable ?? 0).toLocaleString()}</span>
+                <span className="text-xs uppercase text-indigo-300 font-bold tracking-wider block mb-1">
+                  Net Salary Payable
+                </span>
+                <span className="text-3xl font-black text-emerald-400 drop-shadow-sm">
+                  ₹
+                  {(
+                    registerData?.final?.netSalaryPayable ?? 0
+                  ).toLocaleString()}
+                </span>
               </div>
             </div>
           </div>
@@ -580,10 +944,15 @@ export default function PayrollReportsPage() {
           <div className="space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">GL Accounts Journal Vouchers</h2>
-                <p className="text-slate-500 text-sm mt-0.5">Select and review any of the 13 required posting formats for Tally/SAP reconciliation.</p>
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                  GL Accounts Journal Vouchers
+                </h2>
+                <p className="text-slate-500 text-sm mt-0.5">
+                  Select and review any of the 13 required posting formats for
+                  Tally/SAP reconciliation.
+                </p>
               </div>
-              <button 
+              <button
                 onClick={exportJVSheet}
                 className="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-emerald-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
               >
@@ -604,11 +973,14 @@ export default function PayrollReportsPage() {
                 { id: "incomeTaxJV", label: "Income Tax JV" },
                 { id: "bonusJV", label: "Bonus JV" },
                 { id: "netPayableJV", label: "Net Payable JV" },
-                { id: "expensesReimbursementJV", label: "Expenses Reimbursement JV" },
+                {
+                  id: "expensesReimbursementJV",
+                  label: "Expenses Reimbursement JV",
+                },
                 { id: "FNFJV", label: "FNF Settlement JV" },
                 { id: "overtimeJV", label: "Overtime JV" },
-                { id: "contractorPayrollJV", label: "Contractor JV" }
-              ].map(tab => (
+                { id: "contractorPayrollJV", label: "Contractor JV" },
+              ].map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveJVTab(tab.id)}
@@ -639,17 +1011,32 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.salaryJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
                         <td className="p-4">
-                          <span className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${row.type === 'Debit' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-indigo-50 text-indigo-700 border-indigo-100'}`}>
+                          <span
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${row.type === "Debit" ? "bg-emerald-50 text-emerald-700 border-emerald-100" : "bg-indigo-50 text-indigo-700 border-indigo-100"}`}
+                          >
                             {row.type}
                           </span>
                         </td>
-                        <td className="p-4 font-mono font-bold text-slate-700">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-600">{row.costCenter}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.location}</td>
+                        <td className="p-4 font-mono font-bold text-slate-700">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-600">
+                          {row.costCenter}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.location}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -661,7 +1048,9 @@ export default function PayrollReportsPage() {
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
                       <th className="p-4">CC</th>
-                      <th className="p-4 text-right">Gratuity Provision Amount</th>
+                      <th className="p-4 text-right">
+                        Gratuity Provision Amount
+                      </th>
                       <th className="p-4">Expense GL</th>
                       <th className="p-4">Provision GL</th>
                       <th className="p-4">Narration Text</th>
@@ -670,13 +1059,28 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.gratuityJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-bold text-slate-800">{row.cc}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.gl1}</td>
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.gl2}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.location}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-bold text-slate-800">
+                          {row.cc}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.gl1}
+                        </td>
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.gl2}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.location}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -697,13 +1101,28 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.leaveSalaryJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-bold text-slate-800">{row.cc}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.gl1}</td>
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.gl2}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.location}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-bold text-slate-800">
+                          {row.cc}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.gl1}
+                        </td>
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.gl2}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.location}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -725,14 +1144,31 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.pfJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-bold text-slate-700">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-semibold text-slate-600">{row.costCenter}</td>
-                        <td className="p-4 text-right font-semibold text-rose-600">₹{row.employeePF?.toLocaleString()}</td>
-                        <td className="p-4 text-right font-semibold text-slate-600">₹{row.employerPF?.toLocaleString()}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.totalPF?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-bold text-slate-700">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-600">
+                          {row.costCenter}
+                        </td>
+                        <td className="p-4 text-right font-semibold text-rose-600">
+                          ₹{row.employeePF?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-right font-semibold text-slate-600">
+                          ₹{row.employerPF?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.totalPF?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -754,14 +1190,31 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.esicJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-bold text-slate-700">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-semibold text-slate-600">{row.costCenter}</td>
-                        <td className="p-4 text-right font-semibold text-rose-600">₹{row.employeeESIC?.toLocaleString()}</td>
-                        <td className="p-4 text-right font-semibold text-slate-600">₹{row.employerESIC?.toLocaleString()}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.totalESIC?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-bold text-slate-700">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-600">
+                          {row.costCenter}
+                        </td>
+                        <td className="p-4 text-right font-semibold text-rose-600">
+                          ₹{row.employeeESIC?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-right font-semibold text-slate-600">
+                          ₹{row.employerESIC?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.totalESIC?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -783,14 +1236,31 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.mlwfJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-bold text-slate-700">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-semibold text-slate-600">{row.costCenter}</td>
-                        <td className="p-4 text-right font-semibold text-rose-600">₹{row.employeeMLWF}</td>
-                        <td className="p-4 text-right font-semibold text-slate-600">₹{row.employerMLWF}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.totalMLWF}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.location}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-bold text-slate-700">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-600">
+                          {row.costCenter}
+                        </td>
+                        <td className="p-4 text-right font-semibold text-rose-600">
+                          ₹{row.employeeMLWF}
+                        </td>
+                        <td className="p-4 text-right font-semibold text-slate-600">
+                          ₹{row.employerMLWF}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.totalMLWF}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.location}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -811,13 +1281,28 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.incomeTaxJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-bold text-slate-800">{row.employeeCode}</td>
-                        <td className="p-4 font-semibold text-slate-700">{row.employeeName}</td>
-                        <td className="p-4 text-right font-bold text-rose-600">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-bold text-slate-800">
+                          {row.employeeCode}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-700">
+                          {row.employeeName}
+                        </td>
+                        <td className="p-4 text-right font-bold text-rose-600">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -837,17 +1322,35 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.bonusJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-bold text-slate-800">{row.costCenter}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-bold text-slate-800">
+                          {row.costCenter}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                     {jvData.bonusJV.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="text-center p-12 text-slate-400 font-semibold">No bonus postings for this period.</td>
+                        <td
+                          colSpan={5}
+                          className="text-center p-12 text-slate-400 font-semibold"
+                        >
+                          No bonus postings for this period.
+                        </td>
                       </tr>
                     )}
                   </tbody>
@@ -867,12 +1370,25 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.netPayableJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-bold text-slate-700">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-bold text-slate-700">{row.bankAccount}</td>
-                        <td className="p-4 text-right font-black text-emerald-600 text-[15px]">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-bold text-slate-700">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-bold text-slate-700">
+                          {row.bankAccount}
+                        </td>
+                        <td className="p-4 text-right font-black text-emerald-600 text-[15px]">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -892,17 +1408,35 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.expensesReimbursementJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-bold text-slate-800">{row.employeeCode}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-bold text-slate-800">
+                          {row.employeeCode}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                     {jvData.expensesReimbursementJV.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="text-center p-12 text-slate-400 font-semibold">No reimbursement entries found.</td>
+                        <td
+                          colSpan={5}
+                          className="text-center p-12 text-slate-400 font-semibold"
+                        >
+                          No reimbursement entries found.
+                        </td>
                       </tr>
                     )}
                   </tbody>
@@ -922,17 +1456,36 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.FNFJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-bold text-slate-800">{row.employeeCode}</td>
-                        <td className="p-4 text-right font-black text-slate-900">₹{row.settlementAmount?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-bold text-slate-800">
+                          {row.employeeCode}
+                        </td>
+                        <td className="p-4 text-right font-black text-slate-900">
+                          ₹{row.settlementAmount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                     {jvData.FNFJV.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="text-center p-12 text-slate-400 font-semibold">No resignation full-and-final entries processed in this period.</td>
+                        <td
+                          colSpan={5}
+                          className="text-center p-12 text-slate-400 font-semibold"
+                        >
+                          No resignation full-and-final entries processed in
+                          this period.
+                        </td>
                       </tr>
                     )}
                   </tbody>
@@ -952,12 +1505,25 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.overtimeJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-bold text-slate-800">{row.costCenter}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-bold text-slate-800">
+                          {row.costCenter}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -977,22 +1543,161 @@ export default function PayrollReportsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100/70">
                     {jvData.contractorPayrollJV.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-indigo-50/20 transition-colors duration-150">
-                        <td className="p-4 font-mono font-semibold text-slate-600">{row.account}</td>
-                        <td className="p-4 font-semibold text-slate-500">{row.postingDate}</td>
-                        <td className="p-4 font-bold text-slate-800">{row.vendorCode}</td>
-                        <td className="p-4 text-right font-bold text-slate-900">₹{row.amount?.toLocaleString()}</td>
-                        <td className="p-4 text-slate-500 font-medium">{row.text}</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-indigo-50/20 transition-colors duration-150"
+                      >
+                        <td className="p-4 font-mono font-semibold text-slate-600">
+                          {row.account}
+                        </td>
+                        <td className="p-4 font-semibold text-slate-500">
+                          {row.postingDate}
+                        </td>
+                        <td className="p-4 font-bold text-slate-800">
+                          {row.vendorCode}
+                        </td>
+                        <td className="p-4 text-right font-bold text-slate-900">
+                          ₹{row.amount?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-slate-500 font-medium">
+                          {row.text}
+                        </td>
                       </tr>
                     ))}
                     {jvData.contractorPayrollJV.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="text-center p-12 text-slate-400 font-semibold">No contractor payroll structures found for this period.</td>
+                        <td
+                          colSpan={5}
+                          className="text-center p-12 text-slate-400 font-semibold"
+                        >
+                          No contractor payroll structures found for this
+                          period.
+                        </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* 4. PF ECR TAB */}
+        {activeTab === "pf-ecr" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                  PF Electronic Challan cum Return (ECR)
+                </h2>
+                <p className="text-slate-500 text-sm mt-0.5">
+                  Monthly return for PF remittances.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() =>
+                    downloadCSV(ecrData, `PF_ECR_${month}_${year}`)
+                  }
+                  className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer shadow-sm"
+                >
+                  <Download size={18} />
+                  CSV
+                </button>
+                <button
+                  onClick={() =>
+                    downloadECRTxt(ecrData, `PF_ECR_${month}_${year}`)
+                  }
+                  className="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-emerald-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
+                >
+                  <ArrowDownToLine size={18} />
+                  Download EPFO .txt
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
+                    <th className="p-4 whitespace-nowrap">UAN</th>
+                    <th className="p-4 whitespace-nowrap">Member Name</th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      Gross Wages
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      EPF Wages
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      EPS Wages
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      EDLI Wages
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      EPF Contrib (12%)
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      EPS Contrib (8.33%)
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      EPF/EPS Diff (3.67%)
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      NCP Days
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100/70">
+                  {ecrData.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      className="hover:bg-indigo-50/20 transition-colors duration-150"
+                    >
+                      <td className="p-4 font-mono font-bold text-slate-900">
+                        {row.uan || "N/A"}
+                      </td>
+                      <td className="p-4 font-semibold text-slate-800">
+                        {row.memberName}
+                      </td>
+                      <td className="p-4 text-right font-medium text-slate-500">
+                        ₹{row.grossWages?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-bold text-slate-900">
+                        ₹{row.epfWages?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-bold text-slate-900">
+                        ₹{row.epsWages?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-bold text-slate-900">
+                        ₹{row.edliWages?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-emerald-600">
+                        ₹{row.epfContribution?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-emerald-600">
+                        ₹{row.epsContribution?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-indigo-600">
+                        ₹{row.epfEpsDifference?.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-medium text-rose-600">
+                        {row.ncpDays}
+                      </td>
+                    </tr>
+                  ))}
+                  {ecrData.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={10}
+                        className="text-center p-12 text-slate-400 font-semibold"
+                      >
+                        No PF applicable payslips found for this period.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         )}

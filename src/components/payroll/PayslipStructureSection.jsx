@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import {
     Calendar,
+    IndianRupee,
     DollarSign,
     AlertCircle,
     Plus,
@@ -183,74 +184,96 @@ export default function PayslipStructureSection({
         return calculateTotalEarnings() - calculateTotalDeductions();
     };
 
-    const handleGrossSalaryChange = (grossSalary) => {
+        const handleGrossSalaryChange = (grossSalary) => {
         const basicSalary = parseFloat(payslipStructure.basicSalary) || 0;
         const difference = grossSalary - basicSalary;
-        if (difference > 0 && payslipStructure.earnings.length > 0) {
-            const enabledEarnings = payslipStructure.earnings.filter((e) => e.enabled);
-            if (enabledEarnings.length > 0) {
-                const updatedEarnings = [...payslipStructure.earnings];
-                const perEarning = difference / enabledEarnings.length;
-                enabledEarnings.forEach((earning) => {
-                    const originalIndex = payslipStructure.earnings.findIndex(
-                        (e) => e.name === earning.name
-                    );
-                    if (originalIndex !== -1) {
-                        updatedEarnings[originalIndex] = {
-                            ...updatedEarnings[originalIndex],
-                            calculationType: "fixed",
-                            fixedAmount: perEarning,
-                            percentage: 0,
-                        };
-                    }
-                });
-                onStructureChange({
-                    ...payslipStructure,
-                    earnings: updatedEarnings,
-                    grossSalary: grossSalary,
+        
+        let updatedEarnings = [...(payslipStructure.earnings || [])];
+        
+        if (difference > 0) {
+            // Check if "Special Allowance" exists
+            const specialIndex = updatedEarnings.findIndex(e => e.name.toLowerCase() === "special allowance");
+            
+            // Calculate sum of other fixed earnings
+            let otherFixedSum = 0;
+            updatedEarnings.forEach((e, idx) => {
+                if (e.enabled && idx !== specialIndex && e.calculationType === 'fixed') {
+                    otherFixedSum += parseFloat(e.fixedAmount) || 0;
+                }
+            });
+            
+            const specialAmount = Math.max(0, difference - otherFixedSum);
+
+            if (specialIndex !== -1) {
+                updatedEarnings[specialIndex] = {
+                    ...updatedEarnings[specialIndex],
+                    enabled: true,
+                    calculationType: "fixed",
+                    fixedAmount: specialAmount,
+                    percentage: 0
+                };
+            } else {
+                updatedEarnings.push({
+                    name: "Special Allowance",
+                    enabled: true,
+                    editable: true,
+                    calculationType: "fixed",
+                    fixedAmount: specialAmount,
+                    percentage: 0
                 });
             }
-        } else if (difference < 0) {
-            onStructureChange({
-                ...payslipStructure,
-                grossSalary: grossSalary,
-            });
         }
+        
+        onStructureChange({
+            ...payslipStructure,
+            earnings: updatedEarnings,
+            grossSalary: grossSalary,
+        });
     };
 
     const handleBasicSalaryChange = (basicSalary) => {
-        const grossSalary = payslipStructure.grossSalary || 0;
+        const grossSalary = parseFloat(payslipStructure.grossSalary) || 0;
         const difference = grossSalary - basicSalary;
-        if (difference > 0 && payslipStructure.earnings.length > 0) {
-            const enabledEarnings = payslipStructure.earnings.filter((e) => e.enabled);
-            if (enabledEarnings.length > 0) {
-                const updatedEarnings = [...payslipStructure.earnings];
-                const perEarning = difference / enabledEarnings.length;
-                enabledEarnings.forEach((earning) => {
-                    const originalIndex = payslipStructure.earnings.findIndex(
-                        (e) => e.name === earning.name
-                    );
-                    if (originalIndex !== -1) {
-                        updatedEarnings[originalIndex] = {
-                            ...updatedEarnings[originalIndex],
-                            calculationType: "fixed",
-                            fixedAmount: perEarning,
-                            percentage: 0,
-                        };
-                    }
-                });
-                onStructureChange({
-                    ...payslipStructure,
-                    basicSalary: basicSalary,
-                    earnings: updatedEarnings,
+        
+        let updatedEarnings = [...(payslipStructure.earnings || [])];
+        
+        if (difference > 0 && grossSalary > 0) {
+            const specialIndex = updatedEarnings.findIndex(e => e.name.toLowerCase() === "special allowance");
+            
+            let otherFixedSum = 0;
+            updatedEarnings.forEach((e, idx) => {
+                if (e.enabled && idx !== specialIndex && e.calculationType === 'fixed') {
+                    otherFixedSum += parseFloat(e.fixedAmount) || 0;
+                }
+            });
+            
+            const specialAmount = Math.max(0, difference - otherFixedSum);
+
+            if (specialIndex !== -1) {
+                updatedEarnings[specialIndex] = {
+                    ...updatedEarnings[specialIndex],
+                    enabled: true,
+                    calculationType: "fixed",
+                    fixedAmount: specialAmount,
+                    percentage: 0
+                };
+            } else {
+                updatedEarnings.push({
+                    name: "Special Allowance",
+                    enabled: true,
+                    editable: true,
+                    calculationType: "fixed",
+                    fixedAmount: specialAmount,
+                    percentage: 0
                 });
             }
-        } else {
-            onStructureChange({
-                ...payslipStructure,
-                basicSalary: basicSalary,
-            });
         }
+        
+        onStructureChange({
+            ...payslipStructure,
+            basicSalary: basicSalary,
+            earnings: updatedEarnings,
+        });
     };
 
     useEffect(() => {
@@ -340,7 +363,7 @@ export default function PayslipStructureSection({
             {/* Basic Salary Configuration */}
             <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                    <DollarSign className="w-5 h-5 text-green-600" />
+                    <IndianRupee className="w-5 h-5 text-green-600" />
                     Basic Salary Configuration
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -388,7 +411,7 @@ export default function PayslipStructureSection({
                             Basic Salary (₹) <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
-                            <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                             <input
                                 type="number"
                                 value={payslipStructure.basicSalary || ""}
@@ -422,7 +445,7 @@ export default function PayslipStructureSection({
                     Gross Salary (₹) <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input
                         type="number"
                         value={payslipStructure.grossSalary || ""}
@@ -533,7 +556,7 @@ export default function PayslipStructureSection({
                                         </div>
                                     ) : (
                                         <div className="relative">
-                                            <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                            <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                                             <input
                                                 type="number"
                                                 value={earning.fixedAmount || ""}
@@ -672,7 +695,7 @@ export default function PayslipStructureSection({
                                         </div>
                                     ) : (
                                         <div className="relative">
-                                            <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                            <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                                             <input
                                                 type="number"
                                                 value={deduction.fixedAmount || ""}
