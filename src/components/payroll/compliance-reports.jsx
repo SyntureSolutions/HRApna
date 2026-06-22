@@ -257,7 +257,7 @@ export default function ComplianceReports() {
                     <tr key={report._id} className="hover:bg-slate-50/50 transition-colors">
                       <td className="py-4 px-6">
                         <div className="flex items-center space-x-3">
-                          <div className={\`w-10 h-10 rounded-lg flex items-center justify-center border \${getCategoryBg(report.complianceCategory)}\`}>
+                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center border ${getCategoryBg(report.complianceCategory)}`}>
                             {getCategoryIcon(report.complianceCategory)}
                           </div>
                           <div>
@@ -288,7 +288,7 @@ export default function ComplianceReports() {
                       </td>
                       <td className="py-4 px-6 text-right">
                         <Link
-                          href={\`/payroll/compliance/\${report._id}\`}
+                          href={`/payroll/compliance/${report._id}`}
                           className="inline-flex items-center justify-center px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors"
                         >
                           View & File
