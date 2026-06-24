@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { withAuth } from '@/lib/auth/withAuth';
 import dbConnect from '@/lib/db/connect';
 import Payslip from '@/lib/db/models/payroll/Payslip';
 import Employee from '@/lib/db/models/payroll/Employee';
