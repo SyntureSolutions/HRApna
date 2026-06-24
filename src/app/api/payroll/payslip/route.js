@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth/withAuth";
 import dbConnect from "@/lib/db/connect";
 import Payslip from "@/lib/db/models/payroll/Payslip";
 import Employee from "@/lib/db/models/payroll/Employee";
 import { logActivity } from "@/lib/logger";
 
 // GET all payslips
-export async function GET(request) {
+const getHandler = async function(request, context) {
   try {
     await dbConnect();
 
@@ -20,6 +21,9 @@ export async function GET(request) {
     const skip = (page - 1) * limit;
 
     let filter = {};
+    if (request.orgId && request.session?.role !== "super_admin") {
+      filter.organizationId = request.orgId;
+    }
 
     if (month) filter.month = parseInt(month);
     if (year) filter.year = parseInt(year);
@@ -53,7 +57,7 @@ export async function GET(request) {
 }
 
 // GET endpoint to check for duplicate payslip
-export async function GET_CHECK(request) {
+const getCheckHandler = async function(request, context) {
   try {
     await dbConnect();
 
@@ -84,11 +88,14 @@ export async function GET_CHECK(request) {
 }
 
 // CREATE new payslip
-export async function POST(request) {
+const postHandler = async function(request, context) {
   try {
     await dbConnect();
 
     const body = await request.json();
+    if (request.orgId && request.session?.role !== "super_admin") {
+      body.organizationId = request.orgId;
+    }
 
     // Validate required fields
     if (!body.employee || !body.month || !body.year || !body.organizationName || !body.salaryType) {
@@ -183,3 +190,8 @@ function getMonthName(month) {
   ];
   return months[month - 1];
 }
+export const GET = withAuth(getHandler, { roles: ["hr", "admin", "super_admin", "org_admin", "employee"] });
+
+export const GET_CHECK = withAuth(getCheckHandler, { roles: ["hr", "admin", "super_admin", "org_admin"] });
+
+export const POST = withAuth(postHandler, { roles: ["hr", "admin", "super_admin", "org_admin"] });

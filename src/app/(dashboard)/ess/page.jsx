@@ -29,7 +29,8 @@ import {
     X,
     ListTodo,
     Plus,
-    ChevronLeft
+    ChevronLeft,
+    Receipt
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { format } from "date-fns";
@@ -37,6 +38,7 @@ import { useSession } from "@/context/SessionContext";
 import { useLanguage } from "@/context/LanguageContext";
 import ESSLeaveManagement from "@/components/payroll/ess-leave-management";
 import ESSTalentDashboard from "@/components/talent/ess-talent-dashboard";
+import ESSReimbursement from "@/components/payroll/ess-reimbursement";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 

@@ -222,6 +222,28 @@ export default function PayslipGenerator() {
           return d;
         });
 
+
+        // 3.5 Force add PT if missing but applicable
+        const hasPT = newDeductions.some(d => (d.name || d.type || '').toLowerCase() === 'professional tax');
+        if (!hasPT && fullMonthGrossSalary > 7500) {
+            const ptAmount = calculateProfessionalTax(
+              fullMonthGrossSalary,
+              employeeData.personalDetails?.gender,
+              formData.month
+            );
+            if (ptAmount > 0) {
+               newDeductions.push({
+                 id: 'auto-pt-' + Date.now(),
+                 name: 'Professional Tax',
+                 enabled: true,
+                 editable: false,
+                 calculationType: 'fixed',
+                 amount: ptAmount,
+                 fixedAmount: ptAmount
+               });
+            }
+        }
+
         // Optimization: Check for changes
         if (
           JSON.stringify(prev.earnings) === JSON.stringify(newEarnings) &&

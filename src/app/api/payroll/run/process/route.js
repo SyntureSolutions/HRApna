@@ -4,6 +4,7 @@ import Employee from '@/lib/db/models/payroll/Employee';
 import Attendance from '@/lib/db/models/payroll/Attendance';
 import Payslip from '@/lib/db/models/payroll/Payslip';
 import PayrollRun from '@/lib/db/models/payroll/PayrollRun';
+import Reimbursement from '@/lib/db/models/payroll/Reimbursement';
 
 function getDaysInMonth(year, month) {
   return new Date(year, month, 0).getDate();
@@ -35,6 +36,15 @@ export async function POST(request) {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
     const totalDaysInMonth = getDaysInMonth(year, month);
+
+    // Fetch Reimbursements
+    const approvedReimbursements = await Reimbursement.find({ status: 'Approved' }).lean();
+    const reimbursementMap = new Map();
+    approvedReimbursements.forEach(r => {
+      const empId = r.employee.toString();
+      if (!reimbursementMap.has(empId)) reimbursementMap.set(empId, []);
+      reimbursementMap.get(empId).push(r);
+    });
 
     const generatedPayslips = [];
 
@@ -82,7 +92,12 @@ export async function POST(request) {
       const perDaySalary = grossSalary / totalDaysInMonth;
       const lopDeduction = Number((perDaySalary * lopDays).toFixed(2));
 
-      const netSalary = Number((grossSalary - lopDeduction).toFixed(2));
+      // Get Reimbursements
+      const empReimbursements = reimbursementMap.get(emp._id.toString()) || [];
+      const totalReimbAmount = empReimbursements.reduce((sum, r) => sum + r.amount, 0);
+
+      // Note: Reimbursments shouldn't typically be subject to LOP, so add AFTER LOP is calculated
+      const netSalary = Number((grossSalary - lopDeduction + totalReimbAmount).toFixed(2));
 
       // 5. Construct Earnings & Deductions arrays for Payslip
       const earnings = [
@@ -90,6 +105,10 @@ export async function POST(request) {
         { type: "HRA", amount: hra, calculationType: "fixed" },
         { type: "Fixed Allowance", amount: fixedAllow, calculationType: "fixed" }
       ];
+
+      if (totalReimbAmount > 0) {
+        earnings.push({ type: "Expense Reimbursement", amount: totalReimbAmount, calculationType: "computed" });
+      }
 
       const deductions = [];
       if (lopDeduction > 0) {
@@ -131,12 +150,27 @@ export async function POST(request) {
       );
     }
 
-    // 7. Update PayrollRun
+    // Update status to Processed
     payrollRun.status = 'Processed';
     payrollRun.processedAt = new Date();
     await payrollRun.save();
 
-    return NextResponse.json({
+    // Mark Reimbursements as Processed
+    const reimbIds = approvedReimbursements.map(r => r._id);
+    if (reimbIds.length > 0) {
+      await Reimbursement.updateMany(
+        { _id: { $in: reimbIds } },
+        { 
+          $set: { 
+            status: 'Processed',
+            processedInMonth: month,
+            processedInYear: year
+          } 
+        }
+      );
+    }
+
+    return NextResponse.json({ 
       success: true,
       message: `Successfully processed payroll for ${generatedPayslips.length} employees`,
       count: generatedPayslips.length

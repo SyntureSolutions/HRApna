@@ -9,6 +9,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import LeaveApplication from "@/lib/db/models/payroll/LeaveApplication";
+import Leave from "@/lib/db/models/payroll/Leave";
 import Employee from "@/lib/db/models/payroll/Employee";
 import { withAuth } from "@/lib/auth/withAuth";
 
@@ -77,6 +78,63 @@ async function leaveAction(req, { params }) {
 
       if (action === "approve") {
         leave.status = "Approved";
+
+        // SYNC WITH PAYROLL LEAVE SUMMARY
+        try {
+          const employee = await Employee.findById(leave.employee);
+          if (employee) {
+            const start = new Date(leave.startDate);
+            const end = new Date(leave.endDate);
+            const month = start.getMonth() + 1;
+            const year = start.getFullYear();
+
+            // Find or create monthly summary
+            let monthlySummary = await Leave.findOne({
+              employeeId: employee._id,
+              month,
+              year
+            });
+
+            if (!monthlySummary) {
+              monthlySummary = new Leave({
+                employeeId: employee._id,
+                employeeCode: employee.employeeId || 'EMP',
+                employeeName: `${employee.personalDetails?.firstName || ''} ${employee.personalDetails?.lastName || ''}`.trim() || 'Employee',
+                organizationType: employee.organizationType || 'company',
+                department: employee.department || 'General',
+                month,
+                year,
+                leaves: []
+              });
+            }
+
+            // Generate daily entries
+            let currentDate = new Date(start);
+            while (currentDate <= end) {
+              const dateString = currentDate.toISOString().split('T')[0];
+              // Avoid duplicates
+              const exists = monthlySummary.leaves.some(l => 
+                new Date(l.date).toISOString().split('T')[0] === dateString
+              );
+
+              if (!exists) {
+                const isPaid = !['LWP', 'Unpaid'].includes(leave.leaveType);
+                monthlySummary.leaves.push({
+                  date: currentDate,
+                  leaveType: isPaid ? 'Paid' : 'Unpaid',
+                  reason: leave.reason || leave.leaveType,
+                  approvedBy: session.id,
+                  approvedAt: new Date()
+                });
+              }
+              currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            await monthlySummary.save();
+          }
+        } catch (syncErr) {
+          console.error("Leave Sync Error:", syncErr);
+        }
 
         // Deduct leave balance for Compensatory leaves
         try {

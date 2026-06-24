@@ -155,6 +155,38 @@ export default function PayrollRunPage() {
         }
     };
 
+
+    const approveRun = async (runId) => {
+        try {
+            const res = await fetch(`/api/payroll/run/${runId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: "Approved" })
+            });
+            if (!res.ok) throw new Error("Approval failed");
+            toast.success("Payroll approved and locked for processing");
+            fetchInitialData();
+        } catch (error) {
+            toast.error(error.message);
+        }
+    };
+
+    const revertRunToDraft = async (runId) => {
+        if (!confirm("Are you sure you want to revert this run back to Draft? HR will need to recalculate it.")) return;
+        try {
+            const res = await fetch(`/api/payroll/run/${runId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: "Draft" })
+            });
+            if (!res.ok) throw new Error("Revert failed");
+            toast.success("Payroll reverted to Draft");
+            fetchInitialData();
+        } catch (error) {
+            toast.error(error.message);
+        }
+    };
+
     const lockRun = async (runId) => {
         try {
             const res = await fetch(`/api/payroll/run/${runId}`, {

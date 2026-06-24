@@ -237,19 +237,26 @@ export async function POST(request) {
     };
 
     if (leaveRecord) {
-      // Record exists - this should ONLY happen in edit mode
-      // But if user is creating and a record exists, we have a conflict
-      console.log("⚠️ WARNING: Record already exists for this employee/month/year!");
-      console.log(`   Existing record ID: ${leaveRecord._id}`);
-      console.log(`   This should be handled via PUT (edit), not POST (create)`);
+      console.log("⚠️ WARNING: Record already exists. Auto-converting POST to PUT (Upsert)...");
+      // Merge the new leaves into the existing record instead of throwing an error
+      leaveRecord.leaves = leaveData.leaves;
+      leaveRecord.notes = leaveData.notes;
+      leaveRecord.status = leaveData.status;
+      if (body.updatedBy) leaveRecord.updatedBy = body.updatedBy;
       
-      return NextResponse.json(
-        { 
-          error: "A leave record already exists for this employee in this month. Please use the edit function to modify it.",
-          existingRecordId: leaveRecord._id
-        },
-        { status: 409 } // 409 Conflict
+      // Calculate summary and save
+      leaveRecord.calculateSummary();
+      await leaveRecord.save();
+      
+      const hasUnpaidLeaves = leaveRecord.leaves.some(leave => 
+        leave.leaveType === 'Unpaid' || leave.leaveType === 'Half-Day Unpaid'
       );
+      if (hasUnpaidLeaves) {
+        await leaveRecord.updateAnnualBalance();
+        await leaveRecord.save();
+      }
+      
+      return NextResponse.json({ message: "Leave record updated successfully (Upsert)", leave: leaveRecord }, { status: 200 });
     }
 
     // Create new record (no existing record found)

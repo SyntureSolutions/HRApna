@@ -23,6 +23,8 @@ import {
   Plus,
   Target,
   Calendar,
+  CalendarDays,
+  LayoutDashboard,
   LogOut,
   UserCheck,
   Eye,
@@ -173,6 +175,7 @@ export default function DashboardLayout({ children }) {
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
     { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
     { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
+    { name: "Reimbursements", href: "/payroll/reimbursements", icon: Receipt },
     { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
     { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
     { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
@@ -196,6 +199,15 @@ export default function DashboardLayout({ children }) {
         { name: "User Management", href: "/admin/users", icon: ShieldCheck },
       ],
     },
+    {
+      name: t("payrollManagement") || "Payroll Management",
+      href: "/dashboard/payroll",
+      icon: Banknote,
+      children: [
+        { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
+        { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
+      ]
+    },
     { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
   ];
 
@@ -205,6 +217,7 @@ export default function DashboardLayout({ children }) {
 
   let employeeNavigation = [
     { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
+    { name: "Reimbursements", href: "/my-reimbursements", icon: Receipt },
     { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
   ];

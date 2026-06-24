@@ -33,6 +33,8 @@ export default function PayrollReportsPage() {
   const [registerData, setRegisterData] = useState(null);
   const [jvData, setJvData] = useState(null);
   const [ecrData, setEcrData] = useState([]);
+  const [esicEcrData, setEsicEcrData] = useState([]);
+  const [ptEcrData, setPtEcrData] = useState([]);
 
   // Trigger calculation and fetch data
   const handleCalculate = async () => {
@@ -62,11 +64,29 @@ export default function PayrollReportsPage() {
       );
       const ecrJson = await ecrRes.json();
 
+      // Fetch ESIC ECR Data
+      const esicEcrRes = await fetch(
+        `/api/payroll/reports/esic-ecr?month=${month}&year=${year}`,
+      );
+      const esicEcrJson = await esicEcrRes.json();
+
+      // Fetch PT ECR Data
+      const ptEcrRes = await fetch(
+        `/api/payroll/reports/pt-ecr?month=${month}&year=${year}`,
+      );
+      const ptEcrJson = await ptEcrRes.json();
+
       if (reconJson.success && regJson.success && jvJson.success) {
         let finalRecon = reconJson.data || [];
         let finalJv = jvJson.jvData || {};
         if (ecrJson.success) {
           setEcrData(ecrJson.data || []);
+        }
+        if (esicEcrJson.success) {
+          setEsicEcrData(esicEcrJson.data || []);
+        }
+        if (ptEcrJson.success) {
+          setPtEcrData(ptEcrJson.data || []);
         }
 
         // Fetch Legacy Data
@@ -200,6 +220,36 @@ export default function PayrollReportsPage() {
   };
 
   // Helper to trigger CSV downloads
+  const downloadESICTxt = (data, filename) => {
+    if (!data || data.length === 0) {
+      toast.error("No data available to export.");
+      return;
+    }
+    const txtRows = [];
+    for (const row of data) {
+      const values = [
+        row.ipNumber || "",
+        row.ipName || "",
+        row.noOfDays || 0,
+        row.totalWages || 0,
+        row.reasonCode || "0",
+        row.lastWorkingDay || ""
+      ];
+      txtRows.push(values.join("#~#"));
+    }
+    const blob = new Blob([txtRows.join("\n")], {
+      type: "text/plain;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `${filename}.txt`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const downloadECRTxt = (data, filename) => {
     if (!data || data.length === 0) {
       toast.error("No data available to export.");
@@ -604,6 +654,28 @@ export default function PayrollReportsPage() {
         >
           <ShieldAlert size={18} />
           PF ECR Return
+        </button>
+        <button
+          onClick={() => setActiveTab("esic-ecr")}
+          className={`flex items-center gap-2 px-6 py-3 rounded-xl font-extrabold transition-all text-sm cursor-pointer ${
+            activeTab === "esic-ecr"
+              ? "bg-white text-indigo-600 shadow-sm border border-slate-200/40"
+              : "text-slate-500 hover:text-slate-900 hover:bg-white/30"
+          }`}
+        >
+          <ShieldAlert size={18} />
+          ESIC ECR Return
+        </button>
+        <button
+          onClick={() => setActiveTab("pt-ecr")}
+          className={`flex items-center gap-2 px-6 py-3 rounded-xl font-extrabold transition-all text-sm cursor-pointer ${
+            activeTab === "pt-ecr"
+              ? "bg-white text-indigo-600 shadow-sm border border-slate-200/40"
+              : "text-slate-500 hover:text-slate-900 hover:bg-white/30"
+          }`}
+        >
+          <ShieldAlert size={18} />
+          PT ECR Return
         </button>
       </div>
 
@@ -1693,6 +1765,163 @@ export default function PayrollReportsPage() {
                         className="text-center p-12 text-slate-400 font-semibold"
                       >
                         No PF applicable payslips found for this period.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* 5. ESIC ECR TAB */}
+        {activeTab === "esic-ecr" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                  ESIC Electronic Challan cum Return (ECR)
+                </h2>
+                <p className="text-slate-500 text-sm mt-0.5">
+                  Monthly return for ESIC remittances.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() =>
+                    downloadCSV(esicEcrData, `ESIC_ECR_${month}_${year}`)
+                  }
+                  className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer shadow-sm"
+                >
+                  <Download size={18} />
+                  CSV
+                </button>
+                <button
+                  onClick={() =>
+                    downloadESICTxt(esicEcrData, `ESIC_ECR_${month}_${year}`)
+                  }
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-blue-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
+                >
+                  <ArrowDownToLine size={18} />
+                  Download ESIC .txt
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50/80 border-b border-slate-100 text-slate-600 font-semibold">
+                    <th className="p-4 rounded-tl-xl">IP Number</th>
+                    <th className="p-4">IP Name</th>
+                    <th className="p-4 text-right">No of Days</th>
+                    <th className="p-4 text-right">Total Wages</th>
+                    <th className="p-4 text-center">Reason Code</th>
+                    <th className="p-4 rounded-tr-xl">Last Working Day</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {esicEcrData && esicEcrData.length > 0 ? (
+                    esicEcrData.map((row, idx) => (
+                      <tr
+                        key={idx}
+                        className="hover:bg-slate-50/50 transition-colors"
+                      >
+                        <td className="p-4 text-slate-900 font-medium">
+                          {row.ipNumber || "-"}
+                        </td>
+                        <td className="p-4 text-slate-600">{row.ipName}</td>
+                        <td className="p-4 text-right text-slate-600 font-mono">
+                          {row.noOfDays}
+                        </td>
+                        <td className="p-4 text-right text-slate-900 font-medium font-mono">
+                          ₹{row.totalWages?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-center text-slate-600 font-mono">
+                          {row.reasonCode}
+                        </td>
+                        <td className="p-4 text-slate-600">
+                          {row.lastWorkingDay || "-"}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="text-center p-12 text-slate-400 font-semibold"
+                      >
+                        No ESIC applicable payslips found for this period.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* 6. PT ECR TAB */}
+        {activeTab === "pt-ecr" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                  Professional Tax Return
+                </h2>
+                <p className="text-slate-500 text-sm mt-0.5">
+                  Monthly return for PT remittances.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() =>
+                    downloadCSV(ptEcrData, `PT_ECR_${month}_${year}`)
+                  }
+                  className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer shadow-sm"
+                >
+                  <Download size={18} />
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50/80 border-b border-slate-100 text-slate-600 font-semibold">
+                    <th className="p-4 rounded-tl-xl">Employee Code</th>
+                    <th className="p-4">Employee Name</th>
+                    <th className="p-4 text-right">Gross Wages</th>
+                    <th className="p-4 text-right rounded-tr-xl">PT Deducted</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {ptEcrData && ptEcrData.length > 0 ? (
+                    ptEcrData.map((row, idx) => (
+                      <tr
+                        key={idx}
+                        className="hover:bg-slate-50/50 transition-colors"
+                      >
+                        <td className="p-4 text-slate-900 font-medium">
+                          {row.employeeCode || "-"}
+                        </td>
+                        <td className="p-4 text-slate-600">{row.employeeName}</td>
+                        <td className="p-4 text-right text-slate-600 font-mono">
+                          ₹{row.grossWages?.toLocaleString()}
+                        </td>
+                        <td className="p-4 text-right text-slate-900 font-medium font-mono">
+                          ₹{row.ptDeducted?.toLocaleString()}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="text-center p-12 text-slate-400 font-semibold"
+                      >
+                        No PT deductions found for this period.
                       </td>
                     </tr>
                   )}

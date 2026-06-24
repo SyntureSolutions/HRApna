@@ -4,9 +4,9 @@ import Payslip from '@/lib/db/models/payroll/Payslip';
 import Employee from '@/lib/db/models/payroll/Employee';
 
 // GET payslip by ID
-export async function GET(request, { params }) {
+const getHandler = async function(request, context, { params }) {
   try {
-      const { id } = await params;
+      const { id } = await context.params;
       console.log("id", id);
     await dbConnect();
     
@@ -32,12 +32,22 @@ export async function GET(request, { params }) {
 }
 
 // UPDATE payslip
-export async function PUT(request, { params }) {
+const putHandler = async function(request, context) {
   try {
     await dbConnect();
-    const { id } = await params;
+    const { id } = await context.params;
     
     const body = await request.json();
+    
+    // RBAC Check
+    const existingForAuth = await Payslip.findById(id);
+    if (!existingForAuth) {
+      return NextResponse.json({ error: 'Payslip not found' }, { status: 404 });
+    }
+    if (request.orgId && request.session?.role !== "super_admin" && existingForAuth.organizationId && existingForAuth.organizationId.toString() !== request.orgId) {
+      return NextResponse.json({ error: 'Unauthorized to modify this payslip' }, { status: 403 });
+    }
+    
     const payslip = await Payslip.findByIdAndUpdate(
       id,
       body,
@@ -58,12 +68,22 @@ export async function PUT(request, { params }) {
 }
 
 // DELETE payslip
-export async function DELETE(request, { params }) {
+const deleteHandler = async function(request, context) {
   try {
     await dbConnect();
     const { id } = await params;
     
-    const payslip = await Payslip.findByIdAndDelete(id);
+    
+      // RBAC Check
+      const existingForAuth = await Payslip.findById(id);
+      if (!existingForAuth) {
+        return NextResponse.json({ error: 'Payslip not found' }, { status: 404 });
+      }
+      if (request.orgId && request.session?.role !== "super_admin" && existingForAuth.organizationId && existingForAuth.organizationId.toString() !== request.orgId) {
+        return NextResponse.json({ error: 'Unauthorized to delete this payslip' }, { status: 403 });
+      }
+      
+      const payslip = await Payslip.findByIdAndDelete(id);
     
     if (!payslip) {
       return NextResponse.json({ error: 'Payslip not found' }, { status: 404 });
@@ -74,3 +94,8 @@ export async function DELETE(request, { params }) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+export const GET = withAuth(getHandler, { roles: ["hr", "admin", "super_admin", "org_admin", "employee"] });
+
+export const PUT = withAuth(putHandler, { roles: ["hr", "admin", "super_admin", "org_admin"] });
+
+export const DELETE = withAuth(deleteHandler, { roles: ["hr", "admin", "super_admin", "org_admin"] });

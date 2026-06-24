@@ -36,12 +36,18 @@ export class JournalVoucherGenerator {
     let totalLWF = 0;
     let totalTDS = 0;
 
+    let totalESIC = 0;
+
     payrollRows.forEach(r => {
-      totalNetSalary += r.NET_PAY_AMT;
-      totalPF += r.TOTAL_DEDUCTIONS_AMT - r.PROFESSIONAL_TAX_AMT - r.TAX_DEDUCTION_AMT - (r.NET_PAY_AMT < 21000 ? Math.ceil(r.GROSS_INCOME_AMT * 0.0075) : 0); // Pf approximation
-      totalPT += r.PROFESSIONAL_TAX_AMT;
-      totalLWF += r.NET_PAY_AMT ? 12 : 0; // standard MLWF employee share
-      totalTDS += r.TAX_DEDUCTION_AMT;
+      totalNetSalary += r.NET_PAY_AMT || 0;
+      totalPF += r.PROVIDENT_FUND_AMT || 0;
+      totalPT += r.PROFESSIONAL_TAX_AMT || 0;
+      totalLWF += (r.NET_PAY_AMT > 0) ? 12 : 0; // standard MLWF employee share
+      totalTDS += r.TAX_DEDUCTION_AMT || 0;
+      // Use exact deduction difference for ESIC or any other missing deductions to ensure debit/credit perfectly balances.
+      let knownDeductions = (r.PROVIDENT_FUND_AMT || 0) + (r.PROFESSIONAL_TAX_AMT || 0) + ((r.NET_PAY_AMT > 0) ? 12 : 0) + (r.TAX_DEDUCTION_AMT || 0);
+      let remainingDeductions = (r.TOTAL_DEDUCTIONS_AMT || 0) - knownDeductions;
+      totalESIC += remainingDeductions > 0 ? remainingDeductions : 0;
     });
 
     // Debits
@@ -75,7 +81,7 @@ export class JournalVoucherGenerator {
     if (totalPT > 0) salaryJV.push({ type: "Credit", account: "200102", costCenter: "GLOBAL", amount: totalPT, text: `PT PAYABLE ${narrationSuffix}`, location: "Pune" });
     if (totalLWF > 0) salaryJV.push({ type: "Credit", account: "200103", costCenter: "GLOBAL", amount: totalLWF, text: `MLWF PAYABLE ${narrationSuffix}`, location: "Pune" });
     if (totalTDS > 0) salaryJV.push({ type: "Credit", account: "200104", costCenter: "GLOBAL", amount: totalTDS, text: `TDS PAYABLE ${narrationSuffix}`, location: "Pune" });
-
+    if (totalESIC > 0) salaryJV.push({ type: "Credit", account: "200105", costCenter: "GLOBAL", amount: totalESIC, text: `ESIC/OTHER DEDUCTIONS PAYABLE ${narrationSuffix}`, location: "Pune" });
 
     // 2. GRATUITY PROVISION JV
     const gratuityJV = [];

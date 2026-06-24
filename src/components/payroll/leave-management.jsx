@@ -554,27 +554,34 @@ export default function LeaveManagement() {
     // Build leaves array from inline edit values
     const newLeaves = [];
 
+    // Extract existing leaves of each type to preserve dates
+    const existingPaid = (leave.leaves || []).filter(l => l.leaveType === "Paid");
+    const existingUnpaid = (leave.leaves || []).filter(l => l.leaveType === "Unpaid");
+
     // Add paid leaves
     for (let i = 0; i < editValues.paid; i++) {
-      // Use dates from original leave if available to preserve specifics, otherwise generate new
-      // Ideally we should try to preserve existing dates if count matches or is less
-      // But for "quick entry", generating sequential dates might be the intended behavior if just counts are changed
-      // For now, consistent with previous 'temp' logic: generate sequential dates
-      // IMPROVEMENT: We could try to retain existing dates if we are just changing counts, but that's complex without full UI
-      newLeaves.push({
-        date: `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`,
-        leaveType: "Paid",
-        reason: "Quick entry",
-      });
+      if (i < existingPaid.length) {
+         newLeaves.push(existingPaid[i]);
+      } else {
+         newLeaves.push({
+           date: `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`,
+           leaveType: "Paid",
+           reason: "Quick entry",
+         });
+      }
     }
 
     // Add unpaid leaves
     for (let i = 0; i < editValues.unpaid; i++) {
-      newLeaves.push({
-        date: `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(i + 15).padStart(2, '0')}`,
-        leaveType: "Unpaid",
-        reason: "Quick entry",
-      });
+      if (i < existingUnpaid.length) {
+         newLeaves.push(existingUnpaid[i]);
+      } else {
+         newLeaves.push({
+           date: `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(i + 15).padStart(2, '0')}`,
+           leaveType: "Unpaid",
+           reason: "Quick entry",
+         });
+      }
     }
 
     const saveData = {

@@ -41,3 +41,15 @@ yarn-error.log*
 next-env.d.ts
 
 .early.coverage
+# Agent Diagnostic & Scratch Files
+debug_*.js
+test_*.js
+clear_*.js
+check_*.js
+inject_*.js
+generate_*.js
+get_creds.js
+scratch/
+scratch_*
+.gemini/
+artifacts/
