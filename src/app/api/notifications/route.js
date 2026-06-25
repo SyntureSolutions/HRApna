@@ -28,18 +28,12 @@ export async function GET(req) {
     try {
         let query = {};
 
-        if (user.role === 'admin') {
-            // Admin sees all? Or just theirs? 
-            // Usually admin dashboard shows system alerts. 
-            // For now, let's keep admin seeing *all* notifications if that was the intent,
-            // OR allow admin to see notifications targeted at them if we had admin-specific ones.
-            // The previous code fetched ALL. Let's keep that behavior for Admin for now, 
-            // or maybe filtered by 'system' or specific admin ID if we had one.
-            // Assuming 'All' for admin to monitor system health.
+        if (user.role === 'super_admin') {
+            // Super Admin sees all system alerts
             query = {};
         } else {
-            // Employee sees only theirs
-            query = { employee: user.id };
+            // Everyone else sees notifications directed to them (as recipient or employee)
+            query = { $or: [{ recipient: user.id }, { employee: user.id }] };
         }
 
         const notifications = await Notification.find(query)
@@ -88,7 +82,7 @@ export async function PUT(req) {
             return NextResponse.json({ message: "Notification not found" }, { status: 404 });
         }
 
-        if (user.role !== 'admin' && notification.employee?.toString() !== user.id) {
+        if (user.role !== 'super_admin' && user.role !== 'admin' && notification.employee?.toString() !== user.id && notification.recipient?.toString() !== user.id) {
             return NextResponse.json({ message: "Unauthorized" }, { status: 403 });
         }
 

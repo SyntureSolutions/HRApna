@@ -4,7 +4,7 @@ const NotificationSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: ['threshold-exceeded', 'attendance-report', 'document-reminder', 'system', 'bonus', 'salary-payout']
+    enum: ['threshold-exceeded', 'attendance-report', 'document-reminder', 'system', 'bonus', 'salary-payout', 'leave-request', 'leave-approval', 'leave-rejection']
   },
   title: {
     type: String,
@@ -30,6 +30,10 @@ const NotificationSchema = new mongoose.Schema({
   employee: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Employee'
+  },
+  recipient: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
   },
   details: {
     type: mongoose.Schema.Types.Mixed

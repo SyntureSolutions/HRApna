@@ -83,6 +83,7 @@ async function createLeaveApplication(req) {
 
     const orgId = emp.jobDetails?.organizationId || req.orgId;
     const supervisorId = emp.jobDetails?.supervisorId || null;
+    const initialStatus = supervisorId ? "Pending_Supervisor" : "Pending_HR";
 
     const payload = {
       employee: emp._id,
@@ -95,9 +96,9 @@ async function createLeaveApplication(req) {
       contactNumber: body.contactNumber || null,
       addressDuringLeave: body.addressDuringLeave || null,
       isAdvanceLeave: body.isAdvanceLeave || false,
-      status: "Pending_Supervisor",   // ← FIRST goes to Supervisor
+      status: initialStatus,   // ← goes to supervisor first, or direct to HR if no supervisor
       supervisorId: supervisorId,
-      supervisorAction: "Pending",
+      supervisorAction: supervisorId ? "Pending" : "Approved",
     };
 
     const application = await LeaveApplication.create(payload);

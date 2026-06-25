@@ -3,6 +3,8 @@ import dbConnect from "@/lib/db/connect";
 import LeaveApplication from "@/lib/db/models/payroll/LeaveApplication";
 import LeaveLedger from "@/lib/db/models/payroll/LeaveLedger";
 import Employee from "@/lib/db/models/payroll/Employee";
+import User from "@/lib/db/models/User";
+import Notification from "@/lib/db/models/notifications/NotificationConfig";
 import { logActivity } from "@/lib/logger";
 
 // GET leave applications
@@ -101,6 +103,25 @@ export async function POST(request) {
             },
             req: request
         });
+
+        // 🔔 NOTIFICATION: Notify HR and Admins
+        try {
+            const hrAdmins = await User.find({ role: { $in: ['hr', 'admin', 'super_admin'] } });
+            const notifications = hrAdmins.map(admin => ({
+                type: 'leave-request',
+                title: 'New Leave Request',
+                message: `${employee?.personalDetails?.firstName} ${employee?.personalDetails?.lastName} has applied for ${totalDays} days of ${leaveType} leave.`,
+                priority: 'medium',
+                read: false,
+                recipient: admin._id,
+                details: { applicationId: application._id }
+            }));
+            if (notifications.length > 0) {
+                await Notification.insertMany(notifications);
+            }
+        } catch (notifErr) {
+            console.error("Error creating notification for leave request:", notifErr);
+        }
 
         return NextResponse.json(application, { status: 201 });
     } catch (error) {

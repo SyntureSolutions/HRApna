@@ -216,11 +216,13 @@ export async function PUT(request, { params }) {
       // Payslip Structure
       payslipStructure: cleanedBody.payslipStructure ? {
         ...cleanedBody.payslipStructure,
-        // ensure we don't lose existing nested fields if we only sent partial updates? 
-        // Use whole object replacement for structure usually safe as form sends whole object.
-        // But let's be safe if we can. 
-        // Actually form sends complete structure, so replacing is safer than deep merging arrays manually.
-      } : existingEmployee.payslipStructure
+      } : existingEmployee.payslipStructure,
+      
+      // Leave Quotas
+      leaveQuotas: cleanedBody.leaveQuotas ? {
+        ...existingEmployee.leaveQuotas,
+        ...cleanedBody.leaveQuotas,
+      } : existingEmployee.leaveQuotas
     };
 
     console.log("📝 Final update data:", JSON.stringify(updateData, null, 2));

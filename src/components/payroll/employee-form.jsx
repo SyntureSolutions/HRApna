@@ -40,6 +40,7 @@ import {
   Home,
   ChevronRight,
   Check,
+  CalendarRange,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
@@ -459,6 +460,11 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       required: "no",
       shift1Supervisor: "",
       shift2Supervisor: "",
+    },
+    leaveQuotas: {
+      Casual: 12,
+      Sick: 12,
+      Earned: 15,
     },
     status: "Active",
     workingHr: "",
@@ -3413,6 +3419,52 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                           )}
                       </div>
                     )}
+                    {/* Leave Quotas Section */}
+                    <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-6 mb-8">
+                      <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2 mb-4">
+                        <CalendarRange className="w-5 h-5 text-indigo-600" />
+                        Leave Quotas (Annual Entitlement)
+                      </h3>
+                      <p className="text-slate-600 text-sm mb-6">
+                        Set the annual leave quota for this employee. These will be added to the employee's Leave Ledger.
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="space-y-2">
+                          <label className="block text-sm font-semibold text-slate-700">Casual Leaves</label>
+                          <input
+                            name="leaveQuotas.Casual"
+                            type="number"
+                            min="0"
+                            value={formData.leaveQuotas?.Casual ?? 12}
+                            onChange={handleChange}
+                            className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="block text-sm font-semibold text-slate-700">Sick Leaves</label>
+                          <input
+                            name="leaveQuotas.Sick"
+                            type="number"
+                            min="0"
+                            value={formData.leaveQuotas?.Sick ?? 12}
+                            onChange={handleChange}
+                            className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="block text-sm font-semibold text-slate-700">Earned Leaves</label>
+                          <input
+                            name="leaveQuotas.Earned"
+                            type="number"
+                            min="0"
+                            value={formData.leaveQuotas?.Earned ?? 15}
+                            onChange={handleChange}
+                            className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
                     {/* Document Upload Section */}
                     {formData.jobDetails.categoryId && (
                       <div className="space-y-6 pt-6 border-t border-slate-200">

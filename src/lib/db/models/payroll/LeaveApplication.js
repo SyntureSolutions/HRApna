@@ -29,7 +29,7 @@ const leaveApplicationSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['Pending', 'Approved', 'Rejected', 'Cancelled'],
+    enum: ['Pending', 'Pending_Supervisor', 'Pending_HR', 'Approved', 'Rejected', 'Cancelled'],
     default: 'Pending'
   },
   approvedBy: {
@@ -63,5 +63,7 @@ const leaveApplicationSchema = new mongoose.Schema({
 
 leaveApplicationSchema.index({ employee: 1, startDate: 1 });
 leaveApplicationSchema.index({ status: 1 });
+
+delete mongoose.models.LeaveApplication;
 
 export default mongoose.models.LeaveApplication || mongoose.model('LeaveApplication', leaveApplicationSchema);

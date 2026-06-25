@@ -232,13 +232,9 @@ export default function PayslipView({ payslipId }) {
         ]);
       }
 
-      // Calculate accurate Total Earnings for PDF
-      const pdfTotalEarnings = payslip.salaryType === "perday"
-        ? ((payslip.basicSalary || 0) * (payslip.presentDays || 0)) + (payslip.overtimeAmount || 0)
-        : (payslip.basicSalary || 0) + (payslip.earnings || []).reduce((sum, e) => sum + (e.amount || 0), 0) + (payslip.overtimeAmount || 0);
-
-      // Calculate accurate Total Deductions for PDF (Sum of list)
-      const pdfTotalDeductions = (payslip.deductions || []).reduce((sum, d) => sum + (d.amount || 0), 0);
+      // Use the database values as absolute source of truth
+      const pdfTotalEarnings = payslip.grossSalary || 0;
+      const pdfTotalDeductions = payslip.totalDeductions || 0;
 
       // Add Total Row
       tableRows.push([
@@ -433,16 +429,8 @@ export default function PayslipView({ payslipId }) {
     );
   }
 
-  // Calculate accurate Total Earnings (Basic + Allowances + Overtime)
-  const calculatedTotalEarnings = (payslip.basicSalary || 0) +
-    (payslip.earnings || []).reduce((sum, e) => sum + (e.amount || 0), 0) +
-    (payslip.overtimeAmount || 0);
-
-  // If salary type is per day, basic salary is calculated differently in the list but the sum should be consistent
-  const displayTotalEarnings = payslip.salaryType === "perday"
-    ? ((payslip.basicSalary || 0) * (payslip.presentDays || 0)) + (payslip.overtimeAmount || 0)
-    : calculatedTotalEarnings;
-
+  // Use exact database values to prevent UI recalculation mismatch
+  const displayTotalEarnings = payslip.grossSalary || 0;
   const totalDeductions = payslip.totalDeductions || 0;
 
   return (

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import LeaveApplication from "@/lib/db/models/payroll/LeaveApplication";
-import Attendance from "@/lib/db/models/payroll/Attendance";
-import LeaveLedger from "@/lib/db/models/payroll/LeaveLedger";
+import User from "@/lib/db/models/User";
+import Notification from "@/lib/db/models/notifications/NotificationConfig";
 import { logActivity } from "@/lib/logger";
+import { syncApprovedLeave, revertApprovedLeave } from "@/lib/utils/leaveSync";
 
 // GET single leave application
 export async function GET(request, { params }) {
@@ -54,49 +55,15 @@ export async function PUT(request, { params }) {
 
         await application.save();
 
-        // Leave Ledger Logic
-        if (isPaidLeave) {
+        // Unified Ledger and Attendance Sync logic
+        try {
             if (status === 'Approved' && previousStatus !== 'Approved') {
-                // Debit the balance
-                const latestLedger = await LeaveLedger.findOne({
-                    employeeId: application.employee._id,
-                    leaveTypeCode: application.leaveType
-                }).sort({ effectiveDate: -1, createdAt: -1 });
-
-                const currentBalance = latestLedger ? latestLedger.balanceAfter : 0;
-
-                await LeaveLedger.create({
-                    employeeId: application.employee._id,
-                    leaveTypeCode: application.leaveType,
-                    transactionType: 'Debit',
-                    days: application.totalDays,
-                    balanceBefore: currentBalance,
-                    balanceAfter: currentBalance - application.totalDays,
-                    referenceId: application._id,
-                    effectiveDate: new Date(),
-                    remarks: `Leave Approved: ${application.reason}`
-                });
+                await syncApprovedLeave(application._id, approvedBy);
             } else if ((status === 'Rejected' || status === 'Cancelled') && previousStatus === 'Approved') {
-                // Refund the balance
-                const latestLedger = await LeaveLedger.findOne({
-                    employeeId: application.employee._id,
-                    leaveTypeCode: application.leaveType
-                }).sort({ effectiveDate: -1, createdAt: -1 });
-
-                const currentBalance = latestLedger ? latestLedger.balanceAfter : 0;
-
-                await LeaveLedger.create({
-                    employeeId: application.employee._id,
-                    leaveTypeCode: application.leaveType,
-                    transactionType: 'Adjustment',
-                    days: application.totalDays,
-                    balanceBefore: currentBalance,
-                    balanceAfter: currentBalance + application.totalDays,
-                    referenceId: application._id,
-                    effectiveDate: new Date(),
-                    remarks: `Leave ${status} (Refund): ${application.reason}`
-                });
+                await revertApprovedLeave(application._id, approvedBy);
             }
+        } catch (syncErr) {
+            console.error("Error syncing leave state:", syncErr);
         }
 
         // Log activity
@@ -113,60 +80,23 @@ export async function PUT(request, { params }) {
             req: request
         });
 
-        // Update Attendance based on Leave Approval
-        if (status === 'Approved') {
-            const startDate = new Date(application.startDate);
-            const endDate = new Date(application.endDate);
-            
-            // Normalize times to start of day to avoid timezone drift in loop
-            startDate.setHours(0, 0, 0, 0);
-            endDate.setHours(0, 0, 0, 0);
-
-            for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-                // Optionally skip weekends here if company policy dictates (e.g., d.getDay() !== 0 && d.getDay() !== 6)
-                // For now, we apply to all requested days.
-                
-                const attendanceDate = new Date(d);
-                const startOfDay = new Date(attendanceDate);
-                startOfDay.setHours(0, 0, 0, 0);
-                const endOfDay = new Date(attendanceDate);
-                endOfDay.setHours(23, 59, 59, 999);
-
-                await Attendance.findOneAndUpdate(
-                    {
-                        employee: application.employee._id,
-                        date: { $gte: startOfDay, $lte: endOfDay }
-                    },
-                    {
-                        $set: {
-                            employee: application.employee._id,
-                            date: startOfDay, // Normalize date
-                            status: 'Leave',
-                            leaveType: application.leaveType, // Important for LWP vs Paid
-                            notes: `Approved Leave Application: ${application.reason}`
-                        }
-                    },
-                    { upsert: true, new: true }
-                );
+        // 🔔 NOTIFICATION: Notify Employee
+        try {
+            // Find the User account associated with this Employee ID
+            const employeeUser = await User.findOne({ employeeId: application.employee.employeeId });
+            if (employeeUser) {
+                await Notification.create({
+                    type: status === 'Approved' ? 'leave-approval' : 'leave-rejection',
+                    title: `Leave ${status}`,
+                    message: `Your leave request for ${application.totalDays} days of ${application.leaveType} has been ${status.toLowerCase()}.${status === 'Rejected' && rejectionReason ? ` Reason: ${rejectionReason}` : ''}`,
+                    priority: status === 'Rejected' ? 'high' : 'medium',
+                    read: false,
+                    recipient: employeeUser._id,
+                    details: { applicationId: application._id }
+                });
             }
-        } else if (status === 'Rejected' || status === 'Cancelled') {
-            // Revert attendance if previously approved
-            const startDate = new Date(application.startDate);
-            const endDate = new Date(application.endDate);
-            startDate.setHours(0, 0, 0, 0);
-            endDate.setHours(23, 59, 59, 999);
-
-            await Attendance.updateMany(
-                {
-                    employee: application.employee._id,
-                    date: { $gte: startDate, $lte: endDate },
-                    status: 'Leave',
-                    leaveType: application.leaveType
-                },
-                {
-                    $set: { status: 'Absent', leaveType: null, notes: 'Leave Rejected/Cancelled' }
-                }
-            );
+        } catch (notifErr) {
+            console.error("Error creating notification for leave status update:", notifErr);
         }
 
         return NextResponse.json(application);

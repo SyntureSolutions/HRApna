@@ -480,6 +480,12 @@ const employeeSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // NEW FIELD: Leave Quotas explicitly set by HR
+    leaveQuotas: {
+      Casual: { type: Number, default: 12 },
+      Sick: { type: Number, default: 12 },
+      Earned: { type: Number, default: 15 },
+    },
     status: {
       type: String,
       enum: ["Active", "Inactive", "Suspended", "Terminated"],
@@ -518,7 +524,13 @@ employeeSchema.virtual('fullName').get(function () {
 
 // Method to calculate salary components
 employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = null, params = {}) {
-  const { workingDaysInMonth = 26, presentDays = null, lopDays = 0, month = null } = params;
+  // Robust parameter parsing
+  let actualParams = params;
+  if (statutoryConfig && typeof statutoryConfig === 'object' && !statutoryConfig.ptSlabs) {
+    actualParams = statutoryConfig;
+    statutoryConfig = null;
+  }
+  const { workingDaysInMonth = 26, presentDays = null, lopDays = 0, month = null } = actualParams || {};
 
   const structure = this.payslipStructure;
   if (!structure) {
@@ -526,26 +538,24 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
   }
 
   const standardBasic = structure.basicSalary || 0;
+  // Calculate LWP proration factor precisely
+  const prorationFactor = workingDaysInMonth > 0 ? Math.max(0, (workingDaysInMonth - lopDays)) / workingDaysInMonth : 1;
 
-  let basicSalary = standardBasic;
-  let lopAmount = 0;
+  // Prorated Basic Salary
+  let basicSalary = standardBasic * prorationFactor;
 
-  // Calculate LOP (Loss of Pay) if applicable
-  if (lopDays > 0 && workingDaysInMonth > 0 && standardBasic > 0) {
-    lopAmount = (standardBasic / workingDaysInMonth) * lopDays;
-    basicSalary = Math.max(0, standardBasic - lopAmount);
-  }
-
-  // Calculate earnings based on the actual basic salary
+  // Calculate earnings based on the actual basic salary & proration factor for fixed amounts
   const earnings = structure.earnings || [];
   const calculatedEarnings = earnings
     .filter(e => e.enabled)
     .map(earning => {
       let amount = 0;
       if (earning.calculationType === 'percentage') {
+        // Percentage of prorated basic
         amount = (basicSalary * (earning.percentage || 0)) / 100;
       } else {
-        amount = earning.fixedAmount || 0;
+        // Prorate fixed earnings as well
+        amount = (earning.fixedAmount || 0) * prorationFactor;
       }
       return {
         ...earning.toObject(),
@@ -556,15 +566,28 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
   // Calculate Gross Salary (Actual Basic + Earnings)
   const grossSalary = basicSalary + calculatedEarnings.reduce((sum, e) => sum + e.calculatedAmount, 0);
 
+  // Identify names of stat deductions to suppress from generic list
+  const statDeductionNames = ['provident fund', 'pf', 'professional tax', 'pt', 'esic'];
+
   // Calculate configured deductions
   const deductions = structure.deductions || [];
   let calculatedDeductions = deductions
     .filter(d => d.enabled)
+    .filter(d => {
+      // Suppress manual entries that will be auto-calculated later
+      const n = (d.name || '').toLowerCase();
+      // If we are auto-calculating, ignore these generic manual ones to prevent double-deduction.
+      if (this.pfApplicable === 'yes' && (n.includes('provident fund') || n === 'pf')) return false;
+      if (this.esicApplicable === 'yes' && n === 'esic') return false;
+      if (n.includes('professional tax') || n === 'pt') return false; 
+      return true;
+    })
     .map(deduction => {
       let amount = 0;
       if (deduction.calculationType === 'percentage') {
         amount = (basicSalary * (deduction.percentage || 0)) / 100;
       } else {
+        // Typically fixed deductions aren't prorated, but can depend on policy. Keka often doesn't prorate fixed deductions unless specified.
         amount = deduction.fixedAmount || 0;
       }
       return {
@@ -573,13 +596,13 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
       };
     });
 
-  // Removed LOP as a deduction here because it is already subtracted from the 'basicSalary'.
-  // Adding it as a deduction would double count the penalty.
-
   // ========== AUTO-CALCULATED STATUTORY DEDUCTIONS (India Compliance) ==========
 
-  // 1. PF (Provident Fund) - 12% of Basic, capped at 15,000 ceiling
+  // 1. PF (Provident Fund) - 12% of Basic, capped at 15,000 ceiling per month *prorated*
   if (this.pfApplicable === 'yes') {
+    // Ceiling is 15000 for a full month. If prorated, the ceiling may or may not be prorated. 
+    // Standard practice: PF is 12% of Prorated Basic (capped at 15000 standard).
+    // Or if Basic is less than 15000, 12% of actual Basic. If actual basic > 15k, max is 1800.
     const pfWage = Math.min(basicSalary, 15000);
     const pfEmployee = Math.round(pfWage * 0.12);
     const pfEmployer = Math.round(pfWage * 0.13); // Includes admin charges usually
@@ -637,13 +660,6 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
         autoCalculated: true
       });
     }
-    if (monthlyTDS > 0) {
-      calculatedDeductions.push({
-        name: 'Income Tax (TDS)',
-        calculatedAmount: monthlyTDS,
-        autoCalculated: true
-      });
-    }
   }
 
   // 5. Gratuity (Provision) - Employer Contribution
@@ -685,9 +701,7 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
     totalDeductions,
     netSalary,
     salaryType: structure.salaryType,
-    netSalary,
-    salaryType: structure.salaryType,
-    lopAmount
+    lopAmount: Math.round(standardBasic - basicSalary) // LOP = Standard Basic minus Prorated Basic
   };
 };
 

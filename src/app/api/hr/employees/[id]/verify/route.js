@@ -15,6 +15,7 @@ import Employee from "@/lib/db/models/payroll/Employee";
 import { withHR } from "@/lib/auth/withAuth";
 import { sendWelcomeEmail } from "@/lib/email/sendActivationEmail";
 import crypto from "crypto";
+import { initializeEmployeeLeaves } from "@/lib/utils/leaveSync";
 
 async function verifyEmployee(req, { params }) {
   try {
@@ -103,6 +104,13 @@ async function verifyEmployee(req, { params }) {
     employee.activationTokenExpiry = new Date(Date.now() + 72 * 60 * 60 * 1000);
 
     await employee.save();
+
+    // Auto-provision default leave quotas
+    try {
+      await initializeEmployeeLeaves(employee._id);
+    } catch (leaveErr) {
+      console.error("[verifyEmployee] Leave initialization error:", leaveErr.message);
+    }
 
     // 5. Send welcome email
     const loginUrl = `${process.env.NEXT_PUBLIC_APP_URL}/login`;

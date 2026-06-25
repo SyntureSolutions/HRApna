@@ -331,7 +331,7 @@ export default function PayslipGenerator() {
           enabled: e.enabled !== false,
           editable: e.editable !== false,
         }));
-        const deductions = (payslipStructure?.deductions || []).map((d) => ({
+        let deductions = (payslipStructure?.deductions || []).map((d) => ({
           name: d.name || "Other",
           type: d.name || "Other",
           amount: d.fixedAmount || 0,
@@ -341,6 +341,40 @@ export default function PayslipGenerator() {
           enabled: d.enabled !== false,
           editable: d.editable !== false,
         }));
+
+        // Auto-populate standard Indian compliance deductions into the UI if they are missing
+        const hasDeduction = (keyword) => deductions.some(d => d.type.toLowerCase().includes(keyword));
+        
+        if (!hasDeduction("pf") && !hasDeduction("provident fund")) {
+          deductions.push({
+            type: "Provident Fund (PF)",
+            amount: 0,
+            calculationType: "percentage",
+            percentage: 12,
+            enabled: data?.payrollPreferences?.pfApplicable !== "no",
+            editable: true
+          });
+        }
+        if (!hasDeduction("professional tax") && !hasDeduction("pt")) {
+          deductions.push({
+            type: "Professional Tax (PT)",
+            amount: 200,
+            calculationType: "fixed",
+            percentage: 0,
+            enabled: true,
+            editable: true
+          });
+        }
+        if (!hasDeduction("tds") && !hasDeduction("income tax")) {
+          deductions.push({
+            type: "Income Tax (TDS)",
+            amount: 0,
+            calculationType: "fixed",
+            percentage: 0,
+            enabled: true,
+            editable: true
+          });
+        }
         setEmployeeData(data);
         setFormData((prev) => ({
           ...prev,
@@ -1125,8 +1159,7 @@ export default function PayslipGenerator() {
                       </div>
                       {formData.unpaidLeaveDays > 0 && (
                         <div className="text-orange-700 pt-1">
-                          ⚠ Deducted for {formData.unpaidLeaveDays} unpaid
-                          leave day(s)
+                          ⚠ Deducted ₹{Math.max(0, calculatedValues.fullMonthGrossSalary - (calculatedValues.grossSalary - calculatedValues.overtimeAmount)).toLocaleString('en-IN')} for {formData.unpaidLeaveDays} unpaid leave day(s)
                         </div>
                       )}
                     </>
@@ -1774,7 +1807,7 @@ export default function PayslipGenerator() {
                           <div className="flex-1 space-y-2">
                             <input
                               type="text"
-                              value={earning.type}
+                              value={earning.type || ""}
                               onChange={(e) =>
                                 handleEarningChange(
                                   index,
@@ -1944,7 +1977,7 @@ export default function PayslipGenerator() {
                           <div className="flex-1 space-y-2">
                             <input
                               type="text"
-                              value={deduction.type}
+                              value={deduction.type || ""}
                               onChange={(e) =>
                                 handleDeductionChange(
                                   index,

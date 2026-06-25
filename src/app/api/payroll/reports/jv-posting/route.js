@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/connect';
-import { PayrollProcessingEngine } from '@/lib/services/payrollEngine';
+import Payslip from '@/lib/db/models/payroll/Payslip';
+import Employee from '@/lib/db/models/payroll/Employee';
 import { JournalVoucherGenerator } from '@/lib/services/jvGenerator';
-
 import jwt from 'jsonwebtoken';
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +29,22 @@ export async function GET(req) {
     const month = parseInt(searchParams.get('month')) || 2;
     const year = parseInt(searchParams.get('year')) || 2026;
 
-    const payrollRows = await PayrollProcessingEngine.processMonthlyPayroll(month, year, organizationId);
-    const jvData = JournalVoucherGenerator.generateAllJVs(payrollRows, month, year);
+    // Fetch all payslips for the given month/year and organization
+    const payslips = await Payslip.find({ month, year })
+      .populate({
+        path: 'employee',
+        match: { 'jobDetails.organizationId': organizationId },
+        select: 'employeeId jobDetails.costCenterId personalDetails',
+        populate: {
+          path: 'jobDetails.costCenterId',
+          select: 'code name'
+        }
+      });
+
+    // Filter out payslips where the employee doesn't belong to this organization
+    const validPayslips = payslips.filter(p => p.employee !== null);
+
+    const jvData = JournalVoucherGenerator.generateAllJVs(validPayslips, month, year);
 
     return NextResponse.json({ success: true, jvData });
   } catch (error) {

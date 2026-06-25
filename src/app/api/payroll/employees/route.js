@@ -567,13 +567,41 @@ export async function POST(request) {
         deductions: cleanedBody.payslipStructure?.deductions || [],
         additionalFields: cleanedBody.payslipStructure?.additionalFields || [],
         grossSalary: cleanedBody.payslipStructure?.grossSalary || 0,
-      }
+      },
+      
+      // Leave Quotas
+      leaveQuotas: cleanedBody.leaveQuotas || { Casual: 12, Sick: 12, Earned: 15 }
     };
 
     console.log("📝 Creating employee with data:", JSON.stringify(employeeData, null, 2));
 
     // Create employee
     const employee = await Employee.create(employeeData);
+
+    // Initialize LeaveLedger with starting balances
+    const initialLeaves = [];
+    const quotaKeys = Object.keys(employeeData.leaveQuotas);
+    for (const key of quotaKeys) {
+      if (employeeData.leaveQuotas[key] > 0) {
+        initialLeaves.push({
+          employeeId: employee._id,
+          leaveTypeCode: key, // 'Casual', 'Sick', 'Earned'
+          transactionType: 'Credit',
+          amount: employeeData.leaveQuotas[key],
+          balanceAfter: employeeData.leaveQuotas[key],
+          description: 'Initial Quota Allocation',
+          effectiveDate: new Date(),
+          referenceId: employee._id,
+          referenceModel: 'Employee'
+        });
+      }
+    }
+    
+    if (initialLeaves.length > 0) {
+      const LeaveLedger = (await import('@/lib/db/models/payroll/LeaveLedger')).default;
+      await LeaveLedger.insertMany(initialLeaves);
+      console.log(`✅ Initialized ${initialLeaves.length} leave quotas for employee`);
+    }
 
     // Populate references for response
     await employee.populate([

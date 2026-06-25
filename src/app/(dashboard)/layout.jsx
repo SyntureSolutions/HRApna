@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   Cog,
   Users,
@@ -102,6 +103,8 @@ export default function DashboardLayout({ children }) {
     return () => clearInterval(interval);
   }, [user]);
 
+  const [prevNotifs, setPrevNotifs] = useState([]);
+
   const fetchUnreadNotifications = async () => {
     try {
       const res = await fetch('/api/notifications');
@@ -109,6 +112,24 @@ export default function DashboardLayout({ children }) {
       if (data.success) {
         const unread = data.notifications.filter(n => !n.read).length;
         setUnreadCount(unread);
+
+        // Check for new unread notifications and show toast
+        if (data.notifications.length > 0) {
+            const currentUnreadIds = data.notifications.filter(n => !n.read).map(n => n._id);
+            const newUnreadIds = currentUnreadIds.filter(id => !prevNotifs.includes(id));
+            
+            if (newUnreadIds.length > 0 && prevNotifs.length > 0) {
+                // Show toast for the newest notification
+                const newestNotif = data.notifications.find(n => n._id === newUnreadIds[0]);
+                if (newestNotif) {
+                    toast(newestNotif.title, {
+                        description: newestNotif.message,
+                        icon: '🔔',
+                    });
+                }
+            }
+            setPrevNotifs(currentUnreadIds);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch notifications", error);
@@ -144,7 +165,7 @@ export default function DashboardLayout({ children }) {
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
     { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
     { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
-    { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
+    { name: "Leave Stats", href: "/payroll/leaves", icon: CalendarRange },
     { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
     { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
     { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
@@ -173,7 +194,7 @@ export default function DashboardLayout({ children }) {
     { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
     { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
-    { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
+    { name: "Leave Stats", href: "/payroll/leaves", icon: CalendarRange },
     { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
     { name: "Reimbursements", href: "/payroll/reimbursements", icon: Receipt },
     { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
@@ -217,8 +238,10 @@ export default function DashboardLayout({ children }) {
 
   let employeeNavigation = [
     { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
-    { name: "Reimbursements", href: "/my-reimbursements", icon: Receipt },
+    { name: t("myLeaves") || "My Leaves", href: "/ess?tab=leaves", icon: CalendarRange },
     { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+    { name: "My Payslip", href: "/ess?tab=payslips", icon: FileText },
+    { name: "Reimbursements", href: "/my-reimbursements", icon: Receipt },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
   ];
 

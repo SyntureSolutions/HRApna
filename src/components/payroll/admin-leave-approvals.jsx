@@ -49,15 +49,19 @@ export default function AdminLeaveApprovals() {
                 body: JSON.stringify({
                     status,
                     rejectionReason: reason,
-                    approvedBy: user?.id
+                    approvedBy: user?.id || user?._id
                 })
             });
 
-            if (!res.ok) throw new Error(`Failed to ${status.toLowerCase()} leave`);
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error || `Failed to ${status.toLowerCase()} leave`);
+            }
 
-            toast.success(`Leave ${status.toLowerCase()}ed successfully`);
+            toast.success(`Leave ${status === 'Approved' ? 'approved' : 'rejected'} successfully`);
             setShowRejectModal(false);
             setRejectionReason('');
+            setSelectedApp(null);
             fetchApplications();
         } catch (error) {
             toast.error(error.message);
@@ -79,12 +83,25 @@ export default function AdminLeaveApprovals() {
         }
     };
 
+    const getLeaveTypeStyle = (type) => {
+        switch (type) {
+            case 'Casual': return 'bg-indigo-50 text-indigo-700 border-indigo-100';
+            case 'Sick': return 'bg-rose-50 text-rose-700 border-rose-100';
+            case 'Earned': return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+            case 'LWP': return 'bg-amber-50 text-amber-700 border-amber-100';
+            case 'Maternity': return 'bg-pink-50 text-pink-700 border-pink-100';
+            case 'Paternity': return 'bg-blue-50 text-blue-700 border-blue-100';
+            default: return 'bg-slate-50 text-slate-700 border-slate-100';
+        }
+    };
+
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
+            {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <div>
                     <h1 className="text-2xl font-black text-slate-900">Leave Approvals</h1>
-                    <p className="text-sm text-slate-500 mt-1">Manage and review employee leave requests</p>
+                    <p className="text-sm text-slate-500 mt-1">Review and approve/reject employee leave requests</p>
                 </div>
                 <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-xl border border-slate-100">
                     {['Pending', 'Approved', 'Rejected'].map((status) => (
@@ -102,11 +119,22 @@ export default function AdminLeaveApprovals() {
                 </div>
             </div>
 
+            {/* Info Banner for Pending */}
+            {filterStatus === 'Pending' && applications.length > 0 && (
+                <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex gap-3">
+                    <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="text-xs text-amber-700">
+                        <p className="font-bold">Action Required: {applications.length} Pending Request{applications.length !== 1 ? 's' : ''}</p>
+                        <p className="mt-0.5">LWP (Leave Without Pay) will deduct from employee salary. Paid leaves deduct from annual leave balance.</p>
+                    </div>
+                </div>
+            )}
+
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 {loading ? (
                     <div className="p-20 flex flex-col items-center justify-center space-y-4">
                         <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
-                        <p className="text-sm text-slate-500 font-medium font-mono uppercase tracking-widest">Scanning Requests...</p>
+                        <p className="text-sm text-slate-500 font-medium font-mono uppercase tracking-widest">Loading Requests...</p>
                     </div>
                 ) : applications.length === 0 ? (
                     <div className="p-20 flex flex-col items-center justify-center text-center space-y-4">
@@ -114,8 +142,8 @@ export default function AdminLeaveApprovals() {
                             <CheckCircle2 className="w-10 h-10 text-slate-300" />
                         </div>
                         <div>
-                            <p className="font-bold text-slate-900">Inbox Clean!</p>
-                            <p className="text-xs text-slate-500 mt-1">No {filterStatus.toLowerCase()} leave applications found.</p>
+                            <p className="font-bold text-slate-900">No {filterStatus.toLowerCase()} requests</p>
+                            <p className="text-xs text-slate-500 mt-1">No leave applications with status "{filterStatus}" found.</p>
                         </div>
                     </div>
                 ) : (
@@ -124,64 +152,84 @@ export default function AdminLeaveApprovals() {
                             <thead>
                                 <tr className="bg-slate-50/50">
                                     <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">Employee</th>
-                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">Type & Duration</th>
-                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">Dates</th>
+                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">Leave Type</th>
+                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">Duration & Dates</th>
                                     <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">Reason</th>
-                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 text-center">Actions</th>
+                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 text-center">Action / Status</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
                                 {applications.map((app) => (
                                     <tr key={app._id} className="hover:bg-slate-50/30 transition-colors group">
+                                        {/* Employee */}
                                         <td className="p-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-white font-black text-xs shadow-md shadow-indigo-100">
-                                                    {app.employee?.personalDetails?.firstName[0]}
-                                                    {app.employee?.personalDetails?.lastName[0]}
+                                                <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-white font-black text-xs shadow-md shadow-indigo-100 shrink-0">
+                                                    {(app.employee?.personalDetails?.firstName?.[0] || '?')}
+                                                    {(app.employee?.personalDetails?.lastName?.[0] || '')}
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-black text-slate-900">{app.employee?.personalDetails?.firstName} {app.employee?.personalDetails?.lastName}</p>
-                                                    <p className="text-[10px] text-slate-500 font-mono">{app.employee?.employeeId}</p>
+                                                    <p className="text-sm font-black text-slate-900">
+                                                        {app.employee?.personalDetails?.firstName} {app.employee?.personalDetails?.lastName}
+                                                    </p>
+                                                    <p className="text-[10px] text-slate-400 font-mono">{app.employee?.employeeId}</p>
                                                 </div>
                                             </div>
                                         </td>
+
+                                        {/* Leave Type */}
                                         <td className="p-4">
-                                            <div className="space-y-1">
-                                                <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">{app.leaveType}</span>
-                                                <p className="text-sm font-black text-slate-900">{app.totalDays} Days</p>
+                                            <div className="space-y-1.5">
+                                                <span className={`inline-block text-xs font-bold px-2.5 py-1 rounded-lg border ${getLeaveTypeStyle(app.leaveType)}`}>
+                                                    {app.leaveType}
+                                                </span>
+                                                {app.leaveType === 'LWP' && (
+                                                    <div className="flex items-center gap-1 text-[10px] text-amber-600 font-medium">
+                                                        <AlertCircle className="w-3 h-3" /> Salary deductible
+                                                    </div>
+                                                )}
                                             </div>
                                         </td>
+
+                                        {/* Duration & Dates */}
                                         <td className="p-4">
-                                            <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                                            <p className="text-base font-black text-slate-900">{app.totalDays} {app.totalDays === 1 ? 'Day' : 'Days'}</p>
+                                            <div className="flex items-center gap-1 text-xs text-slate-500 mt-1">
                                                 <span>{format(new Date(app.startDate), 'MMM dd')}</span>
                                                 <ChevronRight className="w-3 h-3 text-slate-300" />
-                                                <span>{format(new Date(app.endDate), 'MMM dd')}</span>
+                                                <span>{format(new Date(app.endDate), 'MMM dd, yyyy')}</span>
                                             </div>
-                                            <p className="text-[10px] text-slate-400 mt-1 font-mono">{format(new Date(app.startDate), 'yyyy')}</p>
                                         </td>
+
+                                        {/* Reason */}
                                         <td className="p-4">
-                                            <div className="max-w-[200px]">
-                                                <p className="text-sm text-slate-600 italic line-clamp-2">"{app.reason}"</p>
-                                            </div>
+                                            <p className="text-sm text-slate-600 italic line-clamp-2 max-w-[180px]">"{app.reason}"</p>
+                                            {app.contactNumber && (
+                                                <p className="text-[10px] text-slate-400 mt-1">📞 {app.contactNumber}</p>
+                                            )}
                                         </td>
+
+                                        {/* Action / Status */}
                                         <td className="p-4">
                                             {app.status === 'Pending' ? (
                                                 <div className="flex items-center justify-center gap-2">
                                                     <button
                                                         onClick={() => handleAction(app._id, 'Approved')}
                                                         disabled={actionLoading}
-                                                        className="p-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-xl transition-all border border-emerald-100 shadow-sm"
-                                                        title="Approve"
+                                                        className="flex items-center gap-1.5 px-3 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-xl transition-all border border-emerald-200 shadow-sm text-xs font-bold disabled:opacity-50"
+                                                        title="Approve Leave"
                                                     >
-                                                        <CheckCircle2 className="w-5 h-5" />
+                                                        <CheckCircle2 className="w-4 h-4" />
+                                                        Approve
                                                     </button>
                                                     <button
                                                         onClick={() => openRejectModal(app)}
                                                         disabled={actionLoading}
-                                                        className="p-2 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-xl transition-all border border-rose-100 shadow-sm"
-                                                        title="Reject"
+                                                        className="flex items-center gap-1.5 px-3 py-2 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white rounded-xl transition-all border border-rose-200 shadow-sm text-xs font-bold disabled:opacity-50"
+                                                        title="Reject Leave"
                                                     >
-                                                        <XCircle className="w-5 h-5" />
+                                                        <XCircle className="w-4 h-4" />
+                                                        Reject
                                                     </button>
                                                 </div>
                                             ) : (
@@ -189,8 +237,13 @@ export default function AdminLeaveApprovals() {
                                                     <div className={`px-3 py-1 rounded-full text-[10px] font-black border uppercase tracking-tighter ${getStatusBadge(app.status)}`}>
                                                         {app.status}
                                                     </div>
+                                                    {app.approvedAt && (
+                                                        <p className="text-[10px] text-slate-400">
+                                                            {format(new Date(app.approvedAt), 'MMM dd, yyyy')}
+                                                        </p>
+                                                    )}
                                                     {app.status === 'Rejected' && app.rejectionReason && (
-                                                        <p className="text-[9px] text-rose-400 italic font-medium max-w-[100px] truncate">"{app.rejectionReason}"</p>
+                                                        <p className="text-[9px] text-rose-400 italic font-medium max-w-[120px] text-center line-clamp-2">"{app.rejectionReason}"</p>
                                                     )}
                                                 </div>
                                             )}
@@ -212,25 +265,27 @@ export default function AdminLeaveApprovals() {
                                 <AlertCircle className="w-8 h-8" />
                             </div>
                             <h3 className="text-2xl font-black text-slate-900 text-center mb-2">Reject Leave Request</h3>
-                            <p className="text-sm text-slate-500 text-center mb-8">
-                                Provide a reason for rejecting the leave request from
-                                <span className="font-bold text-slate-900"> {selectedApp?.employee?.personalDetails?.firstName}</span>.
+                            <p className="text-sm text-slate-500 text-center mb-2">
+                                Rejecting leave for <span className="font-bold text-slate-900">{selectedApp?.employee?.personalDetails?.firstName} {selectedApp?.employee?.personalDetails?.lastName}</span>
+                            </p>
+                            <p className="text-xs text-slate-400 text-center mb-6">
+                                {selectedApp?.leaveType} · {selectedApp?.totalDays} days · {selectedApp ? format(new Date(selectedApp.startDate), 'MMM dd') : ''} – {selectedApp ? format(new Date(selectedApp.endDate), 'MMM dd, yyyy') : ''}
                             </p>
 
                             <textarea
                                 value={rejectionReason}
                                 onChange={(e) => setRejectionReason(e.target.value)}
-                                placeholder="Ex: Project deadline approaching, insufficient team coverage..."
+                                placeholder="Reason for rejection (e.g., project deadline, insufficient coverage)..."
                                 className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-4 focus:ring-indigo-500/10 outline-none resize-none min-h-[120px]"
                                 autoFocus
                             />
 
-                            <div className="flex gap-4 mt-8">
+                            <div className="flex gap-4 mt-6">
                                 <button
-                                    onClick={() => setShowRejectModal(false)}
+                                    onClick={() => { setShowRejectModal(false); setRejectionReason(''); setSelectedApp(null); }}
                                     className="flex-1 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-sm font-bold transition-all"
                                 >
-                                    Go Back
+                                    Cancel
                                 </button>
                                 <button
                                     onClick={() => handleAction(selectedApp._id, 'Rejected', rejectionReason)}

@@ -3,12 +3,14 @@ import dbConnect from '@/lib/db/connect';
 import PayrollRun from '@/lib/db/models/payroll/PayrollRun';
 import Employee from '@/lib/db/models/payroll/Employee';
 import Attendance from '@/lib/db/models/payroll/Attendance';
+import Leave from '@/lib/db/models/payroll/Leave';
 import Payslip from '@/lib/db/models/payroll/Payslip';
 import RetroAdjustment from '@/lib/db/models/payroll/RetroAdjustment';
 import PayrollVariableInput from '@/lib/db/models/payroll/PayrollVariableInput';
 import VariablePayConfig from '@/lib/db/models/payroll/VariablePayConfig';
 import { logActivity } from '@/lib/logger';
 import { generateAutomatedComplianceReports } from '@/lib/utils/complianceGenerator';
+import { StatutoryCalculator } from '@/lib/utils/statutoryCalculations';
 
 export async function POST(request, { params }) {
     try {
@@ -27,11 +29,26 @@ export async function POST(request, { params }) {
         run.logs.push({ message: "Started batch processing...", level: 'info' });
         await run.save();
 
+        // DEBUG: Log the organizationId from the run to verify it is correct
+        console.log('[PAYROLL-PROCESS] Run orgId:', run.organizationId?.toString(), '| Month:', run.month, '| Year:', run.year);
+
         // Fetch active employees for this organization
         const employees = await Employee.find({
             'jobDetails.organizationId': run.organizationId,
             status: 'Active'
         });
+
+        // DEBUG: Log how many employees were found
+        console.log(`[PAYROLL-PROCESS] Found ${employees.length} active employees for org:`, run.organizationId?.toString());
+
+        if (employees.length === 0) {
+            // Check if employees exist at all for this org (regardless of status)
+            const anyEmp = await Employee.find({ 'jobDetails.organizationId': run.organizationId });
+            console.log(`[PAYROLL-PROCESS] Total employees in org (any status): ${anyEmp.length}`);
+            anyEmp.slice(0, 3).forEach(e => {
+                console.log(`  -> Emp: ${e.employeeId} | status: ${e.status} | orgId: ${e.jobDetails?.organizationId?.toString()}`);
+            });
+        }
 
         let totalGross = 0;
         let totalDeductions = 0;
@@ -56,10 +73,27 @@ export async function POST(request, { params }) {
                     status: { $in: ['Absent', 'Leave'] }
                 });
 
-                // Simplified LOP: Count any 'Absent' or unpaid 'Leave' (LWP)
-                const lopDays = attendance.filter(a => 
+                // Count Absent days and LWP leave days from attendance
+                const attendanceLopDays = attendance.filter(a =>
                     a.status === 'Absent' || (a.status === 'Leave' && a.leaveType === 'LWP')
                 ).length;
+
+                // Also check the Leave monthly model for unpaid leave days (approved via leave application)
+                // This catches cases where attendance isn't manually synced
+                const leaveMonthRecord = await Leave.findOne({
+                    employeeId: employee._id,
+                    month: run.month,
+                    year: run.year
+                });
+                
+                const leaveModelUnpaidDays = leaveMonthRecord 
+                    ? (leaveMonthRecord.summary?.unpaidLeaves || 0) + 
+                      ((leaveMonthRecord.summary?.halfDayUnpaidLeaves || 0) * 0.5)
+                    : 0;
+
+                // Use the higher value to ensure we don't miss any deductions
+                // The two systems may overlap, so use max (not sum) to avoid double-counting
+                const lopDays = Math.max(attendanceLopDays, leaveModelUnpaidDays);
 
                 const retros = await RetroAdjustment.find({
                     employeeId: employee._id,
@@ -82,7 +116,7 @@ export async function POST(request, { params }) {
                 variableComponents.forEach(c => componentMap[c._id.toString()] = c.name);
 
                 // 3. Run Calculation Engine
-                const payrollData = employee.calculateSalaryComponents({
+                const payrollData = employee.calculateSalaryComponents(null, {
                     workingDaysInMonth: daysInMonth,
                     lopDays: lopDays,
                     month: run.month
@@ -99,6 +133,11 @@ export async function POST(request, { params }) {
                 const finalGross = payrollData.totalEarnings + retroEarningTotal + variablePayTotal;
                 const finalDeductions = payrollData.totalDeductions + retroDeductionTotal;
                 const finalNet = finalGross - finalDeductions;
+
+                // Paid leaves from attendance
+                const paidLeaveDays = attendance.filter(a => 
+                    a.status === 'Leave' && a.leaveType !== 'LWP'
+                ).length;
 
                 // 4. Create/Update Payslip
                 const payslipData = {
@@ -124,10 +163,55 @@ export async function POST(request, { params }) {
                     workingDays: daysInMonth,
                     presentDays: daysInMonth - lopDays,
                     lopDays: lopDays,
+                    paidLeaveDays: paidLeaveDays,
+                    unpaidLeaveDays: lopDays,
+                    leaveDays: paidLeaveDays + lopDays,
                     status: 'Draft',
                     organizationName: employee.jobDetails?.organizationId?.name || "N/A",
                     salaryType: payrollData.salaryType,
                     generatedBy: performedBy
+                };
+
+                // Populate statutory details in payslipData
+                const pfComponent = payrollData.deductions.find(d => d.name.includes('PF') || d.name.includes('Provident'));
+                const esicComponent = payrollData.deductions.find(d => d.name === 'ESIC');
+                const ptComponent = payrollData.deductions.find(d => d.name.includes('Professional Tax') || d.name === 'PT');
+
+                const uan = employee.salaryDetails?.uanNumber || "";
+                const ip = employee.salaryDetails?.esiNumber || employee.salaryDetails?.ipNumber || "";
+
+                if (pfComponent) {
+                    const pfBreakdown = StatutoryCalculator.calculatePF(payrollData.basicSalary, 0, employee.isVoluntaryPF === "yes");
+                    payslipData.pfDetails = {
+                        employeeContribution: pfBreakdown.employeeContribution,
+                        employerContribution: pfBreakdown.employerContribution,
+                        pensionContribution: pfBreakdown.pensionContribution,
+                        edliContribution: pfBreakdown.edliContribution,
+                        adminCharges: pfBreakdown.adminCharges,
+                        uanNumber: uan
+                    };
+                    payslipData.isPFApplicable = true;
+                }
+
+                if (esicComponent) {
+                    const esicBreakdown = StatutoryCalculator.calculateESIC(finalGross);
+                    payslipData.esicDetails = {
+                        employeeContribution: esicBreakdown.employeeContribution,
+                        employerContribution: esicBreakdown.employerContribution,
+                        ipNumber: ip
+                    };
+                    payslipData.isESICApplicable = true;
+                }
+
+                if (ptComponent) {
+                    payslipData.professionalTax = ptComponent.calculatedAmount;
+                    payslipData.isPTApplicable = true;
+                }
+
+                payslipData.leaveDetails = {
+                    paidLeaves: paidLeaveDays,
+                    unpaidLeaves: lopDays,
+                    leaveDeduction: Math.round(payrollData.lopAmount || 0)
                 };
 
                 // Add additional retro entries if any
