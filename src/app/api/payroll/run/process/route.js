@@ -49,25 +49,7 @@ export async function POST(request) {
     const generatedPayslips = [];
 
     for (const emp of employees) {
-      // 2. Determine Salary Structure from CTC
-      const ctc = emp.monthlyCTC || 0;
-      let basic = 0;
-      let hra = 0;
-      let fixedAllow = 0;
-
-      if (ctc > 0) {
-        basic = ctc * 0.40;
-        hra = ctc * 0.20;
-        fixedAllow = ctc * 0.40;
-      } else if (emp.payslipStructure?.basicSalary) {
-        basic = emp.payslipStructure.basicSalary;
-        fixedAllow = emp.payslipStructure.totalEarnings - basic;
-        if (fixedAllow < 0) fixedAllow = 0;
-      }
-
-      const grossSalary = basic + hra + fixedAllow;
-
-      // 3. Fetch Attendance
+      // 2. Fetch Attendance
       const attendanceRecords = await Attendance.find({
         employee: emp._id,
         date: { $gte: startDate, $lte: endDate }
@@ -81,39 +63,52 @@ export async function POST(request) {
         if (record.status === 'Present') presentDays++;
         else if (record.status === 'Absent') absentDays++;
         else if (record.status === 'Leave' || record.status === 'On Leave') paidLeaveDays++;
-        // Note: Weekends/Holidays should ideally be counted. In MVP, we deduce LOP strictly from explicitly marked Absents.
       });
 
-      // Simple MVP Assumption: Any day not Present or Paid Leave or Weekend could be LOP.
-      // But we will strictly use the 'Absent' status count for LOP to avoid punishing missing records.
       const lopDays = absentDays;
 
-      // 4. Calculate Deductions & Net Salary
-      const perDaySalary = grossSalary / totalDaysInMonth;
-      const lopDeduction = Number((perDaySalary * lopDays).toFixed(2));
+      // 3. Dynamic Salary Calculation Engine
+      let calculated;
+      try {
+        calculated = emp.calculateSalaryComponents(null, {
+          workingDaysInMonth: totalDaysInMonth,
+          lopDays: lopDays
+        });
+      } catch (e) {
+        console.error(`Skipping ${emp.employeeId}: ${e.message}`);
+        continue;
+      }
 
-      // Get Reimbursements
+      // 4. Fetch Reimbursements
       const empReimbursements = reimbursementMap.get(emp._id.toString()) || [];
       const totalReimbAmount = empReimbursements.reduce((sum, r) => sum + r.amount, 0);
 
-      // Note: Reimbursments shouldn't typically be subject to LOP, so add AFTER LOP is calculated
-      const netSalary = Number((grossSalary - lopDeduction + totalReimbAmount).toFixed(2));
-
-      // 5. Construct Earnings & Deductions arrays for Payslip
+      // 5. Build Earnings Array
       const earnings = [
-        { type: "Basic Salary", amount: basic, calculationType: "fixed" },
-        { type: "HRA", amount: hra, calculationType: "fixed" },
-        { type: "Fixed Allowance", amount: fixedAllow, calculationType: "fixed" }
+        { type: "Basic Salary", amount: calculated.basicSalary, calculationType: "computed" },
+        ...calculated.earnings.map(e => ({
+          type: e.name,
+          amount: e.calculatedAmount,
+          calculationType: "computed"
+        }))
       ];
 
       if (totalReimbAmount > 0) {
         earnings.push({ type: "Expense Reimbursement", amount: totalReimbAmount, calculationType: "computed" });
       }
 
-      const deductions = [];
-      if (lopDeduction > 0) {
-        deductions.push({ type: "Loss of Pay (LOP)", amount: lopDeduction, calculationType: "computed" });
-      }
+      // 6. Build Deductions Array
+      const deductions = calculated.deductions.map(d => ({
+        type: d.name,
+        amount: d.calculatedAmount,
+        calculationType: "computed"
+      }));
+
+      // Since calculateSalaryComponents returns PRORATED earnings, we DO NOT add LOP as a deduction line item.
+      // Otherwise it would be a double deduction! We just track lopDays in the payslip metadata.
+
+      const totalDeductions = calculated.totalDeductions;
+      const netSalary = calculated.netSalary + totalReimbAmount;
 
       const payslipId = `PS-${year}${String(month).padStart(2, '0')}-${emp.employeeId}`;
 
@@ -122,10 +117,10 @@ export async function POST(request) {
         payslipId,
         month,
         year,
-        basicSalary: basic,
-        grossSalary,
-        totalDeductions: lopDeduction,
-        netSalary,
+        basicSalary: calculated.basicSalary,
+        grossSalary: calculated.totalEarnings,
+        totalDeductions: totalDeductions,
+        netSalary: netSalary,
         workingDays: totalDaysInMonth,
         presentDays,
         leaveDays: paidLeaveDays,
@@ -134,7 +129,7 @@ export async function POST(request) {
         lopDays,
         status: 'Draft',
         organizationName: 'MVP Company', // Fallback, could fetch org name
-        salaryType: 'monthly',
+        salaryType: calculated.salaryType || 'monthly',
         generatedBy: generatedBy || null,
         earnings,
         deductions

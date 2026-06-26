@@ -116,8 +116,12 @@ export default function PayslipStructureSection({
         if (pfApplicable !== "yes") {
             return { employeePF: 0, employerPF: 0, totalPF: 0 };
         }
-        const employeePF = (basicSalary * 12) / 100;
-        const employerPF = (basicSalary * 13) / 100;
+        
+        // India statutory rule: PF is calculated on a max ceiling of ₹15,000 Basic
+        const pfWage = Math.min(basicSalary, 15000);
+        
+        const employeePF = (pfWage * 12) / 100;
+        const employerPF = (pfWage * 13) / 100;
         return {
             employeePF,
             employerPF,
@@ -437,37 +441,6 @@ export default function PayslipStructureSection({
                         )}
                     </div>
                 </div>
-            </div>
-
-            {/* Gross Salary Input */}
-            <div className="space-y-2">
-                <label className="block text-sm font-semibold text-slate-700">
-                    Gross Salary (₹) <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                    <IndianRupee className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input
-                        type="number"
-                        value={payslipStructure.grossSalary || ""}
-                        onChange={(e) => handleGrossSalaryChange(parseFloat(e.target.value) || 0)}
-                        placeholder={payslipStructure.salaryType === "monthly" ? "60000" : "3000"}
-                        step="0.01"
-                        className={`w-full pl-8 pr-3 py-2.5 border-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${errors["payslipStructure.grossSalary"]
-                            ? "border-red-300 focus:ring-red-500 focus:border-red-500"
-                            : "border-slate-300"
-                            }`}
-                    />
-                </div>
-                <p className="text-xs text-slate-500">
-                    Enter Gross Salary. The difference between Gross and Basic will be
-                    automatically distributed among earning components.
-                </p>
-                {errors["payslipStructure.grossSalary"] && (
-                    <div className="flex items-center space-x-1 text-red-600 text-xs">
-                        <AlertCircle className="w-3 h-3" />
-                        <span>{errors["payslipStructure.grossSalary"]}</span>
-                    </div>
-                )}
             </div>
 
             {/* Earnings Components */}

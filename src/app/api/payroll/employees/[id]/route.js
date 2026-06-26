@@ -220,8 +220,9 @@ export async function PUT(request, { params }) {
       
       // Leave Quotas
       leaveQuotas: cleanedBody.leaveQuotas ? {
-        ...existingEmployee.leaveQuotas,
-        ...cleanedBody.leaveQuotas,
+        Casual: Number(cleanedBody.leaveQuotas.Casual ?? existingEmployee.leaveQuotas?.Casual ?? 12),
+        Sick: Number(cleanedBody.leaveQuotas.Sick ?? existingEmployee.leaveQuotas?.Sick ?? 12),
+        Earned: Number(cleanedBody.leaveQuotas.Earned ?? existingEmployee.leaveQuotas?.Earned ?? 15)
       } : existingEmployee.leaveQuotas
     };
 
