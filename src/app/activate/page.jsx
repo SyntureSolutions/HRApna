@@ -148,8 +148,8 @@ export default function ActivatePage() {
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 font-sans">
       <Toaster position="top-right" />
       <div className="mb-8 flex items-center gap-3">
-        <img src="/WorkAxis-logo-HRMS.png" alt="Logo" className="h-8 w-auto" />
-        <span className="text-xl font-bold text-slate-900">WorkAxis HRMS</span>
+        <img src="/HrVexa-logo.png" alt="Logo" className="h-8 w-auto" />
+        <span className="text-xl font-bold text-slate-900">HrVexa</span>
       </div>
       <Suspense fallback={<div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>}>
         <ActivateContent />

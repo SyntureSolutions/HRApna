@@ -1,7 +1,7 @@
 import FinanceDashboard from "@/components/finance/finance-dashboard";
 
 export const metadata = {
-    title: "Finance Hub | WorkAxis HRMS",
+    title: "Finance Hub | HrVexa",
     description: "Financial overview and command center",
 };
 

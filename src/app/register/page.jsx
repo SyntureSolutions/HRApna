@@ -93,11 +93,11 @@ const RegisterPage = () => {
           <div className="flex flex-row items-center justify-between gap-4">
             <div className="flex flex-row items-center gap-2.5 cursor-pointer" onClick={() => router.push("/login")}>
               <img
-                src="/WorkAxis-logo-HRMS.png"
-                alt="WorkAxis Logo"
+                src="/HrVexa-logo.png"
+                alt="HrVexa Logo"
                 className="h-8 w-auto object-contain shrink-0"
               />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight relative -top-[0.5px]">WorkAxis HRMS</span>
+              <span className="text-lg font-semibold text-slate-900 tracking-tight relative -top-[0.5px]">HrVexa</span>
             </div>
 
             {/* Language Switcher */}
@@ -298,7 +298,7 @@ const RegisterPage = () => {
         <div className="relative z-10 w-full max-w-xl px-8 flex flex-col h-full justify-center">
           <div className="mb-12 text-center lg:text-left">
             <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-6 leading-tight">
-              {t("heroTitle") || "Welcome to WorkAxis"}
+              {t("heroTitle") || "Welcome to HrVexa"}
             </h2>
             <p className="text-slate-600 text-lg">
               {t("heroDescription") || "Streamline your HR operations with our comprehensive management system."}

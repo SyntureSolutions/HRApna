@@ -15,10 +15,10 @@ const roboto = Roboto({
 });
 
 export const metadata = {
-  title: 'WorkAxis HRMS',
-  description: 'WorkAxis HRMS - Efficient HR and Operations Management',
+  title: 'HrVexa',
+  description: 'HrVexa - Efficient HR and Operations Management',
   icons: {
-    icon: '/WorkAxis-logo-HRMS.png',
+    icon: '/HrVexa-logo.png',
   },
 };
 

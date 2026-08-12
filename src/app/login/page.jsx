@@ -174,27 +174,9 @@ const LoginPage = () => {
           {/* Brand / Logo */}
           <div className="flex items-center gap-2.5 mb-8">
             <div className="w-9 h-9 flex items-center justify-center shrink-0">
-              <svg viewBox="0 0 40 40" className="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="8" y="16" width="6" height="18" rx="3" transform="rotate(-15 8 16)" fill="url(#logo_grad_1)" />
-                <rect x="18" y="8" width="6" height="26" rx="3" transform="rotate(-15 18 8)" fill="url(#logo_grad_2)" />
-                <rect x="28" y="4" width="6" height="32" rx="3" transform="rotate(-15 28 4)" fill="url(#logo_grad_3)" />
-                <defs>
-                  <linearGradient id="logo_grad_1" x1="8" y1="16" x2="14" y2="34" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#06b6d4" />
-                    <stop offset="1" stopColor="#3b82f6" />
-                  </linearGradient>
-                  <linearGradient id="logo_grad_2" x1="18" y1="8" x2="24" y2="34" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#a855f7" />
-                    <stop offset="1" stopColor="#6366f1" />
-                  </linearGradient>
-                  <linearGradient id="logo_grad_3" x1="28" y1="4" x2="34" y2="36" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#ec4899" />
-                    <stop offset="1" stopColor="#db2777" />
-                  </linearGradient>
-                </defs>
-              </svg>
+              <img src="/HrVexa-logo.png" alt="HrVexa Logo" className="w-8 h-8 object-contain" />
             </div>
-            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">WorkAxis</span>
+            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">HrVexa</span>
           </div>
 
           {/* Language Switcher */}

@@ -6,8 +6,8 @@ import { Settings2, Save, Shield, Mail, Globe, Bell } from "lucide-react";
 export default function SuperAdminSettings() {
   const [loading, setLoading] = useState(false);
   const [settings, setSettings] = useState({
-    platformName: "WorkAxis HRMS",
-    supportEmail: "support@workaxis.com",
+    platformName: "HrVexa",
+    supportEmail: "support@HrVexa.com",
     language: "en",
     maintenanceMode: false,
     enableSignups: true,

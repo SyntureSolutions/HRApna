@@ -30,11 +30,11 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <img
-              src="/WorkAxis-logo-HRMS.png"
-              alt="WorkAxis Logo"
+              src="/HrVexa-logo.png"
+              alt="HrVexa Logo"
               className="h-8 w-auto object-contain shrink-0"
             />
-            <span className="text-xl font-bold tracking-tight text-slate-900">WorkAxis</span>
+            <span className="text-xl font-bold tracking-tight text-slate-900">HrVexa</span>
           </div>
 
           <div className="flex items-center gap-4">
@@ -173,11 +173,11 @@ export default function LandingPage() {
             <div className="w-6 h-6 bg-slate-900 rounded flex items-center justify-center">
               <Activity className="w-3.5 h-3.5 text-white" />
             </div>
-            <span className="font-bold text-slate-900 text-sm">WorkAxis</span>
+            <span className="font-bold text-slate-900 text-sm">HrVexa</span>
           </div>
           
           <p className="text-sm text-slate-500">
-            &copy; {new Date().getFullYear()} WorkAxis. All rights reserved.
+            &copy; {new Date().getFullYear()} HrVexa. All rights reserved.
           </p>
 
           <div className="flex gap-6 text-sm text-slate-500">
