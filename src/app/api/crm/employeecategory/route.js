@@ -169,7 +169,22 @@ export async function GET(request) {
 
     // Build query
     let query = {};
-    if (organizationId) query.organizationId = organizationId;
+    if (organizationId) {
+      const mongoose = require('mongoose');
+      if (!mongoose.Types.ObjectId.isValid(organizationId)) {
+        const orgByName = await Organization.findOne({ name: organizationId });
+        if (orgByName) {
+          query.organizationId = orgByName._id;
+        } else {
+          return NextResponse.json({
+            data: [],
+            pagination: { total: 0, page, limit, pages: 0 },
+          });
+        }
+      } else {
+        query.organizationId = organizationId;
+      }
+    }
     if (departmentId) query.departmentId = departmentId;
     if (employeeTypeId) query.employeeTypeId = employeeTypeId;
 

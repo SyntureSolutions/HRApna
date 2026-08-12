@@ -28,11 +28,11 @@ const RegisterPage = () => {
     name: "",
     email: "",
     password: "",
-    role: "employee",
-    department: "",
-    position: "",
-    employeeId: "",
+    phone: "",
+    role: "org_admin",
     organization: "",
+    website: "",
+    memberCount: "",
   });
 
   const handleChange = (e) => {
@@ -142,8 +142,8 @@ const RegisterPage = () => {
         {/* Center Section: Welcome Text & Form */}
         <div className="flex-1 flex flex-col justify-center max-w-md w-full mx-auto py-4">
           <div className="mb-4 mt-1">
-            <h1 className="text-2xl font-bold text-slate-900 mb-1">Create Account</h1>
-            <p className="text-xs text-slate-500 leading-relaxed">Get started by setting up your employee account.</p>
+            <h1 className="text-2xl font-bold text-slate-900 mb-1">Register Organization</h1>
+            <p className="text-xs text-slate-500 leading-relaxed">Get started by setting up your organization account.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3.5 overflow-y-auto max-h-[60vh] pr-1.5 no-scrollbar">
@@ -157,7 +157,7 @@ const RegisterPage = () => {
             {/* Name Input */}
             <div className="space-y-1">
               <label className="block text-xs font-semibold text-slate-700" htmlFor="name">
-                Full Name
+                Admin Full Name
               </label>
               <div className="relative group">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
@@ -182,7 +182,7 @@ const RegisterPage = () => {
             {/* Email Input */}
             <div className="space-y-1">
               <label className="block text-xs font-semibold text-slate-700" htmlFor="email">
-                Email Address
+                Admin Email Address
               </label>
               <div className="relative group">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
@@ -238,18 +238,18 @@ const RegisterPage = () => {
 
             {/* Optional Fields Container */}
             <div className="grid grid-cols-2 gap-3">
-              {/* Employee ID */}
+              {/* Phone Input */}
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-slate-700" htmlFor="employeeId">
-                  Employee ID
+                <label className="block text-xs font-semibold text-slate-700" htmlFor="phone">
+                  Phone Number
                 </label>
                 <input
-                  id="employeeId"
-                  name="employeeId"
+                  id="phone"
+                  name="phone"
                   type="text"
-                  value={formData.employeeId}
+                  value={formData.phone}
                   onChange={handleChange}
-                  placeholder="e.g. EMP100"
+                  placeholder="e.g. 9876543210"
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white transition-all placeholder:text-slate-400 text-xs"
                 />
               </div>
@@ -266,10 +266,8 @@ const RegisterPage = () => {
                   onChange={handleChange}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white transition-all text-xs text-slate-600 font-semibold cursor-pointer"
                 >
+                  <option value="org_admin">Organization Admin</option>
                   <option value="employee">Employee</option>
-                  <option value="hr">HR Admin</option>
-                  <option value="supervisor">Supervisor</option>
-                  <option value="admin">System Admin</option>
                 </select>
               </div>
             </div>
@@ -277,7 +275,7 @@ const RegisterPage = () => {
             {/* Organization Field */}
             <div className="space-y-1">
               <label className="block text-xs font-semibold text-slate-700" htmlFor="organization">
-                Organization / Company
+                Organization / Company Name
               </label>
               <div className="relative group">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
@@ -289,48 +287,48 @@ const RegisterPage = () => {
                   type="text"
                   value={formData.organization}
                   onChange={handleChange}
-                  placeholder="e.g. Synture Solution"
+                  placeholder="Organization Name"
                   className={`w-full pl-9 pr-4 py-2.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.organization
                     ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
-                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400 text-xs"
+                    : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400 text-sm"
                     }`}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              {/* Department */}
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-slate-700" htmlFor="department">
-                  Department
+                <label className="block text-xs font-semibold text-slate-700" htmlFor="website">
+                  Website (Optional)
                 </label>
                 <input
-                  id="department"
-                  name="department"
+                  id="website"
+                  name="website"
                   type="text"
-                  value={formData.department}
+                  value={formData.website}
                   onChange={handleChange}
-                  placeholder="e.g. Engineering"
+                  placeholder="e.g. www.example.com"
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white transition-all placeholder:text-slate-400 text-xs"
                 />
               </div>
 
-              {/* Position */}
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-slate-700" htmlFor="position">
-                  Designation
+                <label className="block text-xs font-semibold text-slate-700" htmlFor="memberCount">
+                  Employee Count (Optional)
                 </label>
                 <input
-                  id="position"
-                  name="position"
-                  type="text"
-                  value={formData.position}
+                  id="memberCount"
+                  name="memberCount"
+                  type="number"
+                  min="1"
+                  value={formData.memberCount}
                   onChange={handleChange}
-                  placeholder="e.g. Developer"
+                  placeholder="e.g. 50"
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white transition-all placeholder:text-slate-400 text-xs"
                 />
               </div>
             </div>
+
 
             {/* Submit Button */}
             <button

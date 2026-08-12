@@ -85,30 +85,16 @@ async function updateOrganization(req, { params }) {
         return NextResponse.json({ message: "Organization is already active." }, { status: 400 });
       }
 
-      // 1. Create Org Admin user account
-      const activationToken = crypto.randomBytes(32).toString("hex");
-      const tokenExpiry = new Date(Date.now() + 72 * 60 * 60 * 1000); // 72 hours
-
-      // Temporary password — user must change on first login via activation link
-      const tempPassword = crypto.randomBytes(8).toString("hex");
-      const hashedPassword = await bcrypt.hash(tempPassword, 10);
-
-      let adminUser = await User.findOne({ email: org.email });
+      // 1. Activate existing Org Admin user account created during registration
+      let adminUser = await User.findById(org.adminUserId);
       if (!adminUser) {
-        adminUser = await User.create({
-          name: org.contactPerson,
-          email: org.email,
-          password: hashedPassword,
-          role: "org_admin",
-          organizationId: org._id,
-          isActive: true,
-          isActivated: false,
-          activationToken,
-          activationTokenExpiry: tokenExpiry,
-        });
-      } else {
-        adminUser.activationToken = activationToken;
-        adminUser.activationTokenExpiry = tokenExpiry;
+        // Fallback in case registration failed to link adminUserId
+        adminUser = await User.findOne({ email: org.email });
+      }
+
+      if (adminUser) {
+        adminUser.isActive = true;
+        adminUser.verificationStatus = "Verified";
         await adminUser.save();
       }
 
@@ -120,16 +106,16 @@ async function updateOrganization(req, { params }) {
       org.rejectionReason = null;
       await org.save();
 
-      // 3. Send activation email (non-blocking)
+      // 3. Send welcome email (non-blocking)
       try {
-        const { sendActivationEmail } = await import("@/lib/email/sendActivationEmail");
+        const { sendOrgVerifiedEmail } = await import("@/lib/email/sendActivationEmail");
         const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
-        const activationUrl = `${appUrl}/activate?token=${activationToken}&type=org_admin`;
-        await sendActivationEmail({
+        const loginUrl = `${appUrl}/login`;
+        await sendOrgVerifiedEmail({
           to: org.email,
           name: org.contactPerson,
           companyName: org.companyName,
-          activationUrl,
+          loginUrl,
         });
       } catch (emailErr) {
         // Log but don't fail the request

@@ -772,6 +772,13 @@ export default function PayslipList() {
         icon: FileText,
         dot: 'bg-slate-500'
       },
+      Final: {
+        bg: 'bg-blue-50',
+        text: 'text-blue-700',
+        border: 'border-blue-200',
+        icon: FileText,
+        dot: 'bg-blue-500'
+      },
       Approved: {
         bg: 'bg-green-50',
         text: 'text-green-700',
@@ -805,7 +812,7 @@ export default function PayslipList() {
       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border ${config.bg} ${config.text} ${config.border}`}>
         <div className={`w-1.5 h-1.5 rounded-full ${config.dot}`}></div>
         <Icon className="w-3 h-3" />
-        {status}
+        {status === 'Generated' ? 'Final' : status}
       </span>
     );
   };

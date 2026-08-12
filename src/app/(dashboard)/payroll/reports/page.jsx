@@ -219,6 +219,27 @@ export default function PayrollReportsPage() {
     reader.readAsBinaryString(file);
   };
 
+  const downloadLegacyTemplate = () => {
+    const templateData = [
+      {
+        "Employee Code": "EMP001",
+        "Employee Name": "Amit Sharma",
+        "Designation": "Software Engineer",
+        "Cost Center": "HQ-Tech",
+        "Basic": 25000,
+        "HRA": 10000,
+        "Gross": 35000,
+        "PF": 1800,
+        "TDS": 500,
+        "Net Pay": 32700
+      }
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "LegacyPayroll");
+    XLSX.writeFile(wb, "Legacy_Payroll_Template.xlsx");
+  };
+
   // Helper to trigger CSV downloads
   const downloadESICTxt = (data, filename) => {
     if (!data || data.length === 0) {
@@ -575,25 +596,35 @@ export default function PayrollReportsPage() {
               ))}
             </select>
           </div>
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            accept=".xlsx, .xls, .csv"
-            className="hidden"
-          />
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading || loading}
-            className="bg-white/10 text-white hover:bg-white/20 disabled:bg-white/5 border border-white/20 rounded-xl px-6 py-2.5 mt-auto flex items-center justify-center gap-2 font-bold shadow-md transition-all cursor-pointer"
-          >
-            {isUploading ? (
-              <Loader2 size={18} className="animate-spin" />
-            ) : (
-              <Upload size={18} />
-            )}
-            {isUploading ? "Importing..." : "Import Manual Data"}
-          </button>
+          <div className="flex flex-col gap-2">
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileUpload}
+              accept=".xlsx, .xls, .csv"
+              className="hidden"
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={downloadLegacyTemplate}
+                className="bg-white/10 text-white hover:bg-white/20 border border-white/20 rounded-xl px-4 py-2 flex items-center justify-center gap-2 font-bold shadow-md transition-all cursor-pointer"
+              >
+                <Download size={18} /> Template
+              </button>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading || loading}
+                className="bg-emerald-500/20 text-white hover:bg-emerald-500/30 border border-emerald-500/30 rounded-xl px-6 py-2 flex items-center justify-center gap-2 font-bold shadow-md transition-all cursor-pointer"
+              >
+                {isUploading ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <Upload size={18} />
+                )}
+                {isUploading ? "Importing..." : "Legacy Payroll Import"}
+              </button>
+            </div>
+          </div>
           <button
             onClick={handleCalculate}
             disabled={loading}

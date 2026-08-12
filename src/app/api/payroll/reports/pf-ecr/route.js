@@ -38,9 +38,12 @@ export async function GET(request) {
       const epsWages = payslip.basicSalary > 15000 ? 15000 : payslip.basicSalary; // Typically capped at 15000
       const edliWages = epsWages;
 
-      const employeeContribution = payslip.pfDetails?.employeeContribution || 0;
-      const epsContribution = payslip.pfDetails?.pensionContribution || 0;
-      const employerEpfDiff = payslip.pfDetails?.employerContribution || 0; // 3.67%
+      // Find PF in deductions
+      const pfDeduction = payslip.deductions?.find(d => d.name === 'Provident Fund (PF)' || d.type === 'Provident Fund (Employee)' || d.type?.includes('PF'))?.amount || 0;
+
+      const employeeContribution = pfDeduction;
+      const epsContribution = Math.round(epsWages * 0.0833);
+      const employerEpfDiff = Math.max(0, employeeContribution - epsContribution); // 3.67%
       const ncpDays = payslip.lopDays || 0;
 
       return {

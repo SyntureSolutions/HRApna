@@ -51,6 +51,9 @@ import {
   BookOpen,
   MessageSquare,
   ListTodo,
+  Box,
+  HelpCircle,
+  HeartHandshake,
 } from "lucide-react";
 import "../globals.css";
 import { useSession } from "@/context/SessionContext";
@@ -162,47 +165,45 @@ export default function DashboardLayout({ children }) {
   };
 
   const adminNavigation = [
+    { name: "My Portal (ESS)", href: "/ess", icon: Eye },
+    { name: t("attendance") ? t("attendance").charAt(0).toUpperCase() + t("attendance").slice(1) : "Attendance Punch", href: "/attendance", icon: UserCheck },
+    { name: t("organizations") || "Organizations", href: "/crm/organizations", icon: Building2 },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
     { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
-    { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
-    { name: "Leave Stats", href: "/payroll/leaves", icon: CalendarRange },
-    { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
-    { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
-    { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
-    { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
+    { name: "Engagement & Surveys", href: "/engagement/feed", icon: HeartHandshake },
+    { name: "Helpdesk", href: "/helpdesk", icon: HelpCircle },
     {
       name: t("crmManagement"),
       href: "/dashboard/crm",
       icon: Cog,
-      children: [
-        { name: t("organizations"), href: "/crm/organizations", icon: Building2 },
-        { name: t("department"), href: "/crm/department", icon: Building2 },
-        { name: t("employee"), href: "/crm/employeeType", icon: Contact },
-        {
-          name: t("attendanceThresholds"),
-          href: "/crm/attendance-thresholds",
-          icon: Target,
-        },
-        { name: t("orgChart"), href: "/crm/org-chart", icon: GitGraph },
-        { name: t("orgSettings"), href: "/crm/org-settings", icon: Settings2 },
-        { name: "User Management", href: "/admin/users", icon: ShieldCheck },
-      ],
+      children: [],
     },
+    { name: "Recruitment", href: "/recruitment", icon: Contact },
   ];
 
   const hrNavigation = [
+    { name: "My Portal (ESS)", href: "/ess", icon: Eye },
+    { name: t("attendance") ? t("attendance").charAt(0).toUpperCase() + t("attendance").slice(1) : "Attendance Punch", href: "/attendance", icon: UserCheck },
     { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
-    { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
+    { name: t("attendanceDirectory") || "Attendance Directory", href: "/payroll/attendance", icon: UserCheck },
+    { name: "Shift Management", href: "/payroll/shifts", icon: Clock },
+    { name: "Asset Management", href: "/assets", icon: Box },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
     { name: "Leave Stats", href: "/payroll/leaves", icon: CalendarRange },
     { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
     { name: "Reimbursements", href: "/payroll/reimbursements", icon: Receipt },
     { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
     { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
+    { name: "Payslip Viewer", href: "/payroll/payslip", icon: FileText },
     { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
+    { name: "Recruitment", href: "/recruitment", icon: Contact },
+    { name: "Engagement & Surveys", href: "/engagement/feed", icon: HeartHandshake },
+    { name: "Helpdesk", href: "/helpdesk", icon: HelpCircle },
   ];
 
   const orgAdminNavigation = [
+    { name: "My Portal (ESS)", href: "/ess", icon: Eye },
+    { name: t("attendance") ? t("attendance").charAt(0).toUpperCase() + t("attendance").slice(1) : "Attendance Punch", href: "/attendance", icon: UserCheck },
     {
       name: t("crmManagement"),
       href: "/dashboard/crm",
@@ -220,6 +221,7 @@ export default function DashboardLayout({ children }) {
         { name: "User Management", href: "/admin/users", icon: ShieldCheck },
       ],
     },
+    { name: "HR & Staff Onboarding", href: "/payroll/employees", icon: Users },
     {
       name: t("payrollManagement") || "Payroll Management",
       href: "/dashboard/payroll",
@@ -238,15 +240,15 @@ export default function DashboardLayout({ children }) {
 
   let employeeNavigation = [
     { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
-    { name: t("myLeaves") || "My Leaves", href: "/ess?tab=leaves", icon: CalendarRange },
-    { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
-    { name: "My Payslip", href: "/ess?tab=payslips", icon: FileText },
+    { name: t("attendance") ? t("attendance").charAt(0).toUpperCase() + t("attendance").slice(1) : "Attendance Punch", href: "/attendance", icon: UserCheck },
     { name: "Reimbursements", href: "/my-reimbursements", icon: Receipt },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
+    { name: "Engagement & Surveys", href: "/engagement/feed", icon: HeartHandshake },
+    { name: "Helpdesk", href: "/helpdesk", icon: HelpCircle },
   ];
 
   const attendanceOnlyNavigation = [
-    { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+    { name: t("attendance") ? t("attendance").charAt(0).toUpperCase() + t("attendance").slice(1) : "Attendance Punch", href: "/attendance", icon: UserCheck },
   ];
 
   // Define mapping of permissions to navigation items
@@ -284,30 +286,39 @@ export default function DashboardLayout({ children }) {
 
   let navigation = [];
   if (role === "super_admin") {
-    // God Mode: See everything
+    // Super Admin Dashboard
+    navigation = [
+      { name: "Verify New Orgs", href: "/admin/organizations", icon: ShieldCheck },
+      { name: t("organizations") || "Organizations", href: "/crm/organizations", icon: Building2 },
+      { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
+      { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+      { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
+      { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
+      {
+        name: t("crmManagement"),
+        href: "/dashboard/crm",
+        icon: Cog,
+        children: [
+          { name: "System Settings", href: "/dashboard/super-admin", icon: LayoutDashboard },
+        ],
+      },
+    ];
+  } else if (role === "admin") {
+    // Admin gets full management dashboard
     navigation = [
       { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
       { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
       ...adminNavigation
     ];
-  } else if (role === "admin") {
-    // Admin gets full management dashboard
-    navigation = adminNavigation;
   } else if (role === "org_admin") {
     // Org Admin gets only CRM and settings, no payroll
     navigation = orgAdminNavigation;
   } else if (role === "hr") {
-    // HR only handles employees, attendance, JVs, and leaves (No CRM)
+    // HR handles employees, attendance, shifts, JVs, leaves (No CRM)
     navigation = hrNavigation;
   } else if (role === "supervisor") {
-    // Supervisor gets ESS and limited team management (no payroll)
-    navigation = [
-      { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
-      { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
-      { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
-      { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
-      { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
-    ];
+    // Supervisor: redirect to employee portal (role being phased out)
+    navigation = applyGranularPermissions(employeeNavigation);
   } else if (role === "employee") {
     navigation = applyGranularPermissions(employeeNavigation);
   } else if (role === "attendance_only") {
@@ -467,8 +478,8 @@ export default function DashboardLayout({ children }) {
               </div>
               <div>
                 <p className="text-sm font-bold text-slate-900">
-                  {user?.personalDetails?.firstName ||
-                    (role === "admin" ? "Admin User" : "Employee User")}
+                  {user?.name || user?.personalDetails?.firstName ||
+                    (role === "admin" ? "Admin User" : role === "super_admin" ? "Super Admin" : "Employee User")}
                 </p>
                 <p className="text-xs text-indigo-600 font-medium capitalize bg-indigo-50 px-2 py-0.5 rounded-full w-fit mt-0.5">{role}</p>
               </div>
@@ -518,8 +529,8 @@ export default function DashboardLayout({ children }) {
                 <div className="hidden md:flex flex-col items-start gap-1 ml-2">
                   <h2 className="text-xl font-black text-slate-900 leading-none">
                     {t("welcome") || "Hi"},{" "}
-                    {user?.personalDetails?.firstName ||
-                      (role === "admin" ? "Admin" : "Employee")}!
+                    {user?.name || user?.personalDetails?.firstName ||
+                      (role === "admin" ? "Admin" : role === "super_admin" ? "Super Admin" : "Employee")}!
                   </h2>
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
                     <span>Here Is Your Overview For Today</span>
@@ -564,8 +575,8 @@ export default function DashboardLayout({ children }) {
                     <DropdownMenuTrigger className="flex items-center space-x-3 outline-none group">
                       <div className="text-right hidden sm:block">
                         <p className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                          {user?.personalDetails?.firstName ||
-                            (role === "admin" ? "Admin" : "Employee")}
+                          {user?.name || user?.personalDetails?.firstName ||
+                            (role === "admin" ? "Admin" : role === "super_admin" ? "Super Admin" : "Employee")}
                         </p>
                         <p className="text-[10px] text-indigo-600 font-bold uppercase tracking-wider bg-indigo-50/70 px-2 py-0.5 rounded-full w-fit ml-auto mt-0.5">{role}</p>
                       </div>

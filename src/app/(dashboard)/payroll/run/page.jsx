@@ -25,6 +25,7 @@ import { toast } from "react-hot-toast";
 import { format } from "date-fns";
 import BankPayoutModal from "@/components/payroll/bank-transfer-modal";
 import VariablePayInputModal from "@/components/payroll/VariablePayInputModal";
+import PayrollPreviewModal from "@/components/payroll/PayrollPreviewModal";
 import { useSession } from "@/context/SessionContext";
 
 const StatusBadge = ({ status }) => {
@@ -56,6 +57,8 @@ export default function PayrollRunPage() {
     const [selectedRunForPayout, setSelectedRunForPayout] = useState(null);
     const [variablePayModalOpen, setVariablePayModalOpen] = useState(false);
     const [selectedRunForVariablePay, setSelectedRunForVariablePay] = useState(null);
+    const [previewModalOpen, setPreviewModalOpen] = useState(false);
+    const [selectedRunForPreview, setSelectedRunForPreview] = useState(null);
 
     useEffect(() => {
         if (user !== undefined) {
@@ -80,9 +83,18 @@ export default function PayrollRunPage() {
             let orgsData = orgsResponse.organizations || [];
 
             if (user && (user.role === "hr" || user.role === "org_admin" || user.role === "manager")) {
-                const userOrgId = user.organization?._id || user.organization;
-                if (userOrgId) {
-                    orgsData = orgsData.filter(org => org._id === userOrgId);
+                const userOrg = (user.organization?._id || user.organization || user.organizationId)?.toString();
+                if (userOrg) {
+                    const filtered = orgsData.filter(org => 
+                        org._id?.toString() === userOrg || 
+                        org.name === userOrg || 
+                        org.orgId === userOrg
+                    );
+                    if (filtered.length > 0) {
+                        orgsData = filtered;
+                    } else {
+                        console.warn("User organization mismatch. userOrg:", userOrg, "Available:", orgsData);
+                    }
                 }
             }
 
@@ -125,13 +137,16 @@ export default function PayrollRunPage() {
         }
     };
 
-    const processRun = async (runId) => {
+    const processRun = async (runId, adHocInputs = []) => {
         try {
             toast.loading("Processing batch payroll...", { id: "proc" });
             const res = await fetch(`/api/payroll/run/${runId}/process`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ performedBy: "66e2f79f3b8d2e1f1a9d9c33" })
+                body: JSON.stringify({ 
+                    performedBy: user?.id || "66e2f79f3b8d2e1f1a9d9c33",
+                    adHocInputs 
+                })
             });
             const result = await res.json();
             if (!res.ok) throw new Error(result.error || "Processing failed");
@@ -210,6 +225,11 @@ export default function PayrollRunPage() {
     const openVariablePayModal = (run) => {
         setSelectedRunForVariablePay(run);
         setVariablePayModalOpen(true);
+    };
+
+    const openPreviewModal = (run) => {
+        setSelectedRunForPreview(run);
+        setPreviewModalOpen(true);
     };
 
     const getMonthName = (m) => format(new Date(2000, m - 1, 1), "MMMM");
@@ -352,17 +372,23 @@ export default function PayrollRunPage() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {runs.length === 0 ? (
+                                {runs.filter(r => {
+                                    const orgId = r.organizationId?._id || r.organizationId;
+                                    return !selectedOrg || orgId === selectedOrg;
+                                }).length === 0 ? (
                                     <tr>
                                         <td colSpan="5" className="px-6 py-20 text-center text-slate-500">
                                             <div className="flex flex-col items-center">
                                                 <Banknote className="w-10 h-10 text-slate-200 mb-3" />
-                                                <p>No payroll runs found. Start by initializing a new run.</p>
+                                                <p>No payroll runs found for the selected organization. Start by initializing a new run.</p>
                                             </div>
                                         </td>
                                     </tr>
                                 ) : (
-                                    runs.map((run) => (
+                                    runs.filter(r => {
+                                        const orgId = r.organizationId?._id || r.organizationId;
+                                        return !selectedOrg || orgId === selectedOrg;
+                                    }).map((run) => (
                                         <tr key={run._id} className="hover:bg-slate-50/80 transition-colors group">
                                             <td className="px-6 py-5">
                                                 <div className="flex items-center gap-3">
@@ -415,11 +441,11 @@ export default function PayrollRunPage() {
                                                                 Var. Pay
                                                             </button>
                                                             <button
-                                                                onClick={() => processRun(run._id)}
+                                                                onClick={() => openPreviewModal(run)}
                                                                 className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 flex items-center gap-1.5 transition-transform hover:scale-105"
                                                             >
                                                                 <Play className="w-3 h-3 fill-current" />
-                                                                Calculate
+                                                                Review & Calculate
                                                             </button>
                                                         </>
                                                     )}
@@ -537,6 +563,13 @@ export default function PayrollRunPage() {
                 onClose={() => setVariablePayModalOpen(false)}
                 run={selectedRunForVariablePay}
                 onUpdate={fetchInitialData}
+            />
+
+            <PayrollPreviewModal
+                isOpen={previewModalOpen}
+                onClose={() => setPreviewModalOpen(false)}
+                run={selectedRunForPreview}
+                onProcess={processRun}
             />
         </div>
     );

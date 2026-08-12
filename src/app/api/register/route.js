@@ -5,22 +5,22 @@ import User from "../../../lib/db/models/User"; // Adjust path to your User mode
 import bcrypt from "bcrypt";
 import { NextResponse } from "next/server";
 import { logActivity } from "@/lib/logger";
+import Organization from "@/lib/db/models/Organization";
  
 export async function POST(req) {
   try {
     // Connect to MongoDB
     await dbConnect();
  
-    console.log("hello");
-   
     // Parse the request body
-    const { name, email, password, role, department, position, employeeId, organization } = await req.json();
+    const { name, email, password, role, phone, organization, website, memberCount } = await req.json();
  
-    console.log("hello");
- 
-    console.log(name, email, password, role);
-   
-   
+    if (!organization) {
+      return NextResponse.json(
+        { message: "Organization name is required" },
+        { status: 400 }
+      );
+    }
     // Input validation
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -38,36 +38,50 @@ export async function POST(req) {
       );
     }
  
-    // Check if employeeId is provided and unique (if applicable)
-    if (employeeId) {
-      const existingEmployeeId = await User.findOne({ employeeId });
-      if (existingEmployeeId) {
-        return NextResponse.json(
-          { message: "Employee ID already in use" },
-          { status: 400 }
-        );
-      }
+    // Check if organization already exists
+    const existingOrg = await Organization.findOne({ name: organization });
+    if (existingOrg) {
+      return NextResponse.json(
+        { message: "Organization name already registered" },
+        { status: 400 }
+      );
     }
  
     // Hash the password
     const saltRounds = 10;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
  
-    // Create new user
+    // Create new organization first
+    const newOrganization = new Organization({
+      companyName: organization,
+      name: organization, // Added to fix CRM dashboard compatibility
+      contactPerson: name,
+      email: email, 
+      mobile: phone || "Not Provided",
+      website: website || "",
+      memberCount: memberCount || 0, // Added so it shows team size correctly
+      status: "PENDING_APPROVAL", // Needs Super Admin verification
+    });
+    
+    await newOrganization.save();
+
+    // Create new user (Org Admin)
     const newUser = new User({
       name,
       email,
       password: hashedPassword,
-      role: role || "employee", // Default to 'employee' if not provided
-      department,
-      position,
-      organization,
-      employeeId,
-      isActive: true,
+      role: role || "org_admin", 
+      organization: newOrganization._id.toString(), // Link to Organization ObjectId
+      isActive: false, // Cannot login until super admin verifies organization
+      verificationStatus: "Pending",
     });
  
     // Save user to database
     await newUser.save();
+    
+    // Update Organization adminUserId to the new user now that they exist
+    newOrganization.adminUserId = newUser._id;
+    await newOrganization.save();
 
     // Log activity
     await logActivity({
@@ -89,20 +103,18 @@ export async function POST(req) {
       req: req
     });
  
-    // Respond with success (excluding password in response)
+    // Respond with success
     return NextResponse.json(
       {
-        message: "User registered successfully",
+        message: "Organization registered successfully. Please wait for Super Admin approval.",
         user: {
           id: newUser._id,
           name: newUser.name,
           email: newUser.email,
           role: newUser.role,
-          department: newUser.department,
-          position: newUser.position,
-          organization: newUser.organization,
-          employeeId: newUser.employeeId,
+          organization: newOrganization.companyName,
           isActive: newUser.isActive,
+          verificationStatus: newUser.verificationStatus,
         },
       },
       { status: 201 }

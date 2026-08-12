@@ -9,8 +9,12 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import Employee from "@/lib/db/models/payroll/Employee";
+import BusinessUnit from "@/lib/db/models/crm/organization/BusinessUnit";
+import Team from "@/lib/db/models/crm/organization/Team";
+import Department from "@/lib/db/models/crm/Department/department";
+import EmployeeType from "@/lib/db/models/crm/employee/EmployeeType";
+import EmployeeCategory from "@/lib/db/models/crm/employee/EmployeeCategory";
 import { withHR } from "@/lib/auth/withAuth";
-import { sendCredentialsEmail } from "@/lib/email/sendActivationEmail";
 
 async function generateEmployeeId(organizationId) {
   // Generate a unique employee ID: EMP{YY}{COUNT}
@@ -18,10 +22,6 @@ async function generateEmployeeId(organizationId) {
   const paddedCount = String(count + 1).padStart(4, "0");
   const year = new Date().getFullYear().toString().slice(-2);
   return `EMP${year}${paddedCount}`;
-}
-
-function generateRandomPassword() {
-  return Math.floor(10000000 + Math.random() * 90000000).toString(); // 8 digit random
 }
 
 async function bulkUploadHandler(req) {
@@ -50,7 +50,6 @@ async function bulkUploadHandler(req) {
     const created = [];
     const errors = [];
     let skipped = 0;
-    const emailPromises = [];
 
     for (const emp of employees) {
       try {
@@ -93,47 +92,102 @@ async function bulkUploadHandler(req) {
           const manager = await Employee.findOne({ "personalDetails.email": emp.reportingManagerEmail.toLowerCase().trim() });
           if (manager) reportingManagerId = manager._id;
         }
+        
+        // Find Business Unit ID
+        let businessUnitId = null;
+        if (emp.businessUnit) {
+           const bu = await BusinessUnit.findOne({ name: new RegExp('^' + emp.businessUnit.trim() + '$', 'i'), organizationId: orgId });
+           if (bu) businessUnitId = bu._id;
+        }
 
-        const plainPassword = generateRandomPassword();
+        // Find Team ID
+        let teamId = null;
+        if (emp.team) {
+           const tm = await Team.findOne({ name: new RegExp('^' + emp.team.trim() + '$', 'i'), organizationId: orgId });
+           if (tm) teamId = tm._id;
+        }
+
+        // Find Department ID
+        let departmentId = null;
+        if (emp.department) {
+           const dept = await Department.findOne({ departmentName: new RegExp('^' + emp.department.trim() + '$', 'i'), organizationId: orgId });
+           if (dept) departmentId = dept._id;
+        }
+
+        // Find Employee Type ID
+        let employeeTypeId = null;
+        if (emp.employeeType) {
+           const etype = await EmployeeType.findOne({ employeeType: new RegExp('^' + emp.employeeType.trim() + '$', 'i'), organizationId: orgId });
+           if (etype) employeeTypeId = etype._id;
+        }
+
+        // Find Category ID
+        let categoryId = null;
+        if (emp.category) {
+           const cat = await EmployeeCategory.findOne({ employeeCategory: new RegExp('^' + emp.category.trim() + '$', 'i'), organizationId: orgId });
+           if (cat) categoryId = cat._id;
+        }
+
+        const plainPassword = employeeId;
 
         // Create Active record
         const newEmployee = await Employee.create({
           employeeId,
-          role: "employee",
+          role: emp.role || "employee",
           password: plainPassword,
           status: "Active", // Made active immediately per request
           personalDetails: {
             firstName: emp.firstName.trim(),
-            lastName: emp.lastName.trim(),
+            lastName: emp.lastName?.trim() || "",
             email: emailLower,
-            phone: emp.phone.trim(),
-            dateOfJoining: new Date(emp.dateOfJoining),
+            phone: emp.phone?.trim() || "",
+            dateOfJoining: emp.dateOfJoining ? new Date(emp.dateOfJoining) : new Date(),
             gender: emp.gender || "Male",
           },
           jobDetails: {
-            department: emp.department.trim(),
-            designation: emp.designation.trim(),
+            department: emp.department?.trim() || "",
+            departmentId: departmentId,
+            designation: emp.designation?.trim() || "",
             employeeType: emp.employeeType || "Full-Time",
+            employeeTypeId: employeeTypeId,
+            category: emp.category || "",
+            categoryId: categoryId,
             organizationId: orgId,
+            businessUnitId: businessUnitId,
+            teamId: teamId,
             workLocation: emp.branch || emp.workLocation || null,
             workState: emp.workState || "Maharashtra",
             reportingManager: reportingManagerId,
             defaultShift: null, // Shift linking ignored for now
+            biometricDeviceId: emp.biometricDeviceId?.trim() || null,
           },
           salaryDetails: {
+            uanNumber: emp.uanNumber || "",
+            panNumber: emp.panNumber || "",
+            aadharNumber: emp.aadharNumber || emp.aadhaarNumber || "",
+            pfApplicable: emp.pfApplicable !== undefined ? emp.pfApplicable : true,
+            ptApplicable: emp.ptApplicable !== undefined ? emp.ptApplicable : true,
+            esicApplicable: emp.esicApplicable !== undefined ? emp.esicApplicable : false,
+            lwfApplicable: emp.lwfApplicable !== undefined ? emp.lwfApplicable : true,
+            taxRegime: emp.taxRegime || "new",
             bankAccount: {
               bankName: emp.bankName || "N/A",
               accountNumber: emp.accountNumber || "N/A",
               ifscCode: emp.ifscCode || "N/A",
             }
           },
-          // Minimal salary structure to satisfy required field
           payslipStructure: {
-            basicSalary: 0,
-            earnings: [],
-            deductions: [],
+            basicSalary: emp.basicSalary || 0,
+            earnings: [
+                ...(emp.hra ? [{ name: "HRA", calculationType: "fixed", fixedAmount: Number(emp.hra) || 0, enabled: true }] : []),
+                ...(emp.transportAllowance ? [{ name: "Transport Allowance", calculationType: "fixed", fixedAmount: Number(emp.transportAllowance) || 0, enabled: true }] : []),
+                ...(emp.specialAllowance ? [{ name: "Special Allowance", calculationType: "fixed", fixedAmount: Number(emp.specialAllowance) || 0, enabled: true }] : [])
+            ],
+            deductions: emp.deductions || [],
           },
-          workingHr: 9,
+          workingHr: emp.workingHr || 9,
+          probation: emp.probation || "no",
+          gratuityApplicable: emp.gratuityApplicable || "no",
           onboardingStage: "completed",
           createdBy: session.id,
           updatedBy: session.id,
@@ -141,19 +195,6 @@ async function bulkUploadHandler(req) {
 
         created.push(newEmployee);
 
-        // Send credentials email
-        const loginUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/login`;
-        const emailPromise = sendCredentialsEmail({
-          to: emailLower,
-          name: `${emp.firstName} ${emp.lastName}`,
-          email: emailLower,
-          password: plainPassword,
-          loginUrl,
-          companyName: emp.companyName || "Our Company",
-        }).catch((emailErr) => {
-          console.error(`[bulk-upload] Failed to send credentials email to ${emailLower}:`, emailErr.message);
-        });
-        emailPromises.push(emailPromise);
       } catch (empErr) {
         errors.push({
           email: emp.email || "unknown",
@@ -161,9 +202,6 @@ async function bulkUploadHandler(req) {
         });
       }
     }
-
-    // Wait for all emails to be sent before responding
-    await Promise.allSettled(emailPromises);
 
     return NextResponse.json({
       message: `Bulk upload complete. ${created.length} created, ${skipped} skipped.`,

@@ -102,37 +102,48 @@ const postHandler = async function(request, context) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // Check for existing payslip
     const existingPayslip = await Payslip.findOne({
       employee: body.employee,
       month: body.month,
       year: body.year,
-      status: { $ne: "Cancelled" },
     });
 
     if (existingPayslip) {
-      return NextResponse.json(
-        {
-          error: "DUPLICATE_PAYSLIP",
-          message: `A payslip for ${getMonthName(body.month)} ${body.year} already exists for this employee.`,
-          existingPayslipId: existingPayslip._id,
-        },
-        { status: 409 }
-      );
+      if (body.overwrite) {
+        await Payslip.deleteMany({
+          employee: body.employee,
+          month: body.month,
+          year: body.year,
+        });
+      } else {
+        return NextResponse.json(
+          {
+            error: "DUPLICATE_PAYSLIP",
+            message: `A payslip for ${getMonthName(body.month)} ${body.year} already exists for this employee.`,
+            existingPayslipId: existingPayslip._id,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     // Fetch employee data to get employee type
     const employee = await Employee.findById(body.employee);
     const employeeType = employee?.employeeType || null;
 
-    // Generate unique payslip ID
-    const count = await Payslip.countDocuments();
-    const payslipId = `PSL${String(count + 1).padStart(6, "0")}`;
+    // Generate unique payslip ID robustly
+    let nextNum = (await Payslip.countDocuments()) + 1;
+    let payslipId = `PSL${String(nextNum).padStart(6, "0")}`;
+    while (await Payslip.findOne({ payslipId })) {
+      nextNum++;
+      payslipId = `PSL${String(nextNum).padStart(6, "0")}`;
+    }
 
     const payslip = await Payslip.create({
       ...body,
       payslipId,
       employeeType,
+      organizationId: employee?.jobDetails?.organizationId,
     });
 
     await payslip.populate("employee", "employeeId personalDetails.firstName personalDetails.lastName jobDetails.department");

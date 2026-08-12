@@ -30,7 +30,11 @@ import {
     ListTodo,
     Plus,
     ChevronLeft,
-    Receipt
+    Receipt,
+    LogIn,
+    LogOut,
+    Timer,
+    CheckCheck,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { format } from "date-fns";
@@ -41,6 +45,7 @@ import ESSTalentDashboard from "@/components/talent/ess-talent-dashboard";
 import ESSReimbursement from "@/components/payroll/ess-reimbursement";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { generatePayslipPDF } from "@/lib/utils/payslipPdfGenerator";
 
 const TabButton = ({ active, label, icon: Icon, onClick }) => (
     <button
@@ -101,6 +106,7 @@ function ESSDashboardContent() {
     const [payslips, setPayslips] = useState([]);
     const [investments, setInvestments] = useState(null);
     const [taxDocuments, setTaxDocuments] = useState([]);
+    const [assignedAssets, setAssignedAssets] = useState([]);
 
     const [showPolicyModal, setShowPolicyModal] = useState(false);
     const [selectedFY, setSelectedFY] = useState("2025-26");
@@ -110,6 +116,15 @@ function ESSDashboardContent() {
     const [otRequests, setOtRequests] = useState([]);
     const [coRequests, setCoRequests] = useState([]);
     const [coBalance, setCoBalance] = useState(0);
+
+    // Attendance Punch States
+    const [punchStatus, setPunchStatus] = useState(null); // null | 'in' | 'out'
+    const [punchInTime, setPunchInTime] = useState(null);
+    const [punchOutTime, setPunchOutTime] = useState(null);
+    const [isPunching, setIsPunching] = useState(false);
+    const [liveTime, setLiveTime] = useState(new Date());
+    const [workedSeconds, setWorkedSeconds] = useState(0);
+    const [employeeShift, setEmployeeShift] = useState(null); // { name, startTime, endTime }
 
     // Timesheet States
     const [projects, setProjects] = useState([]);
@@ -171,6 +186,18 @@ function ESSDashboardContent() {
         }
     };
 
+    // Live clock ticker
+    useEffect(() => {
+        const ticker = setInterval(() => {
+            setLiveTime(new Date());
+            if (punchStatus === 'in' && punchInTime) {
+                const diff = Math.floor((new Date() - new Date(punchInTime)) / 1000);
+                setWorkedSeconds(diff);
+            }
+        }, 1000);
+        return () => clearInterval(ticker);
+    }, [punchStatus, punchInTime]);
+
     useEffect(() => {
         if (user?.id) {
             fetchDashboardData(user.id);
@@ -178,6 +205,8 @@ function ESSDashboardContent() {
             fetchRequests(user.id);
             fetchProjects();
             fetchTimesheet(user.id, weekStartDate);
+            fetchTodayPunchStatus(user.id);
+            fetchEmployeeShift(user.id);
         } else if (!sessionLoading && !user) {
             setLoading(false);
         }
@@ -185,8 +214,108 @@ function ESSDashboardContent() {
 
 
 
-    const changeWeek = (offset) => {
-        const newDate = new Date(weekStartDate);
+    const fetchEmployeeShift = async (empId) => {
+        try {
+            const res = await fetch(`/api/payroll/employees/${empId}`);
+            const data = await res.json();
+            const shiftId = data?.jobDetails?.defaultShift;
+            if (shiftId) {
+                const shiftRes = await fetch(`/api/payroll/shifts/${shiftId}`);
+                const shiftData = await shiftRes.json();
+                if (shiftData.success && shiftData.shift) {
+                    setEmployeeShift(shiftData.shift);
+                }
+            } else {
+                // Fall back to the org default shift
+                const defRes = await fetch('/api/payroll/shifts?isDefault=true');
+                const defData = await defRes.json();
+                if (defData.success && defData.shifts?.length > 0) {
+                    setEmployeeShift(defData.shifts[0]);
+                }
+            }
+        } catch (err) {
+            console.error('Failed to fetch employee shift:', err);
+        }
+    };
+
+    const fetchTodayPunchStatus = async (empId) => {
+        try {
+            const today = new Date().toISOString().split('T')[0];
+            const res = await fetch(`/api/payroll/attendance?employeeId=${empId}&date=${today}`);
+            const data = await res.json();
+            const record = Array.isArray(data.records) ? data.records[0] : data.record;
+            if (record) {
+                if (record.checkOut) {
+                    setPunchStatus('out');
+                    setPunchInTime(record.checkIn);
+                    setPunchOutTime(record.checkOut);
+                } else if (record.checkIn) {
+                    setPunchStatus('in');
+                    setPunchInTime(record.checkIn);
+                }
+            }
+        } catch (err) {
+            console.error('Failed to fetch punch status:', err);
+        }
+    };
+
+    const handlePunch = async () => {
+        if (isPunching) return;
+        setIsPunching(true);
+        try {
+            const now = new Date().toISOString();
+            const today = new Date().toISOString().split('T')[0];
+            if (punchStatus !== 'in') {
+                // PUNCH IN
+                const res = await fetch('/api/payroll/attendance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        employeeId: user.id,
+                        date: today,
+                        checkIn: now,
+                        status: 'Present',
+                        attendanceMethod: 'Web',
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Punch-in failed');
+                setPunchStatus('in');
+                setPunchInTime(now);
+                setWorkedSeconds(0);
+                toast.success('✅ Punched In successfully!');
+            } else {
+                // PUNCH OUT — use PUT to update existing record
+                const res = await fetch('/api/payroll/attendance', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        employeeId: user.id,
+                        date: today,
+                        checkOut: now,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Punch-out failed');
+                setPunchStatus('out');
+                setPunchOutTime(now);
+                toast.success('👋 Punched Out successfully!');
+            }
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setIsPunching(false);
+        }
+    };
+
+    const formatWorkedTime = (secs) => {
+        const h = Math.floor(secs / 3600);
+        const m = Math.floor((secs % 3600) / 60);
+        const s = secs % 60;
+        return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+    };
+
+    const changeWeek = (offset) => {        const newDate = new Date(weekStartDate);
         newDate.setDate(newDate.getDate() + (offset * 7));
         setWeekStartDate(newDate);
     };
@@ -265,61 +394,7 @@ function ESSDashboardContent() {
 
     const handleDownloadPDF = (slip) => {
         try {
-            const doc = new jsPDF();
-
-            // Header
-            doc.setFontSize(18);
-            doc.setTextColor(79, 70, 229);
-            doc.text("PAYROLL SYSTEM", 105, 15, { align: "center" }); // Generic name if company unknown
-
-            doc.setFontSize(14);
-            doc.setTextColor(15, 23, 42);
-            doc.text(`Payslip for ${getMonthName(slip.month)} ${slip.year}`, 105, 25, { align: "center" });
-
-            // Employee Info
-            autoTable(doc, {
-                startY: 35,
-                head: [['Employee Details', '']],
-                body: [
-                    ['Name', `${employee?.personalDetails?.firstName || ''} ${employee?.personalDetails?.lastName || ''}`],
-                    ['Employee ID', employee?.employeeId || 'N/A'],
-                    ['Designation', employee?.jobDetails?.designation || 'N/A'],
-                    ['PAN', employee?.salaryDetails?.panNumber || 'N/A']
-                ],
-                theme: 'grid',
-                headStyles: { fillColor: [79, 70, 229] },
-                columnStyles: { 0: { fontStyle: 'bold', cellWidth: 50 } }
-            });
-
-            // Salary Breakdown
-            autoTable(doc, {
-                startY: doc.lastAutoTable.finalY + 10,
-                head: [['Earnings', 'Amount', 'Deductions', 'Amount']],
-                body: [
-                    ['Basic Salary', `Rs. ${slip.basicSalary?.toLocaleString()}`, 'Tax Deducted (TDS)', `Rs. ${slip.taxDeduction?.toLocaleString() || 0}`],
-                    ['Allowances', `Rs. ${((slip.grossSalary || 0) - (slip.basicSalary || 0))?.toLocaleString()}`, '', ''],
-                    ['Gross Earnings', `Rs. ${slip.grossSalary?.toLocaleString()}`, 'Total Deductions', `Rs. ${slip.taxDeduction?.toLocaleString() || 0}`]
-                ],
-                theme: 'striped',
-                headStyles: { fillColor: [79, 70, 229] }
-            });
-
-            // Net Pay
-            const finalY = doc.lastAutoTable.finalY + 15;
-            doc.setFillColor(240, 253, 244); // Light green bg
-            doc.rect(14, finalY, 182, 15, 'F');
-            doc.setFontSize(12);
-            doc.setTextColor(21, 128, 61); // Green 700
-            doc.setFont("helvetica", "bold");
-            doc.text(`Net Payable: Rs. ${slip.netSalary?.toLocaleString()}`, 105, finalY + 10, { align: "center" });
-
-            // Footer
-            doc.setFontSize(8);
-            doc.setTextColor(150);
-            doc.setFont("helvetica", "normal");
-            doc.text("** This is a computer generated payslip and does not require a signature **", 105, finalY + 30, { align: "center" });
-
-            doc.save(`Payslip_${slip.month}_${slip.year}.pdf`);
+            generatePayslipPDF(slip, employee);
             toast.success("Payslip PDF Downloaded");
         } catch (error) {
             console.error("PDF Generation Error:", error);
@@ -332,7 +407,7 @@ function ESSDashboardContent() {
             setLoading(true);
             const [empRes, slipsRes, invRes, taxDocsRes] = await Promise.all([
                 fetch(`/api/payroll/employees/${employeeId}`),
-                fetch(`/api/payroll/payslip?employeeId=${employeeId}`),
+                fetch(`/api/payroll/payslip?employeeId=${employeeId}&status=Final`),
                 fetch(`/api/payroll/investments?employeeId=${employeeId}&financialYear=2025-26`),
                 fetch(`/api/payroll/taxes/documents?employeeId=${employeeId}`)
             ]);
@@ -347,6 +422,17 @@ function ESSDashboardContent() {
             setInvestments(invData);
             if (taxDocsData.success) {
                 setTaxDocuments(taxDocsData.documents || []);
+            }
+            
+            // Fetch assets assigned to this employee
+            if (empData?.employeeId) {
+                try {
+                    const assetsRes = await fetch(`/api/assets?assignedTo=${empData.employeeId}`);
+                    const assetsData = await assetsRes.json();
+                    setAssignedAssets(Array.isArray(assetsData) ? assetsData : (assetsData?.assets || []));
+                } catch (assetErr) {
+                    console.error("Failed to fetch assets", assetErr);
+                }
             }
         } catch (error) {
             toast.error("Failed to load dashboard data");
@@ -584,25 +670,108 @@ function ESSDashboardContent() {
 
                         {/* Right Column: Mini Widgets */}
                         <div className="space-y-8">
-                            {/* Attendance Punch Widget Link */}
-                            <Card className="p-6 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-100">
-                                <div className="flex flex-col gap-4">
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <h4 className="font-bold text-emerald-900 text-sm flex items-center gap-2">
-                                                <Clock className="w-4 h-4" /> Daily Attendance
-                                            </h4>
-                                            <p className="text-xs text-emerald-700 font-medium mt-1">Record your daily punch in and punch out</p>
-                                        </div>
-                                        <button 
-                                            onClick={() => window.location.href = '/attendance'} 
-                                            className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 transition-colors shadow-sm whitespace-nowrap"
-                                        >
-                                            Punch Action
-                                        </button>
-                                    </div>
+                            {/* Attendance Punch Widget */}
+                            <Card className={`p-6 border-2 transition-all duration-500 ${
+                                punchStatus === 'in'
+                                    ? 'bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-300'
+                                    : punchStatus === 'out'
+                                    ? 'bg-gradient-to-br from-slate-50 to-gray-50 border-slate-200'
+                                    : 'bg-gradient-to-br from-indigo-50 to-blue-50 border-indigo-200'
+                            }`}>
+                                {/* Live Clock */}
+                                <div className="text-center mb-3">
+                                    <p className="text-3xl font-black text-slate-800 tracking-tight font-mono">
+                                        {liveTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                                    </p>
+                                    <p className="text-xs text-slate-500 font-medium mt-0.5">
+                                        {liveTime.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+                                    </p>
                                 </div>
+
+                                {/* Shift Time */}
+                                {employeeShift && (
+                                    <div className="flex items-center justify-center gap-2 mb-4 py-2 px-3 bg-white/70 rounded-lg border border-white/50">
+                                        <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                                        <span className="text-xs font-bold text-indigo-700">
+                                            {employeeShift.name}: {employeeShift.startTime} – {employeeShift.endTime}
+                                        </span>
+                                        {/* Late indicator */}
+                                        {!punchStatus && (() => {
+                                            const [sh, sm] = employeeShift.startTime.split(':').map(Number);
+                                            const shiftStart = new Date();
+                                            shiftStart.setHours(sh, sm, 0, 0);
+                                            return liveTime > shiftStart ? (
+                                                <span className="text-[9px] font-black text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded">LATE</span>
+                                            ) : null;
+                                        })()}
+                                    </div>
+                                )}
+
+                                {/* Status Badge */}
+                                <div className="flex justify-center mb-4">
+                                    {punchStatus === 'in' && (
+                                        <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
+                                            <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                                            Working — {formatWorkedTime(workedSeconds)}
+                                        </span>
+                                    )}
+                                    {punchStatus === 'out' && (
+                                        <span className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-bold">
+                                            <CheckCheck className="w-3 h-3" /> Day Complete
+                                        </span>
+                                    )}
+                                    {!punchStatus && (
+                                        <span className="flex items-center gap-1.5 px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">
+                                            <Timer className="w-3 h-3" /> Not Punched In
+                                        </span>
+                                    )}
+                                </div>
+
+                                {/* Punch-in / Punch-out Times */}
+                                {(punchInTime || punchOutTime) && (
+                                    <div className="flex justify-around text-center mb-4 bg-white/60 rounded-xl p-3">
+                                        <div>
+                                            <p className="text-[10px] font-bold text-slate-400 uppercase">In</p>
+                                            <p className="text-sm font-black text-emerald-700">
+                                                {punchInTime ? new Date(punchInTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '--'}
+                                            </p>
+                                        </div>
+                                        <div className="w-px bg-slate-200" />
+                                        <div>
+                                            <p className="text-[10px] font-bold text-slate-400 uppercase">Out</p>
+                                            <p className="text-sm font-black text-rose-600">
+                                                {punchOutTime ? new Date(punchOutTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '--'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Punch Button */}
+                                {punchStatus !== 'out' ? (
+                                    <button
+                                        onClick={handlePunch}
+                                        disabled={isPunching}
+                                        className={`w-full py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition-all duration-200 shadow-md active:scale-95 ${
+                                            punchStatus === 'in'
+                                                ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-200'
+                                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200'
+                                        } disabled:opacity-60 disabled:cursor-not-allowed`}
+                                    >
+                                        {isPunching ? (
+                                            <span className="w-4 h-4 border-2 border-white/50 border-t-white rounded-full animate-spin" />
+                                        ) : punchStatus === 'in' ? (
+                                            <><LogOut className="w-4 h-4" /> Punch Out</>
+                                        ) : (
+                                            <><LogIn className="w-4 h-4" /> Punch In</>
+                                        )}
+                                    </button>
+                                ) : (
+                                    <div className="w-full py-3 bg-slate-100 rounded-xl text-sm font-bold text-slate-500 flex items-center justify-center gap-2">
+                                        <CheckCheck className="w-4 h-4 text-emerald-500" /> Attendance Recorded
+                                    </div>
+                                )}
                             </Card>
+
 
                             {/* Tax Tip Widget */}
                             <Card className="p-6 bg-blue-50/50">
@@ -619,6 +788,33 @@ function ESSDashboardContent() {
                                 >
                                     Upload Proofs <ArrowUpRight className="w-3 h-3" />
                                 </button>
+                            </Card>
+
+                            {/* Assigned Assets Widget */}
+                            <Card className="p-6">
+                                <div className="flex items-center justify-between mb-4">
+                                    <h4 className="font-bold text-slate-900 text-sm">My Assets</h4>
+                                    <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                                </div>
+                                <div className="space-y-3">
+                                    {assignedAssets.length > 0 ? (
+                                        assignedAssets.map((asset, i) => (
+                                            <div key={i} className="flex items-center gap-3 p-3 rounded-xl border border-slate-50 hover:bg-slate-50 transition-colors">
+                                                <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-indigo-50 text-indigo-600">
+                                                    <Building className="w-5 h-5" />
+                                                </div>
+                                                <div className="flex-1">
+                                                    <p className="text-sm font-bold text-slate-800">{asset.name}</p>
+                                                    <p className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">{asset.assetId}</p>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-center py-4 text-xs text-slate-500 bg-slate-50 rounded-lg">
+                                            No assets assigned to you yet.
+                                        </div>
+                                    )}
+                                </div>
                             </Card>
 
                             {/* My Shifts Widget */}

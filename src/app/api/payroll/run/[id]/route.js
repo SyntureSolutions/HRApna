@@ -3,9 +3,11 @@ import dbConnect from '@/lib/db/connect';
 import PayrollRun from '@/lib/db/models/payroll/PayrollRun';
 import Payslip from '@/lib/db/models/payroll/Payslip';
 import RetroAdjustment from '@/lib/db/models/payroll/RetroAdjustment';
+import Employee from '@/lib/db/models/payroll/Employee';
 import { logActivity } from '@/lib/logger';
+import { withHR } from '@/lib/auth/withAuth';
 
-export async function GET(request, { params }) {
+async function getHandler(request, { params }) {
     try {
         await dbConnect();
         const { id } = await params;
@@ -14,13 +16,19 @@ export async function GET(request, { params }) {
             .populate('generatedBy', 'name');
 
         if (!run) return NextResponse.json({ error: "Payroll run not found" }, { status: 404 });
+        
+        // Tenant isolation check
+        if (request.session.role !== 'super_admin' && run.organizationId._id.toString() !== request.orgId) {
+             return NextResponse.json({ error: "Forbidden: Run belongs to another organization" }, { status: 403 });
+        }
+        
         return NextResponse.json(run);
     } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
 
-export async function PUT(request, { params }) {
+async function putHandler(request, { params }) {
     try {
         await dbConnect();
         const { id } = await params;
@@ -29,6 +37,11 @@ export async function PUT(request, { params }) {
 
         const run = await PayrollRun.findById(id);
         if (!run) return NextResponse.json({ error: "Payroll run not found" }, { status: 404 });
+
+        // Tenant isolation check
+        if (request.session.role !== 'super_admin' && run.organizationId.toString() !== request.orgId) {
+             return NextResponse.json({ error: "Forbidden: Run belongs to another organization" }, { status: 403 });
+        }
 
         // Prevent transitions from Locked/Cancelled
         if (run.status === 'Locked' || run.status === 'Cancelled') {
@@ -39,6 +52,23 @@ export async function PUT(request, { params }) {
         if (status === 'Locked') {
             run.lockedBy = updatedBy;
             run.lockedAt = new Date();
+            
+            // Update all Draft payslips generated in this run to Final
+            // Assuming payslips are generated for run.month and run.year, for the run.organizationId
+            // We find the employees of this organization and update their payslips
+            const employees = await Employee.find({
+                'jobDetails.organizationId': run.organizationId
+            });
+            const employeeIds = employees.map(e => e._id);
+            
+            await Payslip.updateMany({
+                employee: { $in: employeeIds },
+                month: run.month,
+                year: run.year,
+                status: 'Draft'
+            }, {
+                $set: { status: 'Final' }
+            });
         }
 
         await run.save();
@@ -58,13 +88,18 @@ export async function PUT(request, { params }) {
     }
 }
 
-export async function DELETE(request, { params }) {
+async function deleteHandler(request, { params }) {
     try {
         await dbConnect();
         const { id } = await params;
 
         const run = await PayrollRun.findById(id);
         if (!run) return NextResponse.json({ error: "Payroll run not found" }, { status: 404 });
+
+        // Tenant isolation check
+        if (request.session.role !== 'super_admin' && run.organizationId.toString() !== request.orgId) {
+             return NextResponse.json({ error: "Forbidden: Run belongs to another organization" }, { status: 403 });
+        }
 
         if (run.status === 'Locked') {
             return NextResponse.json({ error: "Cannot rollback a Locked payroll run." }, { status: 400 });
@@ -101,3 +136,7 @@ export async function DELETE(request, { params }) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
+
+export const GET = withHR(getHandler);
+export const PUT = withHR(putHandler);
+export const DELETE = withHR(deleteHandler);

@@ -660,7 +660,8 @@ function PayslipStructureSection({
         (d) =>
           d.enabled &&
           d.name !== "Professional Tax" &&
-          d.name !== "Provident Fund (Employee)"
+          d.name !== "Provident Fund (Employee)" &&
+          !d.name.includes("Employer")
       )
       .reduce((sum, d) => sum + calculateDeductionAmount(d), 0);
     return employeePF + pt + otherDeductions;

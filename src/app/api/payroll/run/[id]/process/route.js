@@ -17,7 +17,7 @@ export async function POST(request, { params }) {
         await dbConnect();
         const { id } = await params;
         const body = await request.json();
-        const { performedBy } = body;
+        const { performedBy, adHocInputs = [] } = body;
 
         const run = await PayrollRun.findById(id);
         if (!run) return NextResponse.json({ error: "Payroll run not found" }, { status: 404 });
@@ -32,10 +32,11 @@ export async function POST(request, { params }) {
         // DEBUG: Log the organizationId from the run to verify it is correct
         console.log('[PAYROLL-PROCESS] Run orgId:', run.organizationId?.toString(), '| Month:', run.month, '| Year:', run.year);
 
-        // Fetch active employees for this organization
+        // Fetch active employees for this organization who joined on or before the period end date
         const employees = await Employee.find({
             'jobDetails.organizationId': run.organizationId,
-            status: 'Active'
+            status: 'Active',
+            'personalDetails.dateOfJoining': { $lte: run.periodEnd }
         });
 
         // DEBUG: Log how many employees were found
@@ -60,6 +61,16 @@ export async function POST(request, { params }) {
         const startDate = run.periodStart;
         const endDate = run.periodEnd;
         const daysInMonth = new Date(run.year, run.month, 0).getDate();
+
+        // Get the starting number for new Payslips
+        const lastPayslip = await Payslip.findOne({}, { payslipId: 1 }).sort({ createdAt: -1 });
+        let nextPayslipNum = 1;
+        if (lastPayslip && lastPayslip.payslipId && lastPayslip.payslipId.startsWith('PSL')) {
+            const lastNum = parseInt(lastPayslip.payslipId.replace('PSL', ''), 10);
+            if (!isNaN(lastNum)) nextPayslipNum = lastNum + 1;
+        } else {
+            nextPayslipNum = Date.now() % 1000000;
+        }
 
         for (const employee of employees) {
             try {
@@ -93,7 +104,7 @@ export async function POST(request, { params }) {
 
                 // Use the higher value to ensure we don't miss any deductions
                 // The two systems may overlap, so use max (not sum) to avoid double-counting
-                const lopDays = Math.max(attendanceLopDays, leaveModelUnpaidDays);
+                let lopDays = Math.max(attendanceLopDays, leaveModelUnpaidDays);
 
                 const retros = await RetroAdjustment.find({
                     employeeId: employee._id,
@@ -115,6 +126,18 @@ export async function POST(request, { params }) {
                 const componentMap = {};
                 variableComponents.forEach(c => componentMap[c._id.toString()] = c.name);
 
+                // Add Ad-hoc Inputs (Bonuses/Deductions/Absent Days)
+                let adHocBonus = 0;
+                let adHocDeduction = 0;
+                const employeeAdHoc = adHocInputs.find(input => input.employeeId === employee._id.toString());
+                if (employeeAdHoc) {
+                    adHocBonus = parseFloat(employeeAdHoc.bonusAmount) || 0;
+                    adHocDeduction = parseFloat(employeeAdHoc.deductionAmount) || 0;
+                    if (employeeAdHoc.lopDays !== undefined && employeeAdHoc.lopDays !== '') {
+                        lopDays = parseFloat(employeeAdHoc.lopDays) || 0;
+                    }
+                }
+
                 // 3. Run Calculation Engine
                 const payrollData = employee.calculateSalaryComponents(null, {
                     workingDaysInMonth: daysInMonth,
@@ -130,8 +153,8 @@ export async function POST(request, { params }) {
                 let variablePayTotal = variableInputs.reduce((sum, v) => sum + v.payoutAmount, 0);
 
                 // Adjust final numbers
-                const finalGross = payrollData.totalEarnings + retroEarningTotal + variablePayTotal;
-                const finalDeductions = payrollData.totalDeductions + retroDeductionTotal;
+                const finalGross = payrollData.totalEarnings + retroEarningTotal + variablePayTotal + adHocBonus;
+                const finalDeductions = payrollData.totalDeductions + retroDeductionTotal + adHocDeduction;
                 const finalNet = finalGross - finalDeductions;
 
                 // Paid leaves from attendance
@@ -225,27 +248,52 @@ export async function POST(request, { params }) {
                     });
                 }
 
-                // Add Variable Pay entries
-                if (variableInputs.length > 0) {
-                    variableInputs.forEach(v => {
-                        const name = componentMap[v.componentId.toString()] || "Variable Pay";
-                        payslipData.earnings.push({
-                            type: name,
-                            amount: Math.round(v.payoutAmount),
-                            calculationType: 'performance_linked',
-                            percentage: v.achievementPercentage
-                        });
-                    });
-                }
+                const payslipEarnings = [
+                    ...payrollData.earnings.map(c => ({
+                        type: c.name || c.type,
+                        amount: Math.round(c.calculatedAmount || c.amount)
+                    })),
+                    ...retros.filter(r => r.type === 'Earning').map(r => ({
+                        type: r.componentName + " (Retro)",
+                        amount: Math.round(r.amount)
+                    })),
+                    ...variableInputs.map(v => ({
+                        type: componentMap[v.componentId.toString()] || "Variable Pay",
+                        amount: Math.round(v.payoutAmount)
+                    })),
+                    ...(adHocBonus > 0 ? [{ type: 'Ad-hoc Bonus', amount: Math.round(adHocBonus) }] : [])
+                ];
+
+                const payslipDeductions = [
+                    ...payrollData.deductions.map(c => ({
+                        type: c.name || c.type,
+                        amount: Math.round(c.calculatedAmount || c.amount)
+                    })),
+                    ...retros.filter(r => r.type === 'Deduction').map(r => ({
+                        type: r.componentName + " (Retro)",
+                        amount: Math.round(r.amount)
+                    })),
+                    ...(adHocDeduction > 0 ? [{ type: 'Ad-hoc Deduction', amount: Math.round(adHocDeduction) }] : [])
+                ];
 
                 // Upsert Payslip
-                const existingPayslip = await Payslip.findOne({ employee: employee._id, month: run.month, year: run.year });
-                if (existingPayslip) {
-                    await Payslip.findByIdAndUpdate(existingPayslip._id, payslipData);
-                } else {
-                    const count = await Payslip.countDocuments();
-                    payslipData.payslipId = `PSL${String(count + 1).padStart(6, "0")}`;
-                    await Payslip.create(payslipData);
+                if (payslipData.grossSalary > 0) {
+                    const existingPayslip = await Payslip.findOne({ employee: employee._id, month: run.month, year: run.year });
+                    if (existingPayslip) {
+                        existingPayslip.set({
+                            ...payslipData,
+                            earnings: payslipEarnings,
+                            deductions: payslipDeductions
+                        });
+                        await existingPayslip.save();
+                    } else {
+                        payslipData.payslipId = `PSL${String(nextPayslipNum + processedCount).padStart(6, "0")}`;
+                        await Payslip.create({
+                            ...payslipData,
+                            earnings: payslipEarnings,
+                            deductions: payslipDeductions
+                        });
+                    }
                 }
 
                 // 5. Update Retros to 'Applied'

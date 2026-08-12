@@ -17,9 +17,12 @@ import {
     XCircle,
     PlusCircle,
     Wallet,
-    Info
+    Info,
+    Upload,
+    Download
 } from "lucide-react";
 import { toast } from "react-hot-toast";
+import * as XLSX from "xlsx";
 
 const TabButton = ({ active, onClick, icon, label, count }) => (
     <button
@@ -63,10 +66,106 @@ export default function OrgSettingsPage() {
         budget: 0,
         status: 'Active'
     });
+    const fileRef = React.useRef(null);
+    const [uploadingSettings, setUploadingSettings] = useState(false);
 
     useEffect(() => {
         fetchAllData();
     }, []);
+
+    const handleUploadSettings = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        setUploadingSettings(true);
+        const reader = new FileReader();
+        reader.onload = async (evt) => {
+            try {
+                const wb = XLSX.read(evt.target.result, { type: "binary" });
+                
+                const parseSheet = (sheetName) => {
+                    const ws = wb.Sheets[sheetName];
+                    return ws ? XLSX.utils.sheet_to_json(ws, { defval: "" }) : [];
+                };
+
+                const depts = parseSheet("Departments").map(r => ({ name: r["Name"], code: r["Code"] }));
+                const empTypes = parseSheet("Employee Types").map(r => ({ name: r["Name"] }));
+                const cats = parseSheet("Categories").map(r => ({ name: r["Name"] }));
+                const subCats = parseSheet("Sub Categories").map(r => ({ name: r["Name"] }));
+                const bus = parseSheet("Business Units").map(r => ({ name: r["Name"], code: r["Code"] }));
+                const hrRow = parseSheet("HR Manager")[0] || null;
+                
+                let hrManager = null;
+                if (hrRow && hrRow["First Name"] && hrRow["Email"]) {
+                    hrManager = {
+                        firstName: hrRow["First Name"],
+                        lastName: hrRow["Last Name"],
+                        email: hrRow["Email"],
+                        phone: hrRow["Phone"],
+                        employeeId: hrRow["Employee ID"],
+                        department: hrRow["Department"],
+                        designation: hrRow["Designation"],
+                        basicSalary: hrRow["Basic Salary"] || 0,
+                        panNumber: hrRow["PAN"],
+                        uanNumber: hrRow["UAN"],
+                        aadharNumber: hrRow["Aadhaar Number"],
+                        pfApplicable: hrRow["PF Applicable"] === "Yes",
+                        ptApplicable: hrRow["PT Applicable"] === "Yes",
+                        hra: hrRow["HRA"],
+                        transportAllowance: hrRow["Transport Allowance"],
+                        specialAllowance: hrRow["Special Allowance"],
+                        bankName: hrRow["Bank Name"],
+                        accountNumber: hrRow["Account Number"],
+                        ifscCode: hrRow["IFSC Code"]
+                    };
+                }
+
+                const res = await fetch("/api/org-admin/bulk-upload-settings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        departments: depts,
+                        employeeTypes: empTypes,
+                        categories: cats,
+                        subCategories: subCats,
+                        businessUnits: bus,
+                        hrManager: hrManager
+                    })
+                });
+
+                const result = await res.json();
+                if (result.success) {
+                    toast.success("Settings uploaded successfully!");
+                    fetchAllData();
+                } else {
+                    toast.error(result.message || "Failed to upload settings.");
+                }
+            } catch (err) {
+                toast.error("Error parsing Excel file.");
+                console.error(err);
+            }
+            setUploadingSettings(false);
+            e.target.value = null;
+        };
+        reader.readAsBinaryString(file);
+    };
+
+    const downloadSettingsTemplate = () => {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Name: "IT", Code: "IT01" }]), "Departments");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Name: "Full-Time" }]), "Employee Types");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Name: "Technical" }]), "Categories");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Name: "Software" }]), "Sub Categories");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Name: "HQ", Code: "HQ01" }]), "Business Units");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{
+            "First Name": "Sarah", "Last Name": "Connor", "Email": "hr@company.com", "Phone": "9876543210", "Employee ID": "EMP001",
+            "Department": "Human Resources", "Designation": "HR Manager", "Basic Salary": 50000, 
+            "HRA": 15000, "Transport Allowance": 2000, "Special Allowance": 3000,
+            "PAN": "ABCDE1234F", "UAN": "100000000000", "Aadhaar Number": "123456789012",
+            "PF Applicable": "Yes", "PT Applicable": "Yes", "Bank Name": "SBI", "Account Number": "123456789", "IFSC Code": "SBIN000123"
+        }]), "HR Manager");
+        XLSX.writeFile(wb, "Master_Settings_Template.xlsx");
+    };
 
     const fetchAllData = async () => {
         try {
@@ -311,13 +410,22 @@ export default function OrgSettingsPage() {
                         </p>
                     </div>
 
-                    <button
-                        onClick={handleCreateNew}
-                        className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all scale-100 active:scale-95"
-                    >
-                        <PlusCircle className="w-5 h-5" />
-                        Create New {activeTab === "business-units" ? "Business Unit" : activeTab === "teams" ? "Team" : "Cost Center"}
-                    </button>
+                    <div className="flex items-center gap-3">
+                        <input type="file" accept=".xlsx,.xls" className="hidden" ref={fileRef} onChange={handleUploadSettings} />
+                        <button onClick={downloadSettingsTemplate} className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl font-semibold shadow-sm hover:bg-slate-50 transition-all">
+                            <Download className="w-4 h-4" /> Template
+                        </button>
+                        <button onClick={() => fileRef.current?.click()} disabled={uploadingSettings} className="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 text-white rounded-xl font-bold shadow-lg shadow-emerald-100 hover:bg-emerald-700 transition-all">
+                            <Upload className="w-5 h-5" /> {uploadingSettings ? 'Uploading...' : 'Upload Master Excel'}
+                        </button>
+                        <button
+                            onClick={handleCreateNew}
+                            className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all scale-100 active:scale-95"
+                        >
+                            <PlusCircle className="w-5 h-5" />
+                            Create New {activeTab === "business-units" ? "Business Unit" : activeTab === "teams" ? "Team" : "Cost Center"}
+                        </button>
+                    </div>
                 </div>
 
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50 overflow-hidden">

@@ -3,12 +3,13 @@ import dbConnect from '@/lib/db/connect';
 import PayrollRun from '@/lib/db/models/payroll/PayrollRun';
 import Organization from '@/lib/db/models/crm/organization/Organization';
 import { logActivity } from '@/lib/logger';
+import { withHR } from '@/lib/auth/withAuth';
 
-export async function GET(request) {
+async function getHandler(request) {
     try {
         await dbConnect();
         const { searchParams } = new URL(request.url);
-        const orgId = searchParams.get('orgId');
+        const orgId = request.orgId || searchParams.get('orgId');
         const year = searchParams.get('year');
 
         let filter = {};
@@ -26,11 +27,13 @@ export async function GET(request) {
     }
 }
 
-export async function POST(request) {
+async function postHandler(request) {
     try {
         await dbConnect();
         const body = await request.json();
-        const { month, year, orgId, generatedBy } = body;
+        // Use orgId from the authenticated request session
+        const orgId = request.orgId || body.orgId;
+        const { month, year, generatedBy } = body;
 
         if (!month || !year || !orgId) {
             return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -69,3 +72,6 @@ export async function POST(request) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
+
+export const GET = withHR(getHandler);
+export const POST = withHR(postHandler);

@@ -44,7 +44,7 @@ export async function POST(req) {
         const post = await ShoutOut.create({
             ...body,
             author: decoded.id,
-            announcementByAdmin: decoded.role === 'admin' && body.type === 'announcement'
+            announcementByAdmin: ['admin', 'hr', 'org_admin'].includes(decoded.role) && body.type === 'announcement'
         });
 
         // Trigger email notification for Shout-Outs

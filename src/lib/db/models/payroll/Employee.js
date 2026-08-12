@@ -488,7 +488,7 @@ const employeeSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Active", "Inactive", "Suspended", "Terminated"],
+      enum: ["Active", "Inactive", "Suspended", "Terminated", "PRE_ONBOARDING"],
       default: "Active",
     },
     createdBy: {

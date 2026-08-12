@@ -18,11 +18,11 @@ async function onboardEmployee(req) {
     const body = await req.json();
     const { 
       firstName, lastName, email, phone, 
-      departmentId, designation, dateOfJoining, 
+      departmentId, department, designation, dateOfJoining, 
       shiftId, identityType, identityValue 
     } = body;
 
-    const organizationId = session.organizationId;
+    const organizationId = req.orgId || session.organizationId || session.organization;
     if (!organizationId) {
       return NextResponse.json({ message: "No organization linked" }, { status: 400 });
     }
@@ -37,10 +37,20 @@ async function onboardEmployee(req) {
       return NextResponse.json({ message: "Email already exists in employee records" }, { status: 400 });
     }
 
-    // Auto-generate Employee ID
-    const count = await Employee.countDocuments({ "jobDetails.organizationId": organizationId });
+    // Auto-generate Employee ID safely (prevent duplicates if employees were deleted)
     const empPrefix = "EMP";
-    const employeeId = `${empPrefix}${String(count + 1).padStart(4, "0")}`;
+    const lastEmp = await Employee.findOne({ "jobDetails.organizationId": organizationId })
+      .sort({ createdAt: -1 })
+      .select("employeeId");
+    
+    let nextNumber = 1;
+    if (lastEmp && lastEmp.employeeId && lastEmp.employeeId.startsWith(empPrefix)) {
+      const lastNumber = parseInt(lastEmp.employeeId.replace(empPrefix, ""), 10);
+      if (!isNaN(lastNumber)) {
+        nextNumber = lastNumber + 1;
+      }
+    }
+    const employeeId = `${empPrefix}${String(nextNumber).padStart(4, "0")}`;
 
     // 1. Create Employee Record
     const newEmployee = await Employee.create({
@@ -55,8 +65,8 @@ async function onboardEmployee(req) {
       jobDetails: {
         organizationId,
         departmentId: departmentId || null,
-        department: "Unassigned", // Default fallback for required string field
-        designation,
+        department: department || "Unassigned", // Use provided department string or default
+        designation: designation || "",
         defaultShift: shiftId || null
       },
       salaryDetails: {
@@ -70,7 +80,8 @@ async function onboardEmployee(req) {
         grossSalary: 0
       },
       status: "Active",
-      isCompliant: false
+      isCompliant: false,
+      password: employeeId // Password gets hashed automatically in pre-save middleware
     });
 
     // 2. Generate activation token
@@ -80,7 +91,7 @@ async function onboardEmployee(req) {
     const newUser = await User.create({
       name: `${firstName} ${lastName}`,
       email: email.toLowerCase(),
-      password: crypto.randomBytes(16).toString("hex"),
+      password: employeeId, // Same standard credentials
       role: "employee",
       organizationId,
       status: "pending_activation",
@@ -90,32 +101,27 @@ async function onboardEmployee(req) {
       employeeId: employeeId
     });
 
-    // 4. Send Activation Email
+    // 4. Send Activation Email (or Welcome Email with Credentials)
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
     const activationUrl = `${appUrl}/activate?token=${activationToken}&type=employee`;
 
-    // FOR LOCAL TESTING: Print the link so the user can click it without checking email
-    console.log("\n===========================================================");
-    console.log(`[TESTING] Activation Link for Employee (${email}):`);
-    console.log(activationUrl);
-    console.log("===========================================================\n");
-
     try {
       await sendActivationEmail({
-        to: email,
+        to: email.toLowerCase(),
         name: firstName,
+        companyName: "HRMS Platform", // Can be fetched from org if needed
         activationUrl,
-        companyName: "WorkAxis HRMS"
+        tempPassword: employeeId // Explicitly send the EMP Code so they know their password
       });
-    } catch (emailError) {
-      console.error("Failed to send activation email:", emailError);
+    } catch (emailErr) {
+      console.error("[ONBOARD] Failed to send activation email:", emailErr.message);
     }
 
     return NextResponse.json({ 
-      success: true, 
-      message: "Employee onboarded and activation email sent!",
-      employee: newEmployee
-    });
+      message: "Employee successfully onboarded",
+      employeeId: newEmployee._id,
+      empCode: employeeId
+    }, { status: 201 });
 
   } catch (error) {
     console.error("Onboard employee error:", error);

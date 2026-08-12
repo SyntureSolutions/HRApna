@@ -16,6 +16,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
+import GenerateOfferModal from "./GenerateOfferModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,6 +60,8 @@ export default function ATSSystem() {
     const [view, setView] = useState("board"); // 'board' or 'list'
     const [showScheduleModal, setShowScheduleModal] = useState(false);
     const [schedulingCandidate, setSchedulingCandidate] = useState(null);
+    const [showOfferModal, setShowOfferModal] = useState(false);
+    const [offeringCandidate, setOfferingCandidate] = useState(null);
     const [interviewers, setInterviewers] = useState([]);
 
     const fetchData = useCallback(async () => {
@@ -97,6 +100,25 @@ export default function ATSSystem() {
     };
 
     const updateCandidateStatus = async (candidateId, newStatus) => {
+        if (newStatus === "Offer Sent") {
+            const candidateToOffer = candidates.find(c => c._id === candidateId);
+            setOfferingCandidate(candidateToOffer);
+            setShowOfferModal(true);
+            return;
+        }
+
+        if (newStatus === "Hired") {
+            try {
+                const res = await fetch(`/api/onboarding/accept?candidateId=${candidateId}`, { method: 'POST' });
+                if (!res.ok) throw new Error("Failed to process onboarding");
+                toast.success("Candidate Hired & Onboarding Link Sent!");
+                handleRefresh();
+                return;
+            } catch (err) {
+                return toast.error("Error sending onboarding link.");
+            }
+        }
+
         try {
             // Optimistic update
             const oldCandidates = [...candidates];
@@ -319,6 +341,21 @@ export default function ATSSystem() {
                         onSuccess={() => {
                             setShowScheduleModal(false);
                             fetchData();
+                        }}
+                    />
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+                {showOfferModal && offeringCandidate && (
+                    <GenerateOfferModal
+                        isOpen={showOfferModal}
+                        candidate={offeringCandidate}
+                        onClose={() => { setShowOfferModal(false); setOfferingCandidate(null); }}
+                        onSuccess={() => {
+                            setShowOfferModal(false);
+                            setOfferingCandidate(null);
+                            handleRefresh();
                         }}
                     />
                 )}

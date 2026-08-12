@@ -8,6 +8,8 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import Employee from "@/lib/db/models/payroll/Employee";
+import User from "@/lib/db/models/User";
+import bcrypt from "bcryptjs";
 
 export async function POST(req) {
   try {
@@ -16,6 +18,7 @@ export async function POST(req) {
 
     const {
       token,
+      password,
       panNumber,
       aadharNumber,
       permanentAddress,
@@ -28,17 +31,28 @@ export async function POST(req) {
       return NextResponse.json({ message: "Onboarding token is required." }, { status: 400 });
     }
 
-    // Find employee by token
-    const employee = await Employee.findOne({
-      onboardingToken: token,
-      onboardingTokenExpiry: { $gt: new Date() },
+    if (!password || password.length < 6) {
+      return NextResponse.json({ message: "Password must be at least 6 characters." }, { status: 400 });
+    }
+
+    // Find User by token
+    const user = await User.findOne({
+      activationToken: token,
+      activationTokenExpiry: { $gt: new Date() },
     });
 
-    if (!employee) {
+    if (!user) {
       return NextResponse.json(
         { message: "Invalid or expired onboarding link. Please contact HR." },
         { status: 400 }
       );
+    }
+
+    // Find corresponding employee
+    const employee = await Employee.findOne({ "personalDetails.email": user.email });
+    
+    if (!employee) {
+      return NextResponse.json({ message: "Employee record not found." }, { status: 404 });
     }
 
     if (employee.status === "Active" || employee.onboardingStage === "completed") {
@@ -49,9 +63,9 @@ export async function POST(req) {
     }
 
     // Validate minimum required fields
-    if (!panNumber || !aadharNumber || !permanentAddress || !bankDetails || !emergencyContact) {
+    if (!panNumber || !aadharNumber || !permanentAddress || !bankDetails) {
       return NextResponse.json(
-        { message: "Please fill in all required fields: PAN, Aadhaar, address, bank details, and emergency contact." },
+        { message: "Please fill in all required fields: PAN, Aadhaar, address, and bank details." },
         { status: 400 }
       );
     }
@@ -69,14 +83,33 @@ export async function POST(req) {
       documents: documents || {},
     };
 
+    // Update employee fields
     employee.onboardingStage = "kyc_submitted";
     employee.status = "PRE_ONBOARDING"; // Still pending HR verification
+    
+    // Write actual bank details to core employee model, overriding the "PENDING" placeholders
+    if (bankDetails) {
+      employee.salaryDetails = employee.salaryDetails || {};
+      employee.salaryDetails.bankAccount = {
+        accountNumber: bankDetails.accountNumber || "",
+        bankName: bankDetails.bankName || "",
+        ifscCode: bankDetails.ifscCode || "",
+        branch: bankDetails.branch || "",
+      };
+    }
 
-    // Clear the token so it can't be reused
-    employee.onboardingToken = null;
-    employee.onboardingTokenExpiry = null;
-
+    // Hash password before saving to User and Employee
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+    
+    employee.password = hashedPassword;
     await employee.save();
+
+    // Update user password and clear token
+    user.password = hashedPassword;
+    user.activationToken = null;
+    user.activationTokenExpiry = null;
+    await user.save();
 
     return NextResponse.json({
       message: "Onboarding data submitted successfully. HR will verify and activate your account shortly.",
@@ -102,18 +135,27 @@ export async function GET(req) {
       return NextResponse.json({ message: "Token is required." }, { status: 400 });
     }
 
-    const employee = await Employee.findOne({
-      onboardingToken: token,
-      onboardingTokenExpiry: { $gt: new Date() },
-    })
+    const user = await User.findOne({
+      activationToken: token,
+      activationTokenExpiry: { $gt: new Date() },
+    });
+
+    if (!user) {
+      return NextResponse.json(
+        { message: "Invalid or expired onboarding link. Please contact HR." },
+        { status: 400 }
+      );
+    }
+
+    const employee = await Employee.findOne({ "personalDetails.email": user.email })
       .select("personalDetails.firstName personalDetails.lastName personalDetails.email jobDetails.department jobDetails.designation jobDetails.organizationId status onboardingStage")
       .populate("jobDetails.organizationId", "companyName logo")
       .lean();
 
     if (!employee) {
       return NextResponse.json(
-        { message: "Invalid or expired onboarding link. Please contact HR." },
-        { status: 400 }
+        { message: "Employee record not found." },
+        { status: 404 }
       );
     }
 

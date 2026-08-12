@@ -10,10 +10,30 @@ const offerLetterSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    department: {
+        type: String
+    },
     salary: {
-        amount: Number,
+        amount: Number, // Total CTC
         currency: { type: String, default: 'INR' },
-        frequency: { type: String, default: 'Yearly' }
+        frequency: { type: String, default: 'Yearly' },
+        breakdown: {
+            basic: Number,
+            hra: Number,
+            travelAllowance: Number,
+            otherAllowance: Number,
+            pfApplicable: Boolean,
+            ptApplicable: Boolean
+        }
+    },
+    preOnboardingRules: {
+        workingHours: { type: Number, default: 9 },
+        attendanceRequired: { type: Boolean, default: true },
+        leaveQuotas: {
+            casual: { type: Number, default: 12 },
+            sick: { type: Number, default: 12 },
+            privilege: { type: Number, default: 0 }
+        }
     },
     joiningDate: {
         type: Date,

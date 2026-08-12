@@ -28,8 +28,8 @@ const organizationSchema = new mongoose.Schema(
     },
      status: {
     type: String,
-    enum: ["Active", "Inactive"], // Uses capitalized
-    default: "Active",
+    enum: ["Active", "Inactive", "Pending", "Rejected"], // Uses capitalized
+    default: "Pending",
   },
     website: String,
     memberCount: {

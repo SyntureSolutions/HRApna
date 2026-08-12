@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import toast from "react-hot-toast";
+import * as XLSX from "xlsx";
+import { Upload } from "lucide-react";
 
 // The modules available in our system
 const SYSTEM_MODULES = [
@@ -23,6 +25,7 @@ const SYSTEM_MODULES = [
 export default function UserManagementPage() {
   const { user } = useSession();
   const [activeTab, setActiveTab] = useState("employees"); // 'employees' or 'sales'
+  const fileRef = React.useRef(null);
 
   // Standard Users State
   const [users, setUsers] = useState([]);
@@ -58,6 +61,8 @@ export default function UserManagementPage() {
     fetchUsers();
     fetchSalesUsers();
   }, []);
+
+
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -255,9 +260,12 @@ export default function UserManagementPage() {
           <h1 className="text-3xl font-bold text-slate-900">User Access & Permissions</h1>
           <p className="text-slate-600">Assign roles and configure granular module access rights.</p>
         </div>
-        <Button onClick={() => setIsCreating(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-          + Add {activeTab === 'sales' ? 'Sales User' : 'Employee'}
-        </Button>
+        <div className="flex gap-3">
+
+          <Button onClick={() => setIsCreating(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            + Add {activeTab === 'sales' ? 'Sales User' : 'Employee'}
+          </Button>
+        </div>
       </div>
 
       <div className="flex gap-4 border-b border-slate-200">

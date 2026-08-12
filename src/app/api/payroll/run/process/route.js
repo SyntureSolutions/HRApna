@@ -58,11 +58,16 @@ export async function POST(request) {
       let presentDays = 0;
       let absentDays = 0;
       let paidLeaveDays = 0;
+      let totalOvertimeHours = 0;
 
       attendanceRecords.forEach(record => {
         if (record.status === 'Present') presentDays++;
         else if (record.status === 'Absent') absentDays++;
         else if (record.status === 'Leave' || record.status === 'On Leave') paidLeaveDays++;
+        
+        if (record.overtimeHours) {
+          totalOvertimeHours += record.overtimeHours;
+        }
       });
 
       const lopDays = absentDays;
@@ -97,6 +102,19 @@ export async function POST(request) {
         earnings.push({ type: "Expense Reimbursement", amount: totalReimbAmount, calculationType: "computed" });
       }
 
+      let totalOTAmount = 0;
+      if (emp.otApplicable === 'yes' && totalOvertimeHours > 0) {
+        const stdBasic = calculated.standardBasic || 0;
+        const workingHours = emp.workingHr || 9;
+        const hourlyRate = stdBasic / (totalDaysInMonth * workingHours);
+        const otMultiplier = 1.5;
+        totalOTAmount = Math.round(hourlyRate * otMultiplier * totalOvertimeHours);
+        
+        if (totalOTAmount > 0) {
+          earnings.push({ type: `Overtime Pay (${totalOvertimeHours} hrs @ 1.5x)`, amount: totalOTAmount, calculationType: "computed" });
+        }
+      }
+
       // 6. Build Deductions Array
       const deductions = calculated.deductions.map(d => ({
         type: d.name,
@@ -108,7 +126,8 @@ export async function POST(request) {
       // Otherwise it would be a double deduction! We just track lopDays in the payslip metadata.
 
       const totalDeductions = calculated.totalDeductions;
-      const netSalary = calculated.netSalary + totalReimbAmount;
+      const netSalary = calculated.netSalary + totalReimbAmount + totalOTAmount;
+      const finalGrossSalary = calculated.totalEarnings + totalOTAmount;
 
       const payslipId = `PS-${year}${String(month).padStart(2, '0')}-${emp.employeeId}`;
 
@@ -118,7 +137,7 @@ export async function POST(request) {
         month,
         year,
         basicSalary: calculated.basicSalary,
-        grossSalary: calculated.totalEarnings,
+        grossSalary: finalGrossSalary,
         totalDeductions: totalDeductions,
         netSalary: netSalary,
         workingDays: totalDaysInMonth,
@@ -131,6 +150,9 @@ export async function POST(request) {
         organizationName: 'MVP Company', // Fallback, could fetch org name
         salaryType: calculated.salaryType || 'monthly',
         generatedBy: generatedBy || null,
+        isPFApplicable: emp.pfApplicable === 'yes',
+        isESICApplicable: emp.esicApplicable === 'yes',
+        isPTApplicable: deductions.some(d => d.name === 'Professional Tax (PT)'),
         earnings,
         deductions
       });

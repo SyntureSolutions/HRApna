@@ -35,7 +35,7 @@ export async function GET(request) {
       // ESIC is calculated on Gross wages (capped at 21000 usually, but ECR needs the actual wage paid)
       const esicWages = payslip.grossSalary || 0;
       
-      const employeeContribution = payslip.esicDetails?.employeeContribution || 0;
+      const employeeContribution = payslip.deductions?.find(d => d.name === 'Employee State Insurance (ESIC)' || d.type?.includes('ESIC'))?.amount || 0;
       const noOfDays = payslip.presentDays || 0;
 
       // Reason code is required if noOfDays is 0
@@ -49,6 +49,7 @@ export async function GET(request) {
         ipName: name,
         noOfDays: noOfDays,
         totalWages: esicWages,
+        employeeContribution: employeeContribution,
         reasonCode: reasonCode,
         lastWorkingDay: "" // Usually blank unless they left
       };

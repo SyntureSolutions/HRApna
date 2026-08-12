@@ -32,7 +32,7 @@ export async function GET(request) {
       const name = `${personal.firstName || ""} ${personal.lastName || ""}`.trim();
       const code = emp.employeeId || "";
 
-      const ptDeduction = payslip.ptDetails?.ptAmount || 0;
+      const ptDeduction = payslip.deductions?.find(d => d.name === 'Professional Tax (PT)' || d.type === 'Professional Tax' || d.type?.includes('PT'))?.amount || 0;
       const ptWages = payslip.grossSalary || 0;
 
       // Ensure we only return rows where PT was actually deducted (or applicable)

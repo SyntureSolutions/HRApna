@@ -27,6 +27,15 @@ import { exportToExcel } from "@/utils/exportToExcel";
 import toast, { Toaster } from "react-hot-toast";
 
 export default function AttendanceDashboard() {
+  const formatHours = (decimalHours) => {
+    if (!decimalHours) return "0m";
+    const hrs = Math.floor(decimalHours);
+    const mins = Math.round((decimalHours - hrs) * 60);
+    if (hrs === 0) return `${mins}m`;
+    if (mins === 0) return `${hrs}h`;
+    return `${hrs}h ${mins}m`;
+  };
+
   const router = useRouter();
   const [attendance, setAttendance] = useState([]);
   const [selectedDate, setSelectedDate] = useState(
@@ -1179,7 +1188,7 @@ export default function AttendanceDashboard() {
                                   )}
                                   {record.totalHours > 0 && (
                                     <p className="text-sm text-blue-600 font-medium">
-                                      {record.totalHours}h
+                                      {formatHours(record.totalHours)}
                                     </p>
                                   )}
                                   {record.dayType && (
@@ -1253,7 +1262,7 @@ export default function AttendanceDashboard() {
                           )}
                           {record.totalHours > 0 && (
                             <p className="text-sm text-blue-600 font-medium">
-                              {record.totalHours}h
+                              {formatHours(record.totalHours)}
                             </p>
                           )}
                           {record.dayType && (

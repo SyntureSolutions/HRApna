@@ -38,6 +38,10 @@ const organizationSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    name: {
+      type: String,
+      trim: true,
+    },
     gst: {
       type: String,
       trim: true,
@@ -89,6 +93,10 @@ const organizationSchema = new mongoose.Schema(
       type: String,
       enum: ["1-10", "11-50", "51-200", "201-500", "500+"],
       default: "11-50",
+    },
+    memberCount: {
+      type: Number,
+      default: 0,
     },
 
     // Logo

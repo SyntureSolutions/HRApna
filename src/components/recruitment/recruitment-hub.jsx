@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
     Briefcase, Users, UserPlus, FileCheck,
-    Search, Plus, Filter, MoreVertical,
+    Search, Plus, Filter, MoreVertical, Trash2,
     Clock, MapPin, Building2, TrendingUp,
     ChevronRight, ArrowUpRight, Loader2,
     Calendar, CheckCircle2, XCircle, AlertCircle,
@@ -61,6 +61,21 @@ export default function RecruitmentHub() {
             toast.error("Failed to load recruitment data");
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleDeleteJob = async (jobId) => {
+        if (!confirm("Are you sure you want to delete this job opening? This action cannot be undone.")) return;
+        try {
+            const res = await fetch(`/api/recruitment/jobs?id=${jobId}`, { method: 'DELETE' });
+            if (res.ok) {
+                toast.success("Job opening deleted");
+                fetchRecruitmentData();
+            } else {
+                toast.error("Failed to delete job");
+            }
+        } catch (error) {
+            toast.error("Error deleting job");
         }
     };
 
@@ -163,6 +178,7 @@ export default function RecruitmentHub() {
                         <JobBoard
                             jobs={jobs}
                             onRefresh={fetchRecruitmentData}
+                            onDeleteJob={handleDeleteJob}
                             onViewPipeline={(jobId, jobTitle) => {
                                 setPipelineFilter({ jobId, jobTitle });
                                 setActiveTab("candidates");
@@ -247,7 +263,7 @@ export default function RecruitmentHub() {
     );
 }
 
-function JobBoard({ jobs, onRefresh, onViewPipeline }) {
+function JobBoard({ jobs, onRefresh, onViewPipeline, onDeleteJob }) {
     if (jobs.length === 0) {
         return (
             <div className="text-center py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200">
@@ -272,7 +288,13 @@ function JobBoard({ jobs, onRefresh, onViewPipeline }) {
                             </span>
                             <h4 className="text-lg font-black text-slate-900 mt-2">{job.title}</h4>
                         </div>
-                        <button className="p-2 hover:bg-slate-50 rounded-xl text-slate-400"><MoreVertical className="w-4 h-4" /></button>
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); onDeleteJob(job._id); }}
+                            className="p-2 hover:bg-rose-50 rounded-xl text-slate-300 hover:text-rose-500 transition-colors tooltip-trigger relative group/del"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                            <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded opacity-0 group-hover/del:opacity-100 transition-opacity whitespace-nowrap">Delete Job</span>
+                        </button>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4 mb-6">

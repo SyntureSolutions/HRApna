@@ -7,6 +7,7 @@
  * PATCH  /api/admin/organizations/[id]   — approve / reject / deactivate
  */
 import { NextResponse } from "next/server";
+export const dynamic = 'force-dynamic';
 import dbConnect from "@/lib/db/connect";
 import Organization from "@/lib/db/models/Organization";
 import User from "@/lib/db/models/User";

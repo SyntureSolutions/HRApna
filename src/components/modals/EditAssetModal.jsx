@@ -5,6 +5,9 @@ import { toast } from "sonner";
 
 export default function EditAssetModal({ isOpen, onClose, onSuccess, asset }) {
     const isMounted = useRef(false);
+    const [employees, setEmployees] = useState([]);
+    const [isLoadingData, setIsLoadingData] = useState(false);
+    
     const [formData, setFormData] = useState({
         name: "",
         assetId: "",
@@ -18,8 +21,35 @@ export default function EditAssetModal({ isOpen, onClose, onSuccess, asset }) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
 
+    // Fetch employees on mount
     useEffect(() => {
         isMounted.current = true;
+        if (isOpen) {
+            fetchEmployees();
+        }
+        return () => { isMounted.current = false; };
+    }, [isOpen]);
+
+    const fetchEmployees = async () => {
+        setIsLoadingData(true);
+        try {
+            const res = await fetch("/api/payroll/employees?limit=1000");
+            if (res.ok) {
+                const data = await res.json();
+                if (isMounted.current) {
+                    setEmployees(data.employees || []);
+                }
+            }
+        } catch (err) {
+            console.error("Error fetching employees:", err);
+        } finally {
+            if (isMounted.current) {
+                setIsLoadingData(false);
+            }
+        }
+    };
+
+    useEffect(() => {
         if (asset) {
             setFormData({
                 name: asset.name || "",
@@ -29,10 +59,9 @@ export default function EditAssetModal({ isOpen, onClose, onSuccess, asset }) {
                 purchaseDate: asset.purchaseDate ? new Date(asset.purchaseDate).toISOString().split('T')[0] : "",
                 description: asset.description || "",
                 status: asset.status || "",
-                assignedTo: asset.assignedTo?._id || asset.assignedTo || "",
+                assignedTo: asset.assignedTo?.employeeId || asset.assignedTo || "",
             });
         }
-        return () => { isMounted.current = false; };
     }, [asset]);
 
     const handleChange = (e) => {
@@ -41,33 +70,27 @@ export default function EditAssetModal({ isOpen, onClose, onSuccess, asset }) {
     };
 
     const handleSubmit = async () => {
-        console.log("Submit started", formData);
         try {
             setIsSubmitting(true);
             setError("");
 
-            console.log(`Sending PUT to /api/assets/${asset._id}`);
             const res = await fetch(`/api/assets/${asset._id}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(formData),
             });
-            console.log("Response received", res.status);
 
             if (!res.ok) {
                 const data = await res.json();
                 throw new Error(data.error || "Failed to update asset");
             }
 
-            console.log("Update success");
             onClose(); // Close modal first
             onSuccess(); // Trigger refresh
             toast.success("Asset updated successfully");
         } catch (err) {
-            console.error("Update error", err);
             if (isMounted.current) setError(err.message);
         } finally {
-            console.log("Finally block - stopping loading");
             if (isMounted.current) setIsSubmitting(false);
         }
     };
@@ -108,7 +131,7 @@ export default function EditAssetModal({ isOpen, onClose, onSuccess, asset }) {
                     </button>
                 </div>
 
-                <div className="p-6 space-y-4">
+                <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                     {error && (
                         <div className="p-3 bg-red-50 text-red-700 rounded-lg flex items-center gap-2 text-sm">
                             <AlertCircle size={16} />
@@ -169,10 +192,21 @@ export default function EditAssetModal({ isOpen, onClose, onSuccess, asset }) {
                         <textarea name="description" value={formData.description} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-24" />
                     </div>
 
-                    {/* Simple Assignment - Ideally this would be a searchable dropdown */}
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">Assigned To (Employee ID)</label>
-                        <input name="assignedTo" value={formData.assignedTo} onChange={handleChange} placeholder="Enter Employee MongoDB ID" className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                        <label className="text-sm font-medium text-gray-700">Assigned To (Employee)</label>
+                        <select 
+                            name="assignedTo" 
+                            value={formData.assignedTo} 
+                            onChange={handleChange} 
+                            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"
+                        >
+                            <option value="">-- Unassigned --</option>
+                            {employees.map(emp => (
+                                <option key={emp.employeeId} value={emp.employeeId}>
+                                    {emp.personalDetails?.firstName} {emp.personalDetails?.lastName} ({emp.employeeId})
+                                </option>
+                            ))}
+                        </select>
                         <p className="text-xs text-gray-500">Leave empty to unassign</p>
                     </div>
 
@@ -187,7 +221,7 @@ export default function EditAssetModal({ isOpen, onClose, onSuccess, asset }) {
                         <button onClick={onClose} className="px-4 py-2 text-gray-700 font-medium hover:bg-gray-50 rounded-lg transition-colors">
                             Cancel
                         </button>
-                        <button onClick={handleSubmit} disabled={isSubmitting} className="px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <button onClick={handleSubmit} disabled={isSubmitting || isLoadingData} className="px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                             {isSubmitting ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
                             Update Asset
                         </button>

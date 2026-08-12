@@ -476,8 +476,8 @@ export async function POST(request) {
     const isAttendanceOnly = cleanedBody.role === 'attendance_only';
 
     // Prepare employee data
-    // Auto-generate password
-    const generatedPassword = "Welcome@123";
+    // Auto-generate password if not provided
+    const generatedPassword = cleanedBody.password || "Welcome@123";
 
     // Prepare employee data
     const employeeData = {
@@ -586,13 +586,13 @@ export async function POST(request) {
         initialLeaves.push({
           employeeId: employee._id,
           leaveTypeCode: key, // 'Casual', 'Sick', 'Earned'
-          transactionType: 'Credit',
-          amount: employeeData.leaveQuotas[key],
+          transactionType: 'Accrual',
+          days: employeeData.leaveQuotas[key],
+          balanceBefore: 0,
           balanceAfter: employeeData.leaveQuotas[key],
-          description: 'Initial Quota Allocation',
+          remarks: 'Initial Quota Allocation',
           effectiveDate: new Date(),
-          referenceId: employee._id,
-          referenceModel: 'Employee'
+          referenceId: employee._id
         });
       }
     }

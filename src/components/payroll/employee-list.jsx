@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { exportToExcel } from '@/utils/exportToExcel';
 import toast, { Toaster } from 'react-hot-toast';
 import Link from 'next/link';
+import QuickOnboardModal from './QuickOnboardModal';
 
 export default function EmployeeList() {
   const [employees, setEmployees] = useState([]);
@@ -26,6 +27,7 @@ export default function EmployeeList() {
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [error, setError] = useState(null);
   const [exportLoading, setExportLoading] = useState(false);
+  const [isQuickOnboardOpen, setIsQuickOnboardOpen] = useState(false);
 
   // Lifecycle Modal State
   const [lifecycleModal, setLifecycleModal] = useState({
@@ -573,6 +575,7 @@ export default function EmployeeList() {
   return (
     <div className="min-h-screen bg-slate-50">
       <Toaster />
+      <QuickOnboardModal isOpen={isQuickOnboardOpen} onClose={() => setIsQuickOnboardOpen(false)} />
       {/* Header */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6 py-6">
@@ -608,6 +611,13 @@ export default function EmployeeList() {
                 <Upload className="w-4 h-4" />
                 Bulk Upload
               </Link>
+              <button
+                onClick={() => setIsQuickOnboardOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg font-medium transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Import Candidate
+              </button>
               <Link
                 href="/payroll/employees/new"
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors shadow-sm shadow-indigo-200"

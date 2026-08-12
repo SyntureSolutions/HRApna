@@ -1,16 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   Plus, Edit2, Trash2, Eye, Search, Filter,
   Building2, Users, MapPin, Phone, Mail, Calendar,
   X, Save, ArrowLeft, ExternalLink, ChevronDown, Check,
   RefreshCw, FilterX, AlertCircle, CheckCircle, TrendingUp,
-  ChevronLeft, ChevronRight, MoreHorizontal
+  ChevronLeft, ChevronRight, MoreHorizontal, Upload
 } from 'lucide-react';
 import { useValidation } from '@/hooks/useValidation';
 import { Skeleton } from '@/components/ui/skeleton';
+import * as XLSX from 'xlsx';
+import toast from 'react-hot-toast';
 
 const API_URL = '/api/crm/organizations';
 
@@ -40,6 +42,8 @@ export default function OrganizationsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [uploadingOrgs, setUploadingOrgs] = useState(false);
+  const fileRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [view, setView] = useState('list');
@@ -119,6 +123,84 @@ export default function OrganizationsPage() {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
     validateField(name, value);
+  };
+
+  const handleBulkUploadOrgs = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploadingOrgs(true);
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const wb = XLSX.read(evt.target.result, { type: "binary" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const data = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+        if (!data.length) {
+          toast.error("Excel file is empty");
+          return;
+        }
+
+        const formatted = data.map(row => {
+          const norm = {};
+          Object.keys(row).forEach(k => { norm[k.toLowerCase().replace(/\s+/g, "")] = row[k]; });
+          return {
+            name: norm.orgname || norm.organizationname || norm.companyname || "",
+            adminName: norm.adminname || "",
+            adminEmail: norm.adminemail || norm.email || "",
+            industry: norm.industry || "",
+            location: norm.location || "",
+            establishedYear: norm.establishedyear || norm.estdate || "",
+            phone: norm.phone || "",
+          };
+        }).filter(r => r.name && r.adminEmail);
+
+        const res = await fetch("/api/crm/bulk-upload-orgs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ organizations: formatted }),
+        });
+        const result = await res.json();
+        if (result.success) {
+          if (result.created > 0) {
+            toast.success(`Successfully created ${result.created} organizations!`);
+          }
+          if (result.errors?.length > 0) {
+            toast.error(`${result.skipped || result.errors.length} skipped. ${result.errors[0].reason}`);
+            console.log("Upload Errors:", result.errors);
+          } else if (result.created === 0) {
+            toast.error("No organizations were created. Please check your data.");
+          }
+          fetchOrganizations({ page: 1 });
+        } else {
+          toast.error(result.message || "Failed to upload organizations");
+        }
+      } catch (err) {
+        toast.error("Failed to parse Excel file");
+      }
+      setUploadingOrgs(false);
+      e.target.value = null; // reset
+    };
+    reader.readAsBinaryString(file);
+  };
+
+  const downloadOrgTemplate = () => {
+    const templateData = [
+      {
+        "Organization Name": "TechCorp Inc",
+        "Admin Name": "John Doe",
+        "Admin Email": "admin@techcorp.com",
+        "Industry": "Technology",
+        "Location": "New York",
+        "Est Date": "2020",
+        "Phone": "1234567890"
+      }
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Organizations");
+    XLSX.writeFile(wb, "Organizations_Bulk_Upload_Template.xlsx");
   };
 
   const resetForm = () => {
@@ -266,7 +348,7 @@ export default function OrganizationsPage() {
       setSelectedOrganization(fullOrg);
 
       setFormData({
-        name: fullOrg.name || '',
+        name: fullOrg.name || fullOrg.companyName || '',
         description: fullOrg.description || '',
         email: fullOrg.email || '',
         phone: fullOrg.phone || '',
@@ -305,15 +387,31 @@ export default function OrganizationsPage() {
 
   const hasActiveFilters = debouncedSearch || statusFilter !== 'all';
 
-  const StatusPill = ({ status }) => (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border ${status === 'Active'
-      ? 'bg-green-50 text-green-700 border-green-200'
-      : 'bg-red-50 text-red-700 border-red-200'
-      }`}>
-      <div className={`w-1.5 h-1.5 rounded-full ${status === 'Active' ? 'bg-green-500' : 'bg-red-500'}`}></div>
-      {status}
-    </span>
-  );
+  const StatusPill = ({ status }) => {
+    const s = status?.toUpperCase() || '';
+    let colorClass = 'bg-slate-50 text-slate-700 border-slate-200';
+    let dotClass = 'bg-slate-500';
+    
+    if (s === 'ACTIVE') {
+      colorClass = 'bg-green-50 text-green-700 border-green-200';
+      dotClass = 'bg-green-500';
+    } else if (s === 'INACTIVE' || s === 'REJECTED') {
+      colorClass = 'bg-red-50 text-red-700 border-red-200';
+      dotClass = 'bg-red-500';
+    } else if (s === 'PENDING' || s === 'PENDING_APPROVAL') {
+      colorClass = 'bg-orange-50 text-orange-700 border-orange-200';
+      dotClass = 'bg-orange-500';
+    }
+    
+    const displayStatus = (status || '').toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    
+    return (
+      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border ${colorClass}`}>
+        <div className={`w-1.5 h-1.5 rounded-full ${dotClass}`}></div>
+        {displayStatus}
+      </span>
+    );
+  };
 
   const Pagination = () => {
     const { pages, page, total, limit } = pagination;
@@ -497,16 +595,34 @@ export default function OrganizationsPage() {
               </div>
             </div>
             {view === 'list' && (
-              <button
-                onClick={() => {
-                  resetForm();
-                  setView('create');
-                }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg font-medium transition-colors shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                Add Organization
-              </button>
+              <div className="flex gap-2">
+                <input type="file" accept=".xlsx,.csv" className="hidden" ref={fileRef} onChange={handleBulkUploadOrgs} />
+                <button
+                  onClick={downloadOrgTemplate}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-lg font-medium transition-colors shadow-sm"
+                >
+                  <Upload className="w-4 h-4" />
+                  Template
+                </button>
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploadingOrgs}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-50 border border-indigo-100 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium transition-colors shadow-sm"
+                >
+                  <Upload className="w-4 h-4" />
+                  {uploadingOrgs ? "Uploading..." : "Import Orgs Excel"}
+                </button>
+                <button
+                  onClick={() => {
+                    resetForm();
+                    setView('create');
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg font-medium transition-colors shadow-sm"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Organization
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -689,11 +805,19 @@ export default function OrganizationsPage() {
                           <div className="p-6">
                             <div className="flex items-start justify-between mb-4">
                               <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 bg-indigo-500 rounded-xl flex items-center justify-center shadow-sm">
-                                  <Building2 className="w-6 h-6 text-white" />
-                                </div>
+                                {org.logo ? (
+                                  <img 
+                                    src={org.logo} 
+                                    alt={org.name || org.companyName} 
+                                    className="w-12 h-12 rounded-xl object-cover shadow-sm border border-slate-200 bg-white p-1" 
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 bg-indigo-500 rounded-xl flex items-center justify-center shadow-sm">
+                                    <Building2 className="w-6 h-6 text-white" />
+                                  </div>
+                                )}
                                 <div className="flex-1">
-                                  <h3 className="font-semibold text-slate-900 text-sm">{org.name}</h3>
+                                  <h3 className="font-semibold text-slate-900 text-sm">{org.name || org.companyName}</h3>
                                   <p className="text-xs text-slate-500 mt-0.5">{org.memberCount} members</p>
                                 </div>
                               </div>
@@ -787,7 +911,7 @@ export default function OrganizationsPage() {
                               </div>
                             )}
                             <div>
-                              <h2 className="text-xl font-bold text-slate-900">{selectedOrganization?.name}</h2>
+                              <h2 className="text-xl font-bold text-slate-900">{selectedOrganization?.name || selectedOrganization?.companyName}</h2>
                               <StatusPill status={selectedOrganization?.status} />
                             </div>
                           </div>

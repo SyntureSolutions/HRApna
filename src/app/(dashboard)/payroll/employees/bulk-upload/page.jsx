@@ -10,14 +10,20 @@ import Link from "next/link";
 
 const REQUIRED_FIELDS = ["employeeId", "firstName", "lastName", "email", "phone", "department", "designation", "dateOfJoining"];
 const ALL_FIELDS = [
-  ...REQUIRED_FIELDS, "gender", "branch", "shift", "bankName", "accountNumber", "ifscCode", "reportingManagerEmail", "employeeType"
+  ...REQUIRED_FIELDS, "gender", "branch", "shift", "bankName", "accountNumber", "ifscCode", "reportingManagerEmail", "employeeType",
+  "basicSalary", "hra", "transportAllowance", "specialAllowance", "pfApplicable", "esicApplicable", "ptApplicable", "lwfApplicable", "taxRegime", "panNumber", "uanNumber", "aadharNumber",
+  "probation", "category", "gratuityApplicable", "biometricDeviceId", "businessUnit", "team"
 ];
 
 const EMPTY_ROW = () => ({
   employeeId: "", firstName: "", lastName: "", email: "", phone: "",
   gender: "Male", dateOfJoining: "", branch: "", department: "",
   designation: "", shift: "", bankName: "", accountNumber: "", ifscCode: "",
-  reportingManagerEmail: "", employeeType: "Full-Time",
+  reportingManagerEmail: "", employeeType: "Full-Time", category: "",
+  businessUnit: "", team: "",
+  basicSalary: 0, hra: 0, transportAllowance: 0, specialAllowance: 0, pfApplicable: true, esicApplicable: false, ptApplicable: true,
+  lwfApplicable: true, taxRegime: "new", panNumber: "", uanNumber: "", aadharNumber: "",
+  probation: "no", gratuityApplicable: "no", biometricDeviceId: ""
 });
 
 export default function BulkUploadPage() {
@@ -63,6 +69,24 @@ export default function BulkUploadPage() {
             ifscCode: norm.ifsccode || norm.ifsc || "",
             reportingManagerEmail: norm.reportingmanageremail || norm.manageremail || "",
             employeeType: norm.employeetype || norm.type || "Full-Time",
+            basicSalary: Number(norm.basicsalary) || 0,
+            hra: Number(norm.hra) || 0,
+            transportAllowance: Number(norm.transportallowance) || Number(norm.transport) || 0,
+            specialAllowance: Number(norm.specialallowance) || Number(norm.special) || 0,
+            pfApplicable: norm.pfapplicable?.toString().toLowerCase() === "no" ? false : true,
+            esicApplicable: norm.esicapplicable?.toString().toLowerCase() === "yes" ? true : false,
+            ptApplicable: norm.ptapplicable?.toString().toLowerCase() === "no" ? false : true,
+            lwfApplicable: norm.lwfapplicable?.toString().toLowerCase() === "no" ? false : true,
+            taxRegime: norm.taxregime || "new",
+            panNumber: norm.pan || norm.pannumber || "",
+            uanNumber: norm.uan || norm.uannumber || "",
+            aadharNumber: norm.aadhar || norm.aadharnumber || norm.aadhaar || "",
+            probation: norm.probation?.toString().toLowerCase() === "yes" ? "yes" : "no",
+            category: norm.category || "",
+            businessUnit: norm.businessunit || norm.bu || "",
+            team: norm.team || "",
+            gratuityApplicable: norm.gratuityapplicable?.toString().toLowerCase() === "yes" ? "yes" : "no",
+            biometricDeviceId: norm.biometricdeviceid || norm.biometric || "",
           };
         });
 
@@ -91,13 +115,31 @@ export default function BulkUploadPage() {
         "First Name": "Amit",
         "Last Name": "Sharma",
         "Email": "amit@company.com",
-        "Mobile": "9876543210",
+        "Phone": "9876543210",
         "Gender": "Male",
-        "Joining Date": "2026-01-01",
+        "Date of Joining": "2026-01-01",
         "Branch": "Pune",
+        "Business Unit": "HQ",
         "Department": "IT",
+        "Team": "Development",
         "Designation": "Developer",
-        "Shift": "General",
+        "Employee Type": "Full-Time",
+        "Category": "Permanent",
+        "Probation": "No",
+        "Biometric Device ID": "BIO-001",
+        "Basic Salary": 25000,
+        "HRA": 12500,
+        "Transport Allowance": 1600,
+        "Special Allowance": 10900,
+        "PF Applicable": "Yes",
+        "ESIC Applicable": "No",
+        "PT Applicable": "Yes",
+        "LWF Applicable": "Yes",
+        "Gratuity Applicable": "Yes",
+        "Tax Regime": "new",
+        "PAN": "ABCDE1234F",
+        "Aadhaar Number": "123456789012",
+        "UAN": "100000000000",
         "Bank Name": "SBI",
         "Account Number": "1234567890",
         "IFSC Code": "SBIN0001234",
@@ -152,6 +194,7 @@ export default function BulkUploadPage() {
       const res = await fetch("/api/hr/bulk-upload-employees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ employees: rows }),
       });
       const data = await res.json();
@@ -286,9 +329,23 @@ export default function BulkUploadPage() {
                 <th className="text-left px-4 py-3 whitespace-nowrap">Gender</th>
                 <th className="text-left px-4 py-3 whitespace-nowrap">Joining Date*</th>
                 <th className="text-left px-4 py-3 whitespace-nowrap">Branch</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Business Unit</th>
                 <th className="text-left px-4 py-3 whitespace-nowrap">Department*</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Team</th>
                 <th className="text-left px-4 py-3 whitespace-nowrap">Designation*</th>
                 <th className="text-left px-4 py-3 whitespace-nowrap">Shift</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Employee Type</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Category</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Probation</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Biometric ID</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Basic Salary</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">HRA</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Transport Allowance</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Special Allowance</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Aadhaar</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">PAN</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">UAN</th>
+                <th className="text-left px-4 py-3 whitespace-nowrap">Gratuity App.</th>
                 <th className="text-left px-4 py-3 whitespace-nowrap">Bank Name</th>
                 <th className="text-left px-4 py-3 whitespace-nowrap">Account #</th>
                 <th className="text-left px-4 py-3 whitespace-nowrap">IFSC</th>
@@ -302,16 +359,29 @@ export default function BulkUploadPage() {
                   <td className="px-4 py-2 text-slate-400 text-xs">{idx + 1}</td>
                   {[
                     "employeeId", "firstName", "lastName", "email", "phone", "gender", 
-                    "dateOfJoining", "branch", "department", "designation", "shift", 
-                    "bankName", "accountNumber", "ifscCode", "reportingManagerEmail"
+                    "dateOfJoining", "branch", "businessUnit", "department", "team", "designation", "shift", 
+                    "employeeType", "category", "probation", "biometricDeviceId", "basicSalary", "hra", "transportAllowance", "specialAllowance",
+                    "aadharNumber", "panNumber", "uanNumber", "gratuityApplicable", "bankName", "accountNumber", "ifscCode", "reportingManagerEmail",
+                    "pfApplicable", "esicApplicable", "ptApplicable", "lwfApplicable", "taxRegime"
                   ].map((field) => (
                     <td key={field} className="px-2 py-2">
-                      <input
-                        type={field === "dateOfJoining" ? "date" : field === "email" ? "email" : "text"}
-                        value={row[field]}
-                        onChange={(e) => updateRow(idx, field, e.target.value)}
-                        className="w-full min-w-[120px] bg-white border border-slate-200 text-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-400 transition"
-                      />
+                      {typeof EMPTY_ROW()[field] === "boolean" ? (
+                        <select
+                           value={row[field] ? "true" : "false"}
+                           onChange={(e) => updateRow(idx, field, e.target.value === "true")}
+                           className="w-full min-w-[120px] bg-white border border-slate-200 text-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-400 transition"
+                        >
+                            <option value="true">Yes</option>
+                            <option value="false">No</option>
+                        </select>
+                      ) : (
+                        <input
+                          type={field === "dateOfJoining" ? "date" : field === "email" ? "email" : "text"}
+                          value={row[field]}
+                          onChange={(e) => updateRow(idx, field, e.target.value)}
+                          className="w-full min-w-[120px] bg-white border border-slate-200 text-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-400 transition"
+                        />
+                      )}
                     </td>
                   ))}
                   <td className="px-2 py-2">
@@ -333,7 +403,7 @@ export default function BulkUploadPage() {
         <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
           <p className="text-slate-500 text-sm flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-amber-500" />
-            Employees will receive login credentials via email and be marked as Active.
+            Employees will be created instantly and set to Active status. Passwords default to Employee ID.
           </p>
           <button
             onClick={handleSubmit}

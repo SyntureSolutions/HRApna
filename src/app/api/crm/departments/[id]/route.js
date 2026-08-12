@@ -142,13 +142,30 @@ export async function PUT(request, { params }) {
 
     // If organizationId is being updated, verify it exists
     if (body.organizationId) {
-      const organization = await Organization.findById(body.organizationId);
+      const mongoose = require('mongoose');
+      let orgId = body.organizationId;
+
+      if (!mongoose.Types.ObjectId.isValid(orgId)) {
+        const orgByName = await Organization.findOne({ name: orgId });
+        if (orgByName) {
+          orgId = orgByName._id;
+        } else {
+          return NextResponse.json(
+            { error: "Organization not found by name" },
+            { status: 404 }
+          );
+        }
+      }
+
+      const organization = await Organization.findById(orgId);
       if (!organization) {
         return NextResponse.json(
           { error: "Organization not found" },
           { status: 404 }
         );
       }
+      
+      body.organizationId = orgId;
     }
 
     // If departmentName is being updated, check for duplicates

@@ -63,6 +63,9 @@ function OnboardingContent() {
   const [candidateInfo, setCandidateInfo] = useState(null);
 
   const [form, setForm] = useState({
+    // Step 1
+    password: "",
+    confirmPassword: "",
     // Step 2
     permanentAddress: { street: "", city: "", state: "", zipCode: "" },
     emergencyContact: { name: "", relationship: "", phone: "" },
@@ -235,6 +238,17 @@ function OnboardingContent() {
                   <li>• Photograph, PAN Card, Aadhaar (document uploads)</li>
                 </ul>
               </div>
+              <div className="border-t border-white/10 pt-5 mt-5">
+                <h3 className="text-white font-semibold mb-4">Set Your Account Password</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="New Password" required>
+                    <input type="password" placeholder="••••••••" value={form.password} onChange={(e) => update(null, "password", e.target.value)} className={inputClass} />
+                  </Field>
+                  <Field label="Confirm Password" required>
+                    <input type="password" placeholder="••••••••" value={form.confirmPassword} onChange={(e) => update(null, "confirmPassword", e.target.value)} className={inputClass} />
+                  </Field>
+                </div>
+              </div>
             </div>
           )}
 
@@ -260,13 +274,13 @@ function OnboardingContent() {
               <div className="border-t border-white/10 pt-5">
                 <h3 className="text-white font-semibold mb-4">Emergency Contact</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <Field label="Full Name" required>
+                  <Field label="Full Name">
                     <input type="text" placeholder="Suresh Kumar" value={form.emergencyContact.name} onChange={(e) => update("emergencyContact", "name", e.target.value)} className={inputClass} />
                   </Field>
-                  <Field label="Relationship" required>
+                  <Field label="Relationship">
                     <input type="text" placeholder="Father, Spouse..." value={form.emergencyContact.relationship} onChange={(e) => update("emergencyContact", "relationship", e.target.value)} className={inputClass} />
                   </Field>
-                  <Field label="Phone Number" required>
+                  <Field label="Phone Number">
                     <input type="tel" placeholder="9876543210" value={form.emergencyContact.phone} onChange={(e) => update("emergencyContact", "phone", e.target.value)} className={inputClass} />
                   </Field>
                 </div>
@@ -368,7 +382,14 @@ function OnboardingContent() {
 
             {step < STEPS.length ? (
               <button
-                onClick={() => setStep((s) => s + 1)}
+                onClick={() => {
+                  if (step === 1) {
+                    if (!form.password || form.password.length < 6) return setError("Password must be at least 6 characters.");
+                    if (form.password !== form.confirmPassword) return setError("Passwords do not match.");
+                  }
+                  setError("");
+                  setStep((s) => s + 1);
+                }}
                 className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition shadow-lg shadow-emerald-900/40"
               >
                 Continue <ArrowRight className="w-4 h-4" />

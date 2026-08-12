@@ -13,11 +13,22 @@ export async function GET(request) {
 
         let query = {};
         if (employeeId) {
-            // If employeeId is string "EMP...", we need to find the ObjectId
+            let emp = null;
             if (!employeeId.match(/^[0-9a-fA-F]{24}$/)) {
-                const emp = await Employee.findOne({ employeeId: employeeId });
-                if (emp) query.employee = emp._id;
+                emp = await Employee.findOne({ employeeId: employeeId });
             } else {
+                emp = await Employee.findById(employeeId);
+                if (!emp) {
+                    const userRec = await User.findById(employeeId);
+                    if (userRec && userRec.employeeId) {
+                        emp = await Employee.findOne({ employeeId: userRec.employeeId });
+                    }
+                }
+            }
+            if (emp) {
+                query.employee = emp._id;
+            } else {
+                // If we absolutely can't find an employee, query with a non-matching ID so it returns empty safely
                 query.employee = employeeId;
             }
         }
@@ -59,9 +70,13 @@ export async function POST(request) {
             emp = await Employee.findOne({ employeeId: employeeObjectId });
         }
 
-        // If still not found, and the user is an admin sending their User ID, 
-        // they might not have an Employee record.
-        // For now, we require an Employee record.
+        // If STILL not found, it might be a User _id. Try to find the User, then their Employee profile.
+        if (!emp && employeeObjectId.match(/^[0-9a-fA-F]{24}$/)) {
+            const userRec = await User.findById(employeeObjectId);
+            if (userRec && userRec.employeeId) {
+                emp = await Employee.findOne({ employeeId: userRec.employeeId });
+            }
+        }
         if (!emp) {
             console.log("Employee not found for ID:", employeeObjectId);
             return NextResponse.json({ error: "Employee record not found. Please ensure you have an active Employee profile." }, { status: 404 });

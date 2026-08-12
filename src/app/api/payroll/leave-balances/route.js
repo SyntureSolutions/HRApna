@@ -2,13 +2,19 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import Employee from "@/lib/db/models/payroll/Employee";
 import LeaveLedger from "@/lib/db/models/payroll/LeaveLedger";
+import { withHR } from "@/lib/auth/withAuth";
 
-export async function GET(request) {
+async function getHandler(request) {
     try {
         await dbConnect();
 
-        // Get all active employees
-        const employees = await Employee.find({ status: 'Active' })
+        const query = { status: 'Active' };
+        if (request.orgId) {
+            query['jobDetails.organizationId'] = request.orgId;
+        }
+
+        // Get all active employees for this org
+        const employees = await Employee.find(query)
             .select('personalDetails jobDetails employeeId')
             .lean();
 
@@ -47,3 +53,5 @@ export async function GET(request) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
+
+export const GET = withHR(getHandler);

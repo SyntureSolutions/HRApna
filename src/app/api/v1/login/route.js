@@ -86,7 +86,7 @@ export async function POST(req) {
       console.log('Admin password matched');
 
       const token = jwt.sign(
-        { id: user._id.toString(), role: 'admin', department: 'admin' },
+        { id: user._id.toString(), role: userRoleStr === 'super_admin' ? 'super_admin' : 'admin', department: 'admin' },
         JWT_SECRET,
         { expiresIn: TOKEN_MAX_AGE }
       );
@@ -100,7 +100,7 @@ export async function POST(req) {
         user: {
           id: user._id.toString(),
           email: user.email,
-          role: 'admin',
+          role: userRoleStr === 'super_admin' ? 'super_admin' : 'admin',
           department: 'admin'
         }
       });
@@ -136,12 +136,33 @@ export async function POST(req) {
     if (role === 'hr' || role === 'org_admin') {
       const emailOrUsername = username.toLowerCase();
 
-      const user = await User.findOne({
+      let user = await User.findOne({
         $or: [
           { email: emailOrUsername },
           { employeeId: { $regex: new RegExp("^" + username + "$", "i") } }
         ]
       });
+
+      let isFromEmployeeCollection = false;
+
+      if (!user) {
+        // Fallback to Employee collection
+        user = await Employee.findOne({
+          $or: [
+            { 'personalDetails.email': emailOrUsername },
+            { employeeId: { $regex: new RegExp("^" + username + "$", "i") } }
+          ],
+          role: { $in: ['hr', 'org_admin'] }
+        }).select('+password');
+        
+        if (user) {
+            isFromEmployeeCollection = true;
+            // Map the schema dynamically to match the login logic
+            user.email = user.personalDetails?.email;
+            user.department = user.jobDetails?.department || 'hr';
+            user.organization = user.jobDetails?.organizationId;
+        }
+      }
 
       if (!user) {
         console.log('HR user not found:', emailOrUsername);
@@ -172,10 +193,17 @@ export async function POST(req) {
         { expiresIn: TOKEN_MAX_AGE }
       );
 
-      await User.updateOne(
-        { _id: user._id },
-        { $set: { sessionToken: token } }
-      );
+      if (isFromEmployeeCollection) {
+        await Employee.updateOne(
+          { _id: user._id },
+          { $set: { sessionToken: token } }
+        );
+      } else {
+        await User.updateOne(
+          { _id: user._id },
+          { $set: { sessionToken: token } }
+        );
+      }
 
       const res = NextResponse.json({
         user: {
@@ -459,6 +487,7 @@ export async function POST(req) {
       // 1. Try password match (if password exists)
       if (employee.password) {
         isMatch = await bcrypt.compare(password, employee.password);
+        console.log('[DEBUG LOGIN] comparing password:', password, 'with hash:', employee.password, 'Result:', isMatch);
         if (isMatch) console.log('Employee matched via hashed password');
       }
 

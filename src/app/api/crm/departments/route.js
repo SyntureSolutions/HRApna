@@ -186,10 +186,26 @@ export async function POST(request) {
       );
     }
 
-    // Check if organization exists
-    const organization = await Organization.findById(body.organizationId);
+    const mongoose = require('mongoose');
+    let orgId = body.organizationId;
 
-    console.log(organization);
+    // Fallback: If frontend sent the organization name instead of ObjectId
+    if (!mongoose.Types.ObjectId.isValid(orgId)) {
+      const orgByName = await Organization.findOne({ name: orgId });
+      if (orgByName) {
+        orgId = orgByName._id;
+      } else {
+        return NextResponse.json(
+          { error: "Organization not found by name" },
+          { status: 404 }
+        );
+      }
+    }
+
+    // Check if organization exists
+    const organization = await Organization.findById(orgId);
+
+    console.log("Resolved Organization:", organization);
     
     if (!organization) {
       return NextResponse.json(
@@ -197,6 +213,9 @@ export async function POST(request) {
         { status: 404 }
       );
     }
+
+    // Override the body's organizationId with the resolved proper ObjectId
+    body.organizationId = orgId;
 
     // Check if department name already exists IN THE SAME ORGANIZATION
     const existingDepartment = await Department.findOne({
@@ -297,7 +316,21 @@ export async function GET(request) {
     }
 
     if (organizationId) {
-      query.organizationId = organizationId;
+      const mongoose = require('mongoose');
+      if (!mongoose.Types.ObjectId.isValid(organizationId)) {
+        const orgByName = await Organization.findOne({ name: organizationId });
+        if (orgByName) {
+          query.organizationId = orgByName._id;
+        } else {
+          // If organization name doesn't exist in DB, it has no departments.
+          return NextResponse.json({
+            data: [],
+            pagination: { total: 0, page, limit, pages: 0 },
+          });
+        }
+      } else {
+        query.organizationId = organizationId;
+      }
     }
 
     const departments = await Department.find(query)

@@ -10,6 +10,7 @@ import Organization from '@/lib/db/models/crm/organization/Organization';
 import BusinessUnit from '@/lib/db/models/crm/organization/BusinessUnit';
 import Team from '@/lib/db/models/crm/organization/Team';
 import CostCenter from '@/lib/db/models/finance/CostCenter';
+import Asset from '@/lib/db/models/Asset';
 import { logActivity } from '@/lib/logger';
 import bcrypt from 'bcryptjs';
 
@@ -31,8 +32,8 @@ const cleanObjectIdFields = (data) => {
     if (cleaned.jobDetails.teamLead === '' || !cleaned.jobDetails.teamLead) {
       cleaned.jobDetails.teamLead = null;
     }
-    if (cleaned.jobDetails.supervisor === '' || !cleaned.jobDetails.supervisor) {
-      cleaned.jobDetails.supervisor = null;
+    if (cleaned.jobDetails.supervisorId === '' || !cleaned.jobDetails.supervisorId) {
+      cleaned.jobDetails.supervisorId = null;
     }
     // Clean nested hierarchy ObjectId fields
     if (cleaned.jobDetails.employeeTypeId === '' || !cleaned.jobDetails.employeeTypeId) {
@@ -253,6 +254,15 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: 'Employee not found after update' }, { status: 404 });
     }
 
+    // If employee status changed to a non-active state, unassign all their assets
+    if (updateData.status && updateData.status !== 'Active') {
+      console.log(`Employee status is ${updateData.status}, unassigning assets for ${employee.employeeId}`);
+      await Asset.updateMany(
+        { assignedTo: employee.employeeId },
+        { $set: { assignedTo: null, status: 'Available' } }
+      );
+    }
+
     console.log("✅ Employee updated successfully:", employee.employeeId);
     console.log("📊 Updated details:", {
       id: employee._id,
@@ -325,6 +335,15 @@ export async function PATCH(request, { params }) {
 
     console.log("✅ Employee status updated:", employee.status);
 
+    // If employee status changed to a non-active state, unassign all their assets
+    if (employee.status !== 'Active') {
+      console.log(`Employee status is ${employee.status}, unassigning assets for ${employee.employeeId}`);
+      await Asset.updateMany(
+        { assignedTo: employee.employeeId },
+        { $set: { assignedTo: null, status: 'Available' } }
+      );
+    }
+
     await logActivity({
       action: "updated",
       entity: "Employee",
@@ -365,6 +384,12 @@ export async function DELETE(request, { params }) {
 
       console.log("✅ Employee permanently deleted:", employee.employeeId);
 
+      // Unassign all assets for the deleted employee
+      await Asset.updateMany(
+        { assignedTo: employee.employeeId },
+        { $set: { assignedTo: null, status: 'Available' } }
+      );
+
       await logActivity({
         action: "deleted",
         entity: "Employee",
@@ -394,6 +419,12 @@ export async function DELETE(request, { params }) {
     }
 
     console.log("✅ Employee soft deleted (status changed to Inactive):", employee.employeeId);
+
+    // Unassign all assets for the soft-deleted employee
+    await Asset.updateMany(
+      { assignedTo: employee.employeeId },
+      { $set: { assignedTo: null, status: 'Available' } }
+    );
 
     // Log activity
     await logActivity({

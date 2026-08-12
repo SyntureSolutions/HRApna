@@ -411,33 +411,10 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       salaryType: "monthly",
       basicSalary: 0,
       grossSalary: 0,
-      earnings: [
-        {
-          name: "House Rent Allowance",
-          enabled: true,
-          editable: true,
-          calculationType: "percentage",
-          percentage: 50,
-          fixedAmount: 0,
-        },
-        {
-          name: "Transport Allowance",
-          enabled: true,
-          editable: true,
-          calculationType: "percentage",
-          percentage: 50,
-          fixedAmount: 0,
-        },
-      ],
+      // Startup mode: no allowances by default.
+      // HRA, Transport, PF etc. can be added later from the compensation step when applicable.
+      earnings: [],
       deductions: [
-        {
-          name: "Provident Fund",
-          enabled: true,
-          editable: true,
-          calculationType: "percentage",
-          percentage: 13,
-          fixedAmount: 0,
-        },
         {
           name: "Professional Tax",
           enabled: true,
@@ -450,7 +427,6 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       additionalFields: [
         { name: "Bank Account Number", enabled: true },
         { name: "PAN Number", enabled: true },
-        { name: "UAN Number", enabled: true },
         { name: "Working Days", enabled: true },
       ],
     },
@@ -564,21 +540,25 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
     }
   };
 
-  const fetchDepartments = async (businessUnitId) => {
+  const fetchDepartments = async (businessUnitId, organizationId) => {
     try {
-      if (!businessUnitId) {
+      // Business Unit is optional — fetch by BU if provided, otherwise by org
+      let url;
+      if (businessUnitId) {
+        url = `/api/crm/departments?businessUnitId=${businessUnitId}&limit=1000`;
+      } else if (organizationId) {
+        url = `/api/crm/departments?organizationId=${organizationId}&limit=1000`;
+      } else {
         setDepartments([]);
         return;
       }
-      const response = await fetch(
-        `/api/crm/departments?businessUnitId=${businessUnitId}&limit=1000`
-      );
+      const response = await fetch(url);
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(data.error || "Failed to fetch departments");
       }
-      const departmentOptions = data.data
+      const departmentOptions = (data.data || [])
         .filter((dept) => dept.status === "Active")
         .map((dept) => ({
           value: dept._id,
@@ -747,13 +727,17 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
   }, [formData.jobDetails.organizationId]);
 
   useEffect(() => {
+    // Load departments whenever businessUnitId OR organizationId changes.
+    // Business Unit is optional — if not set, load departments directly by org.
     if (formData.jobDetails.businessUnitId) {
-      fetchDepartments(formData.jobDetails.businessUnitId);
+      fetchDepartments(formData.jobDetails.businessUnitId, null);
+    } else if (formData.jobDetails.organizationId) {
+      fetchDepartments(null, formData.jobDetails.organizationId);
     } else {
       setDepartments([]);
       setTeams([]);
     }
-  }, [formData.jobDetails.businessUnitId]);
+  }, [formData.jobDetails.businessUnitId, formData.jobDetails.organizationId]);
 
   useEffect(() => {
     if (formData.jobDetails.departmentId) {
@@ -792,60 +776,62 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
   // Load existing employee data in edit mode
   useEffect(() => {
     if (employeeData && isEdit) {
+      // Replace all null values with empty strings to prevent React uncontrolled input warnings
+      const sanitizedData = JSON.parse(JSON.stringify(employeeData, (k, v) => (v === null ? "" : v)));
+      
       // Robust merge to ensure all nested objects exist
       setFormData((prev) => {
         const mergedData = {
           ...prev,
-          ...employeeData,
+          ...sanitizedData,
           personalDetails: {
             ...prev.personalDetails,
-            ...(employeeData.personalDetails || {}),
+            ...(sanitizedData.personalDetails || {}),
             currentAddress: {
               ...prev.personalDetails.currentAddress,
-              ...(employeeData.personalDetails?.currentAddress || {}),
+              ...(sanitizedData.personalDetails?.currentAddress || {}),
             },
             permanentAddress: {
               ...prev.personalDetails.permanentAddress,
-              ...(employeeData.personalDetails?.permanentAddress || {}),
+              ...(sanitizedData.personalDetails?.permanentAddress || {}),
             },
             emergencyContact: {
               ...prev.personalDetails.emergencyContact,
-              ...(employeeData.personalDetails?.emergencyContact || {}),
+              ...(sanitizedData.personalDetails?.emergencyContact || {}),
             },
           },
           jobDetails: {
             ...prev.jobDetails,
-            ...(employeeData.jobDetails || {}),
+            ...(sanitizedData.jobDetails || {}),
             // Ensure ID fields are used if populated (though Page usually sends IDs)
-            reportingManager: employeeData.jobDetails?.reportingManager?._id || employeeData.jobDetails?.reportingManager || "",
+            reportingManager: sanitizedData.jobDetails?.reportingManager?._id || sanitizedData.jobDetails?.reportingManager || "",
             // Handle potentially missing nested IDs
-            organizationId: employeeData.jobDetails?.organizationId || "",
-            organizationId: employeeData.jobDetails?.organizationId || "",
-            departmentId: employeeData.jobDetails?.departmentId || "",
-            assignedOfficeId: employeeData.jobDetails?.assignedOfficeId || "",
-            biometricDeviceId: employeeData.jobDetails?.biometricDeviceId || "",
+            organizationId: sanitizedData.jobDetails?.organizationId || "",
+            departmentId: sanitizedData.jobDetails?.departmentId || "",
+            assignedOfficeId: sanitizedData.jobDetails?.assignedOfficeId || "",
+            biometricDeviceId: sanitizedData.jobDetails?.biometricDeviceId || "",
           },
           salaryDetails: {
             ...prev.salaryDetails,
-            ...(employeeData.salaryDetails || {}),
+            ...(sanitizedData.salaryDetails || {}),
             bankAccount: {
               ...prev.salaryDetails.bankAccount,
-              ...(employeeData.salaryDetails?.bankAccount || {}),
+              ...(sanitizedData.salaryDetails?.bankAccount || {}),
             },
           },
           payslipStructure: {
             ...prev.payslipStructure,
-            ...(employeeData.payslipStructure || {}),
-            earnings: employeeData.payslipStructure?.earnings || prev.payslipStructure.earnings,
-            deductions: employeeData.payslipStructure?.deductions || prev.payslipStructure.deductions,
-            additionalFields: employeeData.payslipStructure?.additionalFields || prev.payslipStructure.additionalFields,
+            ...(sanitizedData.payslipStructure || {}),
+            earnings: sanitizedData.payslipStructure?.earnings || prev.payslipStructure.earnings,
+            deductions: sanitizedData.payslipStructure?.deductions || prev.payslipStructure.deductions,
+            additionalFields: sanitizedData.payslipStructure?.additionalFields || prev.payslipStructure.additionalFields,
           },
           attendanceApproval: {
             ...prev.attendanceApproval,
-            ...(employeeData.attendanceApproval || {}),
+            ...(sanitizedData.attendanceApproval || {}),
             // Handle populated supervisors by extracting ID
-            shift1Supervisor: employeeData.attendanceApproval?.shift1Supervisor?._id || employeeData.attendanceApproval?.shift1Supervisor || "",
-            shift2Supervisor: employeeData.attendanceApproval?.shift2Supervisor?._id || employeeData.attendanceApproval?.shift2Supervisor || "",
+            shift1Supervisor: sanitizedData.attendanceApproval?.shift1Supervisor?._id || sanitizedData.attendanceApproval?.shift1Supervisor || "",
+            shift2Supervisor: sanitizedData.attendanceApproval?.shift2Supervisor?._id || sanitizedData.attendanceApproval?.shift2Supervisor || "",
           }
         };
         return mergedData;
@@ -1416,6 +1402,8 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       newErrors["payslipStructure.salaryType"] = "Salary type is required";
     }
     // Corrected validation (only requires earnings for monthly salary)
+    // Removed strict requirement for additional earnings - Basic Salary alone is valid.
+    /*
     if (formData.payslipStructure.salaryType === "monthly") {
       if (
         !formData.payslipStructure.earnings ||
@@ -1425,6 +1413,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
           "At least one earning component is required for monthly salary";
       }
     }
+    */
     // Note: No validation for earnings if salaryType is "perday"
     if (!formData.salaryDetails.bankAccount.accountNumber) {
       newErrors["salaryDetails.bankAccount.accountNumber"] =
@@ -1999,7 +1988,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                           {/* 2. Business Unit Dropdown */}
                           <div className="space-y-2">
                             <label className="block text-sm font-semibold text-slate-700">
-                              Business Unit <span className="text-red-500">*</span>
+                              Business Unit
                             </label>
                             <SimpleSelect
                               value={formData.jobDetails.businessUnitId}
@@ -2035,12 +2024,12 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                               }
                               options={departments}
                               placeholder={
-                                formData.jobDetails.businessUnitId
+                                formData.jobDetails.organizationId
                                   ? "Select department"
-                                  : "Select business unit first"
+                                  : "Select organization first"
                               }
                               error={errors["jobDetails.departmentId"]}
-                              disabled={!formData.jobDetails.businessUnitId}
+                              disabled={!formData.jobDetails.organizationId}
                             />
                           </div>
 

@@ -33,9 +33,30 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    verificationStatus: {
+      type: String,
+      enum: ["Pending", "Verified", "Rejected"],
+      default: "Verified", // Default verified for normal users, org admins will be set to Pending during signup
+    },
     sessionToken: {
       type: String,
     },
+    status: {
+      type: String,
+      enum: ["pending_activation", "active", "suspended"],
+      default: "active"
+    },
+    activationToken: {
+      type: String,
+      sparse: true
+    },
+    activationTokenExpiry: {
+      type: Date
+    },
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization'
+    }
   },
   {
     timestamps: true,

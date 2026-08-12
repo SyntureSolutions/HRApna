@@ -5,7 +5,7 @@ import Payslip from '@/lib/db/models/payroll/Payslip';
 import Employee from '@/lib/db/models/payroll/Employee';
 
 // GET payslip by ID
-const getHandler = async function(request, context, { params }) {
+const getHandler = async function(request, context) {
   try {
       const { id } = await context.params;
       console.log("id", id);
@@ -72,7 +72,7 @@ const putHandler = async function(request, context) {
 const deleteHandler = async function(request, context) {
   try {
     await dbConnect();
-    const { id } = await params;
+    const { id } = await context.params;
     
     
       // RBAC Check

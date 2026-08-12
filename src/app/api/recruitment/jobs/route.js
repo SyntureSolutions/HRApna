@@ -52,3 +52,24 @@ export async function POST(request) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
+
+export async function DELETE(request) {
+    try {
+        await dbConnect();
+        const { searchParams } = new URL(request.url);
+        const id = searchParams.get('id');
+
+        if (!id) {
+            return NextResponse.json({ error: "Job ID is required" }, { status: 400 });
+        }
+
+        const deletedJob = await JobRequisition.findByIdAndDelete(id);
+        if (!deletedJob) {
+            return NextResponse.json({ error: "Job not found" }, { status: 404 });
+        }
+
+        return NextResponse.json({ message: "Job requisition deleted successfully" }, { status: 200 });
+    } catch (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+}

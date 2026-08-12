@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Building2, Users, CheckCircle, XCircle, Clock, Search,
   Eye, MoreVertical, ChevronDown, RefreshCw, Shield,
-  TrendingUp, AlertCircle, Ban, Power
+  TrendingUp, AlertCircle, Ban, Power, Upload, Plus
 } from "lucide-react";
+import * as XLSX from "xlsx";
+import toast from "react-hot-toast";
 
 const STATUS_CONFIG = {
   PENDING_APPROVAL: { label: "Pending Approval", color: "text-amber-400", bg: "bg-amber-500/10 border-amber-500/30", dot: "bg-amber-400" },
@@ -35,6 +37,8 @@ export default function SuperAdminDashboard() {
   const [modal, setModal] = useState(null); // { type: "approve"|"reject"|"action", orgId }
   const [rejectionReason, setRejectionReason] = useState("");
   const [stats, setStats] = useState({ total: 0, active: 0, pending: 0, rejected: 0 });
+  const fileRef = useRef(null);
+  const [uploadingOrgs, setUploadingOrgs] = useState(false);
 
   const fetchOrgs = useCallback(async (status = "") => {
     setLoading(true);
@@ -67,6 +71,86 @@ export default function SuperAdminDashboard() {
     fetchStats();
     fetchOrgs(filter);
   }, [filter, fetchOrgs, fetchStats]);
+
+  const handleBulkUploadOrgs = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploadingOrgs(true);
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const wb = XLSX.read(evt.target.result, { type: "binary" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const data = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+        if (!data.length) {
+          toast.error("Excel file is empty");
+          return;
+        }
+
+        const formatted = data.map(row => {
+          const norm = {};
+          Object.keys(row).forEach(k => { norm[k.toLowerCase().replace(/\s+/g, "")] = row[k]; });
+          return {
+            name: norm.orgname || norm.organizationname || norm.companyname || "",
+            adminName: norm.adminname || "",
+            adminEmail: norm.adminemail || norm.email || "",
+            industry: norm.industry || "",
+            location: norm.location || "",
+            establishedYear: norm.establishedyear || norm.estdate || "",
+            phone: norm.phone || "",
+          };
+        }).filter(r => r.name && r.adminEmail);
+
+        const res = await fetch("/api/admin/bulk-upload-orgs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ organizations: formatted }),
+        });
+        const result = await res.json();
+        
+        if (result.success) {
+          if (result.created > 0) {
+            toast.success(`Successfully created ${result.created} organizations!`);
+          }
+          if (result.errors?.length > 0) {
+            toast.error(`${result.skipped || result.errors.length} skipped. ${result.errors[0].reason}`);
+            console.log("Upload Errors:", result.errors);
+          } else if (result.created === 0) {
+            toast.error("No organizations were created. Please check your data.");
+          }
+          fetchOrgs(filter);
+          fetchStats();
+        } else {
+          toast.error(result.message || "Failed to upload organizations");
+        }
+      } catch (err) {
+        toast.error("Failed to parse Excel file");
+      }
+      setUploadingOrgs(false);
+      e.target.value = null; // reset
+    };
+    reader.readAsBinaryString(file);
+  };
+
+  const downloadOrgTemplate = () => {
+    const templateData = [
+      {
+        "Organization Name": "TechCorp Inc",
+        "Admin Name": "John Doe",
+        "Admin Email": "admin@techcorp.com",
+        "Industry": "Technology",
+        "Location": "New York",
+        "Est Date": "2020",
+        "Phone": "1234567890"
+      }
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Organizations");
+    XLSX.writeFile(wb, "Organizations_Bulk_Upload_Template.xlsx");
+  };
 
   const handleAction = async (orgId, action, extra = {}) => {
     setActionLoading(orgId + action);
@@ -117,12 +201,28 @@ export default function SuperAdminDashboard() {
             <p className="text-slate-500 text-sm">Organization Management & Platform Control</p>
           </div>
         </div>
-        <button
-          onClick={() => { fetchOrgs(filter); fetchStats(); }}
-          className="flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-lg text-sm text-slate-700 font-medium shadow-sm transition"
-        >
-          <RefreshCw className="w-4 h-4" /> Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <input type="file" accept=".xlsx,.csv" className="hidden" ref={fileRef} onChange={handleBulkUploadOrgs} />
+          <button
+            onClick={downloadOrgTemplate}
+            className="flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-lg text-sm text-slate-700 font-medium shadow-sm transition"
+          >
+            <Upload className="w-4 h-4" /> Template
+          </button>
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={uploadingOrgs}
+            className="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition"
+          >
+            <Upload className="w-4 h-4" /> {uploadingOrgs ? "Uploading..." : "Import Orgs Excel"}
+          </button>
+          <button
+            onClick={() => { fetchOrgs(filter); fetchStats(); }}
+            className="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition"
+          >
+            <RefreshCw className="w-4 h-4" /> Refresh
+          </button>
+        </div>
       </div>
 
       {/* Stats */}

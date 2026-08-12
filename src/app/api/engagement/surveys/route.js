@@ -19,8 +19,8 @@ export async function GET(req) {
         const decoded = jwt.verify(token, JWT_SECRET);
 
         let query = {};
-        if (decoded.role !== 'admin') {
-            // For non-admins, only show published surveys
+        if (!['admin', 'hr', 'org_admin'].includes(decoded.role)) {
+            // For non-admins/HR, only show published surveys
             query.status = 'Published';
             // Also optional: filter out surveys that have already been responded to by this employee
             // But usually, it's fine to show them and handle "completed" state in UI
@@ -42,7 +42,7 @@ export async function POST(req) {
         if (!token) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
         const decoded = jwt.verify(token, JWT_SECRET);
-        if (decoded.role !== 'admin') {
+        if (!['admin', 'hr', 'org_admin'].includes(decoded.role)) {
             return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
         }
 

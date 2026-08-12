@@ -135,6 +135,10 @@ const payslipSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+    },
     salaryType: {
       type: String,
       enum: ["monthly", "perday"],
