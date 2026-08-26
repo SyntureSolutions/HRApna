@@ -177,7 +177,6 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
     switch (step) {
       case 0: // Role & Organization
         if (!formData.employeeId) currentStepErrors.employeeId = "Employee ID is required";
-        if (!formData.jobDetails.organizationId) currentStepErrors["jobDetails.organizationId"] = "Organization is required";
         if (!formData.jobDetails.departmentId) currentStepErrors["jobDetails.departmentId"] = "Department is required";
         break;
 
@@ -702,63 +701,42 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
   };
 
 
-  // Fetch organizations on mount
+  // Fetch initial data on mount
   useEffect(() => {
-    fetchOrganizations();
     fetchCostCenters();
     fetchShifts();
+    fetchDepartments(null);
+    fetchBusinessUnits();
+    fetchSupervisors();
+    fetchOfficeLocations();
   }, []);
 
   // Cascade fetches
   useEffect(() => {
-    if (formData.jobDetails.organizationId) {
-      fetchBusinessUnits(formData.jobDetails.organizationId);
-      fetchSupervisors(formData.jobDetails.organizationId);
-      fetchOfficeLocations(formData.jobDetails.organizationId);
-    } else {
-      setBusinessUnits([]);
-      setDepartments([]);
-      setTeams([]);
-      setEmployeeTypes([]);
-      setCategories([]);
-      setTeamLeads([]);
-      setAvailableSupervisors([]);
-    }
-  }, [formData.jobDetails.organizationId]);
-
-  useEffect(() => {
-    // Load departments whenever businessUnitId OR organizationId changes.
-    // Business Unit is optional — if not set, load departments directly by org.
     if (formData.jobDetails.businessUnitId) {
-      fetchDepartments(formData.jobDetails.businessUnitId, null);
-    } else if (formData.jobDetails.organizationId) {
-      fetchDepartments(null, formData.jobDetails.organizationId);
+      fetchDepartments(formData.jobDetails.businessUnitId);
     } else {
-      setDepartments([]);
-      setTeams([]);
+      fetchDepartments(null);
     }
-  }, [formData.jobDetails.businessUnitId, formData.jobDetails.organizationId]);
+  }, [formData.jobDetails.businessUnitId]);
 
   useEffect(() => {
     if (formData.jobDetails.departmentId) {
       fetchTeams(formData.jobDetails.departmentId);
-      if (formData.jobDetails.organizationId) {
-        fetchEmployeeTypes(formData.jobDetails.organizationId, formData.jobDetails.departmentId);
-      }
+      fetchEmployeeTypes(formData.jobDetails.departmentId);
     } else {
       setTeams([]);
       setEmployeeTypes([]);
+      setCategories([]);
     }
-  }, [formData.jobDetails.departmentId, formData.jobDetails.organizationId]);
+  }, [formData.jobDetails.departmentId]);
 
   useEffect(() => {
     if (
-      formData.jobDetails.organizationId &&
       formData.jobDetails.departmentId &&
       formData.jobDetails.employeeTypeId
     ) {
       fetchCategories(
-        formData.jobDetails.organizationId,
         formData.jobDetails.departmentId,
         formData.jobDetails.employeeTypeId
       );
@@ -766,7 +744,6 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       setCategories([]);
     }
   }, [
-    formData.jobDetails.organizationId,
     formData.jobDetails.departmentId,
     formData.jobDetails.employeeTypeId
   ]);
@@ -806,7 +783,6 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
             // Ensure ID fields are used if populated (though Page usually sends IDs)
             reportingManager: sanitizedData.jobDetails?.reportingManager?._id || sanitizedData.jobDetails?.reportingManager || "",
             // Handle potentially missing nested IDs
-            organizationId: sanitizedData.jobDetails?.organizationId || "",
             departmentId: sanitizedData.jobDetails?.departmentId || "",
             assignedOfficeId: sanitizedData.jobDetails?.assignedOfficeId || "",
             biometricDeviceId: sanitizedData.jobDetails?.biometricDeviceId || "",
@@ -845,28 +821,19 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       // Use defaults if jobDetails is missing to avoid crash
       const jobDetails = employeeData.jobDetails || {};
 
-      if (jobDetails.organizationId) {
-        // Handle if organizationId is an object (populated) or string
-        const orgId = typeof jobDetails.organizationId === 'object' ? jobDetails.organizationId._id : jobDetails.organizationId;
+      if (jobDetails.departmentId) {
+        const deptId = typeof jobDetails.departmentId === 'object' ? jobDetails.departmentId._id : jobDetails.departmentId;
 
-        fetchDepartments(orgId);
-        fetchSupervisors(orgId);
-        fetchOfficeLocations(orgId);
+        fetchEmployeeTypes(deptId);
 
-        if (jobDetails.departmentId) {
-          const deptId = typeof jobDetails.departmentId === 'object' ? jobDetails.departmentId._id : jobDetails.departmentId;
+        if (jobDetails.employeeTypeId) {
+          const empTypeId = typeof jobDetails.employeeTypeId === 'object' ? jobDetails.employeeTypeId._id : jobDetails.employeeTypeId;
 
-          fetchEmployeeTypes(orgId, deptId);
-
-          if (jobDetails.employeeTypeId) {
-            const empTypeId = typeof jobDetails.employeeTypeId === 'object' ? jobDetails.employeeTypeId._id : jobDetails.employeeTypeId;
-
-            fetchCategories(orgId, deptId, empTypeId).then(() => {
-              if (jobDetails.category?.toLowerCase() !== "team lead") {
-                fetchTeamLeads(orgId, deptId, jobDetails.categoryId, employeeData._id);
-              }
-            });
-          }
+          fetchCategories(deptId, empTypeId).then(() => {
+            if (jobDetails.category?.toLowerCase() !== "team lead") {
+              fetchTeamLeads(deptId, jobDetails.categoryId, employeeData._id);
+            }
+          });
         }
       }
     }
@@ -968,16 +935,15 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
     }
   };
 
-  const fetchTeamLeads = async (organizationId, departmentId, categoryId, currentEmployeeId = null) => {
+  const fetchTeamLeads = async (departmentId, categoryId, currentEmployeeId = null) => {
     try {
-      if (!organizationId || !departmentId) {
+      if (!departmentId) {
         setTeamLeads([]);
         return;
       }
 
       // Build query parameters
       const params = new URLSearchParams();
-      params.set("organizationId", organizationId);
       params.set("departmentId", departmentId);
       params.set("categoryId", categoryId); // Filter by category
       params.set("status", "Active"); // Only active employees
@@ -1043,20 +1009,6 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       } else if (fields.length === 3) {
         newData[fields[0]][fields[1]][fields[2]] = value;
       }
-      if (field === "jobDetails.organizationId") {
-        const selectedOrg = organizations.find((org) => org.value === value);
-        if (selectedOrg) {
-          newData.jobDetails.organization = selectedOrg.label;
-          newData.jobDetails.organizationId = value;
-          // Reset children
-          newData.jobDetails.businessUnitId = "";
-          newData.jobDetails.businessUnit = "";
-          newData.jobDetails.departmentId = "";
-          newData.jobDetails.department = "";
-          newData.jobDetails.teamId = "";
-          newData.jobDetails.team = "";
-        }
-      }
       if (field === "jobDetails.businessUnitId") {
         const selectedBU = businessUnits.find((bu) => bu.value === value);
         if (selectedBU) {
@@ -1118,10 +1070,8 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
 
           // Fetch team leads when category changes and it's not "Team Lead"
           if (!isTeamLead &&
-            newData.jobDetails.organizationId &&
             newData.jobDetails.departmentId) {
             fetchTeamLeads(
-              newData.jobDetails.organizationId,
               newData.jobDetails.departmentId,
               newData.jobDetails.categoryId,
               employeeData?._id
@@ -1377,9 +1327,6 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       newErrors["personalDetails.dateOfJoining"] =
         "Date of joining is required";
     }
-    if (!formData.jobDetails.organizationId) {
-      newErrors["jobDetails.organizationId"] = "Organization is required";
-    }
     if (!formData.jobDetails.departmentId) {
       newErrors["jobDetails.departmentId"] = "Department is required";
     }
@@ -1629,7 +1576,6 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       formData.personalDetails.email,
       formData.personalDetails.phone,
       formData.personalDetails.dateOfJoining,
-      formData.jobDetails.organizationId,
       formData.jobDetails.departmentId,
       // formData.jobDetails.employeeTypeId,
       // formData.jobDetails.categoryId,
@@ -1960,30 +1906,6 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                       </div>
                       <div className="p-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                          {/* 1. Organization Dropdown */}
-                          <div className="space-y-2">
-                            <label className="block text-sm font-semibold text-slate-700">
-                              Organization <span className="text-red-500">*</span>
-                            </label>
-                            {fetchLoading ? (
-                              <div className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-slate-100 animate-pulse">
-                                Loading...
-                              </div>
-                            ) : (
-                              <SimpleSelect
-                                value={formData.jobDetails.organizationId}
-                                onChange={(e) =>
-                                  handleSelectChange(
-                                    "jobDetails.organizationId",
-                                    e.target.value
-                                  )
-                                }
-                                options={organizations}
-                                placeholder="Select organization"
-                                error={errors["jobDetails.organizationId"]}
-                              />
-                            )}
-                          </div>
 
                           {/* 2. Business Unit Dropdown */}
                           <div className="space-y-2">
@@ -1999,13 +1921,8 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                                 )
                               }
                               options={businessUnits}
-                              placeholder={
-                                formData.jobDetails.organizationId
-                                  ? "Select business unit"
-                                  : "Select organization first"
-                              }
+                              placeholder={"Select business unit"}
                               error={errors["jobDetails.businessUnitId"]}
-                              disabled={!formData.jobDetails.organizationId}
                             />
                           </div>
 
@@ -2023,13 +1940,8 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                                 )
                               }
                               options={departments}
-                              placeholder={
-                                formData.jobDetails.organizationId
-                                  ? "Select department"
-                                  : "Select organization first"
-                              }
+                              placeholder={"Select department"}
                               error={errors["jobDetails.departmentId"]}
-                              disabled={!formData.jobDetails.organizationId}
                             />
                           </div>
 
@@ -3339,16 +3251,9 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                                   )
                                 }
                                 options={availableSupervisors}
-                                placeholder={
-                                  formData.jobDetails.organizationId
-                                    ? "Select shift 1 supervisor"
-                                    : "Select organization first"
-                                }
+                                placeholder={"Select shift 1 supervisor"}
                                 error={errors["attendanceApproval.shift1Supervisor"]}
-                                disabled={
-                                  !formData.jobDetails.organizationId ||
-                                  loadingSupervisors
-                                }
+                                disabled={loadingSupervisors}
                               />
                             )}
                             <p className="text-xs text-slate-500 mt-1">
@@ -3378,16 +3283,9 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                                   )
                                 }
                                 options={availableSupervisors}
-                                placeholder={
-                                  formData.jobDetails.organizationId
-                                    ? "Select shift 2 supervisor"
-                                    : "Select organization first"
-                                }
+                                placeholder={"Select shift 2 supervisor"}
                                 error={errors["attendanceApproval.shift2Supervisor"]}
-                                disabled={
-                                  !formData.jobDetails.organizationId ||
-                                  loadingSupervisors
-                                }
+                                disabled={loadingSupervisors}
                               />
                             )}
                             <p className="text-xs text-slate-500 mt-1">
@@ -3396,11 +3294,10 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                           </div>
                         </div>
                         {availableSupervisors.length === 0 &&
-                          formData.jobDetails.organizationId &&
                           !loadingSupervisors && (
                             <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4">
                               <p className="text-sm text-amber-800">
-                                No supervisors available for this organization. Please
+                                No supervisors available. Please
                                 create employee profiles first before assigning
                                 supervisors.
                               </p>

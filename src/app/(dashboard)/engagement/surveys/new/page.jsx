@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
     Plus,
@@ -8,7 +8,8 @@ import {
     Save,
     ArrowLeft,
     Settings2,
-    Calendar
+    Calendar,
+    Target
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -20,18 +21,31 @@ export default function NewSurvey() {
         title: "",
         description: "",
         status: "Draft",
-        activeUntil: "",
+        startDate: "",
+        endDate: "",
+        targetEmployees: [], // empty = all
         isAnonymous: false,
         isEnps: false,
         questions: [
-            { text: "On a scale of 0 to 10, how likely are you to recommend this company as a place to work?", type: "rating", required: true }
+            { text: "How would you rate your recent experience?", type: "template", templateType: "scale_1_5", required: true }
         ]
     });
+    const [employees, setEmployees] = useState([]);
+
+    // Fetch employees for targeting
+    useEffect(() => {
+        fetch("/api/payroll/employees")
+            .then(res => res.json())
+            .then(data => {
+                if (data.employees) setEmployees(data.employees);
+            })
+            .catch(err => console.error(err));
+    }, []);
 
     const addQuestion = () => {
         setFormData({
             ...formData,
-            questions: [...formData.questions, { text: "", type: "rating", required: true }]
+            questions: [...formData.questions, { text: "", type: "template", templateType: "scale_1_5", required: true }]
         });
     };
 
@@ -112,15 +126,50 @@ export default function NewSurvey() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+                        <div className="flex items-center gap-2 md:col-span-2">
+                            <div className="flex-1">
+                                <label className="text-xs font-semibold text-slate-500 block mb-1">Target Employees</label>
+                                <select 
+                                    multiple
+                                    className="w-full p-2.5 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm h-24"
+                                    value={formData.targetEmployees}
+                                    onChange={(e) => {
+                                        const values = Array.from(e.target.selectedOptions, option => option.value);
+                                        setFormData({ ...formData, targetEmployees: values });
+                                    }}
+                                >
+                                    {employees.map(emp => (
+                                        <option key={emp._id} value={emp._id}>
+                                            {emp.personalDetails?.firstName} {emp.personalDetails?.lastName} ({emp.jobDetails?.department || 'No Dept'})
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-[10px] text-slate-400 mt-1">Leave unselected to target All Employees. Hold Ctrl/Cmd to select multiple.</p>
+                            </div>
+                        </div>
+
                         <div className="flex items-center gap-2">
                             <Calendar className="w-4 h-4 text-slate-400" />
                             <div className="flex-1">
-                                <label className="text-xs font-semibold text-slate-500 block">Active Until (Optional)</label>
+                                <label className="text-xs font-semibold text-slate-500 block">Start Date</label>
                                 <input
                                     type="date"
                                     className="w-full text-sm outline-none bg-transparent"
-                                    value={formData.activeUntil}
-                                    onChange={(e) => setFormData({ ...formData, activeUntil: e.target.value })}
+                                    value={formData.startDate}
+                                    onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Calendar className="w-4 h-4 text-slate-400" />
+                            <div className="flex-1">
+                                <label className="text-xs font-semibold text-slate-500 block">End Date (Deadline)</label>
+                                <input
+                                    type="date"
+                                    required
+                                    className="w-full text-sm outline-none bg-transparent"
+                                    value={formData.endDate}
+                                    onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
                                 />
                             </div>
                         </div>
@@ -193,12 +242,27 @@ export default function NewSurvey() {
                                     <label className="text-xs font-bold text-slate-400 uppercase">Input Type</label>
                                     <select
                                         className="w-full p-2 rounded-lg border border-slate-200 text-sm outline-none"
-                                        value={q.type}
-                                        onChange={(e) => updateQuestion(index, "type", e.target.value)}
+                                        value={q.type === 'template' ? q.templateType : q.type}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (val === 'text' || val === 'boolean' || val === 'rating') {
+                                                updateQuestion(index, "type", val);
+                                            } else {
+                                                updateQuestion(index, "type", "template");
+                                                updateQuestion(index, "templateType", val);
+                                            }
+                                        }}
                                     >
-                                        <option value="rating">Rating (1-5)</option>
-                                        <option value="text">Free Text</option>
-                                        <option value="boolean">Yes/No</option>
+                                        <optgroup label="Answer Templates">
+                                            <option value="scale_1_5">1 to 5 Rating Scale</option>
+                                            <option value="mcq_good_better_best">MCQ: Good / Better / Best</option>
+                                            <option value="mcq_satisfied">MCQ: Satisfied / Neutral / Not Satisfied</option>
+                                            <option value="mcq_yes_no">MCQ: Yes / No</option>
+                                        </optgroup>
+                                        <optgroup label="Standard Types">
+                                            <option value="rating">Classic 1-10 Rating</option>
+                                            <option value="text">Free Text Paragraph</option>
+                                        </optgroup>
                                     </select>
                                 </div>
                             </div>

@@ -18,7 +18,7 @@ export const metadata = {
   title: 'HrVexa',
   description: 'HrVexa - Efficient HR and Operations Management',
   icons: {
-    icon: '/HrVexa-logo.png',
+    icon: '/icon.png?v=2',
   },
 };
 
@@ -34,7 +34,7 @@ export default function RootLayout({ children }) {
         <SessionProvider>
           <LanguageProvider>
             {children}
-            <Toaster />
+            <Toaster position="top-right" />
           </LanguageProvider>
         </SessionProvider>
       </body>

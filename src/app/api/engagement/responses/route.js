@@ -17,7 +17,7 @@ export async function GET(req) {
         const { searchParams } = new URL(req.url);
         const surveyId = searchParams.get('surveyId');
 
-        if (decoded.role === 'admin') {
+        if (['admin', 'hr', 'org_admin'].includes(decoded.role?.toLowerCase())) {
             const query = surveyId ? { surveyId } : {};
             const responses = await PulseResponse.find(query).populate('employeeId', 'personalDetails.firstName personalDetails.lastName');
             return NextResponse.json({ success: true, responses });
@@ -44,10 +44,47 @@ export async function POST(req) {
         const decoded = jwt.verify(token, JWT_SECRET);
         const body = await req.json();
 
-        // Prevent duplicate responses for the same survey
+        // 1. Validate the Survey exists and is active
+        const survey = await PulseSurvey.findById(body.surveyId);
+        if (!survey) {
+            return NextResponse.json({ message: 'Survey not found' }, { status: 404 });
+        }
+
+        const now = new Date();
+        if (survey.endDate && new Date(survey.endDate) < now) {
+            return NextResponse.json({ message: 'This survey has ended and is no longer accepting responses.' }, { status: 400 });
+        }
+        if (survey.startDate && new Date(survey.startDate) > now) {
+            return NextResponse.json({ message: 'This survey has not started yet.' }, { status: 400 });
+        }
+
+        // 2. Resolve the actual Employee ID
+        const User = (await import('@/lib/db/models/User')).default;
+        const Employee = (await import('@/lib/db/models/payroll/Employee')).default;
+        
+        let employeeId = decoded.id; // Fallback
+        
+        const employeeRecord = await Employee.findOne({ 
+            $or: [
+                { _id: decoded.id }, 
+                { userId: decoded.id }
+            ] 
+        });
+
+        if (employeeRecord) {
+            employeeId = employeeRecord._id;
+        } else {
+            // Try to find if the user has an email matching an employee
+            if (decoded.email) {
+                const empByEmail = await Employee.findOne({ 'personalDetails.email': decoded.email });
+                if (empByEmail) employeeId = empByEmail._id;
+            }
+        }
+
+        // 3. Prevent duplicate responses
         const existing = await PulseResponse.findOne({
             surveyId: body.surveyId,
-            employeeId: decoded.id
+            employeeId: employeeId
         });
 
         if (existing) {
@@ -56,7 +93,7 @@ export async function POST(req) {
 
         const response = await PulseResponse.create({
             ...body,
-            employeeId: decoded.id
+            employeeId: employeeId
         });
 
         return NextResponse.json({ success: true, response }, { status: 201 });

@@ -243,7 +243,7 @@ function ESSDashboardContent() {
             const today = new Date().toISOString().split('T')[0];
             const res = await fetch(`/api/payroll/attendance?employeeId=${empId}&date=${today}`);
             const data = await res.json();
-            const record = Array.isArray(data.records) ? data.records[0] : data.record;
+            const record = Array.isArray(data.attendance) ? data.attendance[0] : (Array.isArray(data.records) ? data.records[0] : data.record);
             if (record) {
                 if (record.checkOut) {
                     setPunchStatus('out');
@@ -262,49 +262,83 @@ function ESSDashboardContent() {
     const handlePunch = async () => {
         if (isPunching) return;
         setIsPunching(true);
-        try {
-            const now = new Date().toISOString();
-            const today = new Date().toISOString().split('T')[0];
-            if (punchStatus !== 'in') {
-                // PUNCH IN
-                const res = await fetch('/api/payroll/attendance', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        employeeId: user.id,
-                        date: today,
-                        checkIn: now,
-                        status: 'Present',
-                        attendanceMethod: 'Web',
-                    }),
-                });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Punch-in failed');
-                setPunchStatus('in');
-                setPunchInTime(now);
-                setWorkedSeconds(0);
-                toast.success('✅ Punched In successfully!');
-            } else {
-                // PUNCH OUT — use PUT to update existing record
-                const res = await fetch('/api/payroll/attendance', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        employeeId: user.id,
-                        date: today,
-                        checkOut: now,
-                    }),
-                });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Punch-out failed');
-                setPunchStatus('out');
-                setPunchOutTime(now);
-                toast.success('👋 Punched Out successfully!');
+
+        const executePunch = async (locationData = null) => {
+            try {
+                const now = new Date().toISOString();
+                const today = new Date().toISOString().split('T')[0];
+                
+                const payload = {
+                    employeeId: user.id,
+                    employee: user.id, // For fallback compatibility
+                    date: today,
+                    attendanceMethod: 'Web',
+                };
+                
+                if (locationData) {
+                    payload.location = {
+                        type: 'Point',
+                        coordinates: [locationData.lng, locationData.lat],
+                        accuracy: locationData.accuracy
+                    };
+                }
+
+                if (punchStatus !== 'in') {
+                    // PUNCH IN
+                    payload.checkIn = now;
+                    payload.status = 'Present';
+                    
+                    const res = await fetch('/api/payroll/attendance', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Punch-in failed');
+                    setPunchStatus('in');
+                    setPunchInTime(now);
+                    setWorkedSeconds(0);
+                    toast.success('Punched In successfully!');
+                } else {
+                    // PUNCH OUT - use PUT to update existing record
+                    payload.checkOut = now;
+                    const res = await fetch('/api/payroll/attendance', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Punch-out failed');
+                    setPunchStatus('out');
+                    setPunchOutTime(now);
+                    toast.success('Punched Out successfully!');
+                }
+            } catch (err) {
+                toast.error(err.message);
+            } finally {
+                setIsPunching(false);
             }
-        } catch (err) {
-            toast.error(err.message);
-        } finally {
-            setIsPunching(false);
+        };
+
+        // Get location before punching
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    executePunch({
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude,
+                        accuracy: position.coords.accuracy
+                    });
+                },
+                (error) => {
+                    console.warn("Geolocation error:", error);
+                    // Execute without location if they deny, backend might reject if geofencing is enabled
+                    executePunch();
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        } else {
+            executePunch();
         }
     };
 

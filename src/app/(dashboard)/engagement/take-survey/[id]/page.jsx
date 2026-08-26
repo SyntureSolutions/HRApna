@@ -151,6 +151,78 @@ export default function TakeSurvey() {
                             </div>
                         )}
 
+                        {q.type === 'template' && q.templateType === 'scale_1_5' && (
+                            <div className="flex justify-between items-center max-w-md mx-auto pt-4">
+                                {[1, 2, 3, 4, 5].map((num) => (
+                                    <button
+                                        key={num}
+                                        type="button"
+                                        onClick={() => handleAnswer(q._id, num)}
+                                        className={`w-12 h-12 rounded-full font-bold transition-all ${answers[q._id] === num
+                                                ? 'bg-indigo-600 text-white scale-110 shadow-lg shadow-indigo-100'
+                                                : 'bg-slate-50 text-slate-400 hover:bg-slate-100'
+                                            }`}
+                                    >
+                                        {num}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {q.type === 'template' && q.templateType === 'mcq_good_better_best' && (
+                            <div className="flex gap-4 pt-2">
+                                {['Good', 'Better', 'Best'].map((opt) => (
+                                    <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => handleAnswer(q._id, opt)}
+                                        className={`flex-1 py-3 rounded-xl font-semibold border transition-all ${answers[q._id] === opt
+                                                ? 'bg-indigo-50 border-indigo-200 text-indigo-700 shadow-sm'
+                                                : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                                            }`}
+                                    >
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {q.type === 'template' && q.templateType === 'mcq_satisfied' && (
+                            <div className="flex gap-4 pt-2">
+                                {['Satisfied', 'Neutral', 'Not Satisfied'].map((opt) => (
+                                    <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => handleAnswer(q._id, opt)}
+                                        className={`flex-1 py-3 rounded-xl font-semibold border transition-all ${answers[q._id] === opt
+                                                ? 'bg-indigo-50 border-indigo-200 text-indigo-700 shadow-sm'
+                                                : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                                            }`}
+                                    >
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {q.type === 'template' && q.templateType === 'mcq_yes_no' && (
+                            <div className="flex gap-4 pt-2">
+                                {['Yes', 'No'].map((opt) => (
+                                    <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => handleAnswer(q._id, opt)}
+                                        className={`flex-1 py-3 rounded-xl font-semibold border transition-all ${answers[q._id] === opt
+                                                ? 'bg-indigo-50 border-indigo-200 text-indigo-700 shadow-sm'
+                                                : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                                            }`}
+                                    >
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
                         {q.type === 'boolean' && (
                             <div className="flex gap-4 pt-2">
                                 {['Yes', 'No'].map((opt) => (

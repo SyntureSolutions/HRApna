@@ -24,7 +24,12 @@ const organizationSchema = new mongoose.Schema(
     phone: String,
     address: {
       street: String,
-      
+    },
+    location: {
+      isGeofencingEnabled: { type: Boolean, default: false },
+      lat: { type: Number, default: 0 },
+      lng: { type: Number, default: 0 },
+      radius: { type: Number, default: 50 }, // in meters
     },
      status: {
     type: String,

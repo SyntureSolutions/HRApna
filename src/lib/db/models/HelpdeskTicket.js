@@ -13,9 +13,12 @@ const helpdeskTicketSchema = new mongoose.Schema(
         },
         category: {
             type: String,
-            enum: ["IT", "Payroll", "HR", "Leave", "General", "Other"],
-            default: "General",
+            enum: ["IT Support", "Human Resources (HR)", "Payroll and Finance", "Admin and Facilities"],
+            default: "IT Support",
             required: true,
+        },
+        attachmentUrl: {
+            type: String, // Store Base64 string or URL
         },
         priority: {
             type: String,
@@ -24,7 +27,7 @@ const helpdeskTicketSchema = new mongoose.Schema(
         },
         status: {
             type: String,
-            enum: ["Open", "In Process", "Resolved", "Closed"],
+            enum: ["Open", "In Progress", "Pending", "Resolved", "Closed"],
             default: "Open",
         },
         description: {

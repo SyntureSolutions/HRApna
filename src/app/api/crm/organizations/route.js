@@ -7,6 +7,9 @@ import User from "@/lib/db/models/User";
 import { logActivity } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import { sendOrgAdminWelcomeEmail } from "@/utils/notifications";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
 export async function GET(request) {
   try {
@@ -20,6 +23,21 @@ export async function GET(request) {
 
     const skip = (page - 1) * limit;
     const filter = {};
+
+    // --- ENFORCE TENANT ISOLATION ---
+    const token = request.cookies.get('authToken')?.value || request.cookies.get('employee_token')?.value;
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const userRole = decoded.role || 'employee';
+        // Force the filter to the user's org if they are not a super_admin
+        if (userRole !== 'super_admin' && decoded.organization) {
+          filter._id = decoded.organization;
+        }
+      } catch (err) {
+        console.error("Token verification failed in GET organizations:", err);
+      }
+    }
 
     if (status && status !== "all") filter.status = status;
 
@@ -68,6 +86,12 @@ export async function POST(request) {
     const website = formData.get("website");
     const established = formData.get("established");
     const status = formData.get("status") || "Active";
+    
+    // Geofencing fields
+    const isGeofencingEnabled = formData.get("isGeofencingEnabled") === 'true';
+    const lat = parseFloat(formData.get("lat")) || 0;
+    const lng = parseFloat(formData.get("lng")) || 0;
+    const radius = parseFloat(formData.get("radius")) || 50;
 
     const file = formData.get("logo");
 
@@ -114,6 +138,12 @@ export async function POST(request) {
       established: established || null,
       status,
       logo: logoUrl,
+      location: {
+        isGeofencingEnabled,
+        lat,
+        lng,
+        radius
+      }
     });
 
     // Fetch createdBy user if available

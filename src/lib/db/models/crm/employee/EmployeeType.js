@@ -22,6 +22,13 @@ const employeeTypeSchema = new mongoose.Schema(
       trim: true,
     },
 
+    requiredWorkforce: {
+      type: Number,
+      required: true,
+      default: 1,
+      min: 1,
+    },
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

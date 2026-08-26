@@ -91,6 +91,7 @@ export default function SurveyStats() {
 
             <div className="space-y-6">
                 <h2 className="text-xl font-bold text-slate-800">Individual Feedback</h2>
+                
                 <div className="grid gap-4">
                     {responses.length > 0 ? (
                         responses.map((resp, i) => (

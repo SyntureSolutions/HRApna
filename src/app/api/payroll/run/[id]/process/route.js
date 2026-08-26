@@ -191,6 +191,8 @@ export async function POST(request, { params }) {
                     leaveDays: paidLeaveDays + lopDays,
                     status: 'Draft',
                     organizationName: employee.jobDetails?.organizationId?.name || "N/A",
+                    organizationId: employee.jobDetails?.organizationId?._id || employee.jobDetails?.organizationId || run.organizationId,
+                    payrollRunId: run._id,
                     salaryType: payrollData.salaryType,
                     generatedBy: performedBy
                 };

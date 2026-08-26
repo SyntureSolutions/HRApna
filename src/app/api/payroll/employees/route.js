@@ -106,9 +106,7 @@ const validateEmployeeData = (data) => {
     errors.push('Date of joining is required');
   }
 
-  if (!data.jobDetails?.organizationId) {
-    errors.push('Organization is required');
-  }
+  // Organization can be implicitly set via token
   if (!data.jobDetails?.departmentId) {
     errors.push('Department is required');
   }
@@ -404,6 +402,23 @@ export async function POST(request) {
         { error: 'Validation failed', details: validationErrors },
         { status: 400 }
       );
+    }
+
+    // Try to get organization from JWT if not provided in body
+    if (!body.jobDetails?.organizationId) {
+      const token = request.cookies.get('authToken')?.value || request.cookies.get('employee_token')?.value;
+      if (token) {
+        try {
+          const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+          const decoded = jwt.verify(token, JWT_SECRET);
+          if (decoded.organization) {
+            body.jobDetails = body.jobDetails || {};
+            body.jobDetails.organizationId = decoded.organization;
+          }
+        } catch (err) {
+          console.error("Token verification failed in Employee POST:", err);
+        }
+      }
     }
 
     // Clean empty string ObjectId fields

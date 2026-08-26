@@ -22,8 +22,38 @@ export async function GET(req) {
         if (!['admin', 'hr', 'org_admin'].includes(decoded.role)) {
             // For non-admins/HR, only show published surveys
             query.status = 'Published';
-            // Also optional: filter out surveys that have already been responded to by this employee
-            // But usually, it's fine to show them and handle "completed" state in UI
+            
+            // Check start/end dates if they exist
+            const now = new Date();
+            query.$and = [
+                { $or: [{ startDate: { $lte: now } }, { startDate: { $exists: false } }] },
+                { $or: [{ endDate: { $gte: now } }, { endDate: { $exists: false } }] }
+            ];
+
+            // Filter by targetEmployees if not empty
+            // To do this properly, we need to know the employee's Object ID.
+            // Let's find the Employee record first.
+            const employee = await Employee.findOne({ 
+                $or: [
+                    { 'personalDetails.email': decoded.email }, // assuming token has email or we need to use user ID
+                    { _id: decoded.id },
+                    { userId: decoded.id }
+                ]
+            });
+
+            if (employee) {
+                query.$or = [
+                    { targetEmployees: { $exists: false } },
+                    { targetEmployees: { $size: 0 } },
+                    { targetEmployees: employee._id }
+                ];
+            } else {
+                // If they are not an employee, only show global surveys
+                query.$or = [
+                    { targetEmployees: { $exists: false } },
+                    { targetEmployees: { $size: 0 } }
+                ];
+            }
         }
 
         const surveys = await PulseSurvey.find(query).sort({ createdAt: -1 });

@@ -1,16 +1,32 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import Organization from "@/lib/db/models/crm/organization/Organization";
-import BusinessUnit from "@/lib/db/models/crm/organization/BusinessUnit";
 import Department from "@/lib/db/models/crm/Department/department";
-import Team from "@/lib/db/models/crm/organization/Team";
+import EmployeeType from "@/lib/db/models/crm/employee/EmployeeType";
 import Employee from "@/lib/db/models/payroll/Employee";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET || "ae6vg43fnq6c36nx4qcn4g6rcq";
 
 export async function GET(request) {
     try {
         await dbConnect();
         const { searchParams } = new URL(request.url);
         let orgId = searchParams.get("orgId");
+
+        // --- ENFORCE TENANT ISOLATION ---
+        const token = request.cookies.get('authToken')?.value || request.cookies.get('employee_token')?.value;
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, JWT_SECRET);
+                const userRole = decoded.role || 'employee';
+                if (userRole !== 'super_admin' && decoded.organization) {
+                    orgId = decoded.organization;
+                }
+            } catch (err) {
+                console.error("JWT verification failed in org chart:", err);
+            }
+        }
 
         let org;
         if (!orgId) {
@@ -26,16 +42,15 @@ export async function GET(request) {
             }
         }
 
-        // Fetch all related data
-        const [bus, depts, teams, employees] = await Promise.all([
-            BusinessUnit.find({ organizationId: orgId }).populate('headOfUnit', 'personalDetails.firstName personalDetails.lastName'),
+        // Fetch all related data for Workforce Analysis
+        const [depts, employeeTypes, employees] = await Promise.all([
             Department.find({ organizationId: orgId }),
-            Team.find({}), // Teams are linked to depts, we'll filter in JS to keep it simple or query depts first.
+            EmployeeType.find({ organizationId: orgId }),
             Employee.find({ 'jobDetails.organizationId': orgId, status: 'Active' })
-                .select('personalDetails.firstName personalDetails.lastName jobDetails.designation jobDetails.departmentId jobDetails.businessUnitId jobDetails.teamId employeeId')
+                .select('personalDetails.firstName personalDetails.lastName jobDetails.designation jobDetails.employeeTypeId jobDetails.employeeType jobDetails.departmentId employeeId')
         ]);
 
-        // Build the tree
+        // Build the tree: Organization -> Departments -> Designations -> Employees
         const buildTree = () => {
             const tree = {
                 name: org.name,
@@ -44,54 +59,36 @@ export async function GET(request) {
                 children: []
             };
 
-            bus.forEach(bu => {
-                const buNode = {
-                    name: bu.name,
-                    type: 'businessUnit',
-                    id: bu._id,
-                    head: bu.headOfUnit ? { name: `${bu.headOfUnit.personalDetails.firstName} ${bu.headOfUnit.personalDetails.lastName}` } : null,
+            depts.forEach(dept => {
+                const deptNode = {
+                    name: dept.departmentName,
+                    type: 'department',
+                    id: dept._id,
                     children: []
                 };
 
-                const buDepts = depts.filter(d => d.businessUnitId?.toString() === bu._id.toString());
-                buDepts.forEach(dept => {
-                    const deptNode = {
-                        name: dept.departmentName,
-                        type: 'department',
-                        id: dept._id,
+                // Find Designations (EmployeeTypes) for this department
+                const deptDesignations = employeeTypes.filter(et => et.departmentId?.toString() === dept._id.toString());
+                
+                deptDesignations.forEach(designation => {
+                    // Actual Employees matching this Designation and Department
+                    const designationEmps = employees.filter(e => 
+                        e.jobDetails.departmentId?.toString() === dept._id.toString() &&
+                        (e.jobDetails.employeeTypeId?.toString() === designation._id.toString() || e.jobDetails.employeeType?.toLowerCase() === designation.employeeType.toLowerCase())
+                    );
+
+                    const designationNode = {
+                        name: designation.employeeType,
+                        type: 'designation',
+                        id: designation._id,
+                        requiredWorkforce: designation.requiredWorkforce || 1,
+                        actualEmployees: designationEmps.length,
+                        vacancy: (designation.requiredWorkforce || 1) - designationEmps.length,
                         children: []
                     };
 
-                    const deptTeams = teams.filter(t => t.departmentId?.toString() === dept._id.toString());
-                    deptTeams.forEach(team => {
-                        const teamNode = {
-                            name: team.name,
-                            type: 'team',
-                            id: team._id,
-                            children: []
-                        };
-
-                        const teamEmps = employees.filter(e => e.jobDetails.teamId?.toString() === team._id.toString());
-                        teamEmps.forEach(emp => {
-                            teamNode.children.push({
-                                name: `${emp.personalDetails.firstName} ${emp.personalDetails.lastName}`,
-                                type: 'employee',
-                                id: emp._id,
-                                designation: emp.jobDetails.designation,
-                                employeeId: emp.employeeId
-                            });
-                        });
-
-                        deptNode.children.push(teamNode);
-                    });
-
-                    // Also add employees directly in department if not in a team
-                    const directDeptEmps = employees.filter(e =>
-                        e.jobDetails.departmentId?.toString() === dept._id.toString() &&
-                        !e.jobDetails.teamId
-                    );
-                    directDeptEmps.forEach(emp => {
-                        deptNode.children.push({
+                    designationEmps.forEach(emp => {
+                        designationNode.children.push({
                             name: `${emp.personalDetails.firstName} ${emp.personalDetails.lastName}`,
                             type: 'employee',
                             id: emp._id,
@@ -100,37 +97,39 @@ export async function GET(request) {
                         });
                     });
 
-                    buNode.children.push(deptNode);
+                    deptNode.children.push(designationNode);
                 });
 
-                // Add employees directly in BU if not in a dept
-                const directBuEmps = employees.filter(e =>
-                    e.jobDetails.businessUnitId?.toString() === bu._id.toString() &&
-                    !e.jobDetails.departmentId
+                // Add employees in department but with NO matching designation config (or missing designation)
+                const unmappedEmps = employees.filter(e => 
+                    e.jobDetails.departmentId?.toString() === dept._id.toString() &&
+                    !deptDesignations.some(d => d._id.toString() === e.jobDetails.employeeTypeId?.toString() || d.employeeType.toLowerCase() === e.jobDetails.employeeType?.toLowerCase())
                 );
-                directBuEmps.forEach(emp => {
-                    buNode.children.push({
-                        name: `${emp.personalDetails.firstName} ${emp.personalDetails.lastName}`,
-                        type: 'employee',
-                        id: emp._id,
-                        designation: emp.jobDetails.designation,
-                        employeeId: emp.employeeId
+                
+                if (unmappedEmps.length > 0) {
+                    const otherNode = {
+                        name: "Other / Unmapped",
+                        type: 'designation',
+                        id: `unmapped-${dept._id}`,
+                        requiredWorkforce: 0,
+                        actualEmployees: unmappedEmps.length,
+                        vacancy: 0,
+                        children: []
+                    };
+                    
+                    unmappedEmps.forEach(emp => {
+                        otherNode.children.push({
+                            name: `${emp.personalDetails.firstName} ${emp.personalDetails.lastName}`,
+                            type: 'employee',
+                            id: emp._id,
+                            designation: emp.jobDetails.designation || 'None',
+                            employeeId: emp.employeeId
+                        });
                     });
-                });
+                    
+                    deptNode.children.push(otherNode);
+                }
 
-                tree.children.push(buNode);
-            });
-
-            // Add departments directly in Org if not in a BU
-            const directDepts = depts.filter(d => !d.businessUnitId);
-            directDepts.forEach(dept => {
-                const deptNode = {
-                    name: dept.departmentName,
-                    type: 'Department',
-                    id: dept._id,
-                    children: []
-                };
-                // Reuse same team/emp logic here if needed, but keeping it simple for now
                 tree.children.push(deptNode);
             });
 

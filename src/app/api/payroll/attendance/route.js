@@ -351,18 +351,52 @@ export async function POST(request) {
       return NextResponse.json(
         {
           success: false,
-          error: "Attendance record already exists for this employee and date",
+          error: "Punch in already complete for today",
         },
         { status: 400 }
       );
     }
 
-    // --- GEO-FENCING LOGIC REMOVED AS REQUESTED ---
+    // --- GEOFENCING LOGIC ---
     let isGeofenceVerified = true;
     let distanceFromOffice = null;
     let verificationFailureReason = null;
     let attendanceStatus = status;
-    // --- GEO-FENCING LOGIC END ---
+    
+    // Look up the employee's organization
+    const empRecord = await Employee.findById(employee).populate('jobDetails.organizationId');
+    if (empRecord && empRecord.jobDetails?.organizationId) {
+      const org = empRecord.jobDetails.organizationId;
+      if (org.location?.isGeofencingEnabled) {
+        if (!location || !location.coordinates || location.coordinates[0] === 0) {
+          return NextResponse.json({ success: false, error: "Location is required for geofencing. Please allow location access." }, { status: 400 });
+        }
+        
+        const empLng = location.coordinates[0];
+        const empLat = location.coordinates[1];
+        const orgLat = org.location.lat;
+        const orgLng = org.location.lng;
+        const maxRadius = org.location.radius || 50;
+
+        // Haversine formula
+        const R = 6371e3; // Earth radius in meters
+        const φ1 = empLat * Math.PI / 180;
+        const φ2 = orgLat * Math.PI / 180;
+        const Δφ = (orgLat - empLat) * Math.PI / 180;
+        const Δλ = (orgLng - empLng) * Math.PI / 180;
+
+        const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                  Math.cos(φ1) * Math.cos(φ2) *
+                  Math.sin(Δλ/2) * Math.sin(Δλ/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        distanceFromOffice = Math.round(R * c);
+
+        if (distanceFromOffice > maxRadius) {
+          return NextResponse.json({ success: false, error: `Punch Rejected: You are ${distanceFromOffice}m away from the office. You must be within ${maxRadius}m.` }, { status: 400 });
+        }
+      }
+    }
+    // --- GEOFENCING LOGIC END ---
 
     // Calculate total hours if both checkIn and checkOut are provided
     let totalHours = 0;
@@ -448,6 +482,42 @@ export async function PUT(request) {
         { status: 400 }
       );
     }
+
+    // --- GEOFENCING LOGIC FOR PUT ---
+    let distanceFromOffice = null;
+    const empRecord = await Employee.findById(employee).populate('jobDetails.organizationId');
+    if (empRecord && empRecord.jobDetails?.organizationId) {
+      const org = empRecord.jobDetails.organizationId;
+      if (org.location?.isGeofencingEnabled) {
+        if (!location || !location.coordinates || location.coordinates[0] === 0) {
+          return NextResponse.json({ success: false, error: "Location is required for geofencing. Please allow location access." }, { status: 400 });
+        }
+        
+        const empLng = location.coordinates[0];
+        const empLat = location.coordinates[1];
+        const orgLat = org.location.lat;
+        const orgLng = org.location.lng;
+        const maxRadius = org.location.radius || 50;
+
+        // Haversine formula
+        const R = 6371e3; // Earth radius in meters
+        const φ1 = empLat * Math.PI / 180;
+        const φ2 = orgLat * Math.PI / 180;
+        const Δφ = (orgLat - empLat) * Math.PI / 180;
+        const Δλ = (orgLng - empLng) * Math.PI / 180;
+
+        const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                  Math.cos(φ1) * Math.cos(φ2) *
+                  Math.sin(Δλ/2) * Math.sin(Δλ/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        distanceFromOffice = Math.round(R * c);
+
+        if (distanceFromOffice > maxRadius) {
+          return NextResponse.json({ success: false, error: `Punch Rejected: You are ${distanceFromOffice}m away from the office. You must be within ${maxRadius}m.` }, { status: 400 });
+        }
+      }
+    }
+    // --- GEOFENCING LOGIC END ---
 
     // Find attendance record for the date
     const attendanceDate = new Date(date);

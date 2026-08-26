@@ -10,6 +10,7 @@ import {
   ChevronLeft, ChevronRight, MoreHorizontal, Upload
 } from 'lucide-react';
 import { useValidation } from '@/hooks/useValidation';
+import { useSession } from '@/context/SessionContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import * as XLSX from 'xlsx';
 import toast from 'react-hot-toast';
@@ -27,6 +28,10 @@ const initialFormData = {
   status: 'Active',
   website: '',
   logoFile: null,
+  isGeofencingEnabled: false,
+  lat: '',
+  lng: '',
+  radius: '',
 };
 
 const validationSchema = {
@@ -59,6 +64,7 @@ export default function OrganizationsPage() {
     limit: 9,
   });
 
+  const { user } = useSession();
   const { errors, validateField, handleBlur, touched } = useValidation(formData, validationSchema);
 
   useEffect(() => {
@@ -96,6 +102,11 @@ export default function OrganizationsPage() {
         pages: Math.ceil((data.total || data.organizations?.length || 0) / limit),
         limit,
       });
+
+      // Automatically open edit view for org_admin
+      if (user?.role === 'org_admin' && data.organizations?.length === 1 && view === 'list') {
+        handleEdit(data.organizations[0]);
+      }
 
     } catch (err) {
       setError(err.message);
@@ -358,6 +369,10 @@ export default function OrganizationsPage() {
         status: fullOrg.status || 'Active',
         website: fullOrg.website || '',
         logoFile: null,
+        isGeofencingEnabled: fullOrg.location?.isGeofencingEnabled || false,
+        lat: fullOrg.location?.lat || '',
+        lng: fullOrg.location?.lng || '',
+        radius: fullOrg.location?.radius || '',
       });
 
       setView('edit');
@@ -594,7 +609,7 @@ export default function OrganizationsPage() {
                 <p className="text-slate-600 text-sm mt-0.5">Manage companies, teams, and access</p>
               </div>
             </div>
-            {view === 'list' && (
+            {view === 'list' && user?.role === 'super_admin' && (
               <div className="flex gap-2">
                 <input type="file" accept=".xlsx,.csv" className="hidden" ref={fileRef} onChange={handleBulkUploadOrgs} />
                 <button
@@ -1144,7 +1159,60 @@ export default function OrganizationsPage() {
                             </div>
                           </div>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                        {/* Geofencing Settings */}
+                        <div className="space-y-4 pt-4 border-t border-slate-200">
+                          <h3 className="text-lg font-semibold text-slate-900">Geofencing Attendance Settings</h3>
+                          <div className="flex items-center gap-3">
+                            <label className="text-sm font-medium text-slate-700">Enable Geofencing</label>
+                            <button
+                              type="button"
+                              onClick={() => setFormData(prev => ({ ...prev, isGeofencingEnabled: !prev.isGeofencingEnabled }))}
+                              className={`w-11 h-6 rounded-full transition-colors relative ${formData.isGeofencingEnabled ? 'bg-indigo-600' : 'bg-slate-300'}`}
+                            >
+                              <div className={`absolute top-1 left-1 bg-white w-4 h-4 rounded-full transition-transform ${formData.isGeofencingEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                            </button>
+                          </div>
+
+                          {formData.isGeofencingEnabled && (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                              <div>
+                                <label className="block text-xs font-medium text-slate-700 mb-1">Latitude</label>
+                                <input
+                                  type="number"
+                                  step="0.0000001"
+                                  name="lat"
+                                  value={formData.lat || ''}
+                                  onChange={handleInputChange}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-medium text-slate-700 mb-1">Longitude</label>
+                                <input
+                                  type="number"
+                                  step="0.0000001"
+                                  name="lng"
+                                  value={formData.lng || ''}
+                                  onChange={handleInputChange}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-medium text-slate-700 mb-1">Radius (m)</label>
+                                <input
+                                  type="number"
+                                  name="radius"
+                                  value={formData.radius || ''}
+                                  onChange={handleInputChange}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-200">
                           <div className="space-y-4">
                             <h3 className="text-lg font-semibold text-slate-900">Additional Details</h3>
                             <div className="space-y-4">

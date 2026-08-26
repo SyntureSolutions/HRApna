@@ -67,7 +67,11 @@ async function putHandler(request, { params }) {
                 year: run.year,
                 status: 'Draft'
             }, {
-                $set: { status: 'Final' }
+                $set: { 
+                    status: 'Final',
+                    payrollRunId: run._id,
+                    organizationId: run.organizationId
+                }
             });
         }
 

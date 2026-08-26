@@ -96,36 +96,45 @@ async function bulkUploadHandler(req) {
         // Find Business Unit ID
         let businessUnitId = null;
         if (emp.businessUnit) {
-           const bu = await BusinessUnit.findOne({ name: new RegExp('^' + emp.businessUnit.trim() + '$', 'i'), organizationId: orgId });
-           if (bu) businessUnitId = bu._id;
+           const buName = String(emp.businessUnit).trim();
+           let bu = await BusinessUnit.findOne({ unitName: new RegExp('^' + buName + '$', 'i'), organizationId: orgId });
+           if (!bu) {
+             bu = await BusinessUnit.create({ unitName: buName, organizationId: orgId });
+           }
+           businessUnitId = bu._id;
         }
 
-        // Find Team ID
-        let teamId = null;
-        if (emp.team) {
-           const tm = await Team.findOne({ name: new RegExp('^' + emp.team.trim() + '$', 'i'), organizationId: orgId });
-           if (tm) teamId = tm._id;
-        }
-
-        // Find Department ID
+        // Find or Create Department ID
         let departmentId = null;
         if (emp.department) {
-           const dept = await Department.findOne({ departmentName: new RegExp('^' + emp.department.trim() + '$', 'i'), organizationId: orgId });
-           if (dept) departmentId = dept._id;
+           const deptName = String(emp.department).trim();
+           let dept = await Department.findOne({ departmentName: new RegExp('^' + deptName + '$', 'i'), organizationId: orgId });
+           if (!dept) {
+             dept = await Department.create({ departmentName: deptName, organizationId: orgId });
+           }
+           departmentId = dept._id;
         }
 
-        // Find Employee Type ID
+        // Find or Create Employee Type ID
         let employeeTypeId = null;
-        if (emp.employeeType) {
-           const etype = await EmployeeType.findOne({ employeeType: new RegExp('^' + emp.employeeType.trim() + '$', 'i'), organizationId: orgId });
-           if (etype) employeeTypeId = etype._id;
+        if (emp.employeeType && departmentId) {
+           const typeName = String(emp.employeeType).trim();
+           let etype = await EmployeeType.findOne({ employeeType: new RegExp('^' + typeName + '$', 'i'), organizationId: orgId, departmentId });
+           if (!etype) {
+             etype = await EmployeeType.create({ employeeType: typeName, organizationId: orgId, departmentId });
+           }
+           employeeTypeId = etype._id;
         }
 
-        // Find Category ID
+        // Find or Create Category ID
         let categoryId = null;
-        if (emp.category) {
-           const cat = await EmployeeCategory.findOne({ employeeCategory: new RegExp('^' + emp.category.trim() + '$', 'i'), organizationId: orgId });
-           if (cat) categoryId = cat._id;
+        if (emp.category && departmentId && employeeTypeId) {
+           const catName = String(emp.category).trim();
+           let cat = await EmployeeCategory.findOne({ employeeCategory: new RegExp('^' + catName + '$', 'i'), organizationId: orgId, departmentId, employeeTypeId });
+           if (!cat) {
+             cat = await EmployeeCategory.create({ employeeCategory: catName, organizationId: orgId, departmentId, employeeTypeId });
+           }
+           categoryId = cat._id;
         }
 
         const plainPassword = employeeId;
@@ -137,44 +146,45 @@ async function bulkUploadHandler(req) {
           password: plainPassword,
           status: "Active", // Made active immediately per request
           personalDetails: {
-            firstName: emp.firstName.trim(),
-            lastName: emp.lastName?.trim() || "",
+            firstName: String(emp.firstName || "").trim(),
+            lastName: String(emp.lastName || "").trim(),
             email: emailLower,
-            phone: emp.phone?.trim() || "",
+            phone: String(emp.phone || "").trim(),
             dateOfJoining: emp.dateOfJoining ? new Date(emp.dateOfJoining) : new Date(),
             gender: emp.gender || "Male",
+            address: { street: String(emp.address || "") },
           },
           jobDetails: {
-            department: emp.department?.trim() || "",
+            department: String(emp.department || "").trim(),
             departmentId: departmentId,
-            designation: emp.designation?.trim() || "",
+            designation: String(emp.designation || "").trim(),
             employeeType: emp.employeeType || "Full-Time",
             employeeTypeId: employeeTypeId,
             category: emp.category || "",
             categoryId: categoryId,
             organizationId: orgId,
             businessUnitId: businessUnitId,
-            teamId: teamId,
-            workLocation: emp.branch || emp.workLocation || null,
             workState: emp.workState || "Maharashtra",
             reportingManager: reportingManagerId,
             defaultShift: null, // Shift linking ignored for now
-            biometricDeviceId: emp.biometricDeviceId?.trim() || null,
           },
           salaryDetails: {
             uanNumber: emp.uanNumber || "",
             panNumber: emp.panNumber || "",
             aadharNumber: emp.aadharNumber || emp.aadhaarNumber || "",
-            pfApplicable: emp.pfApplicable !== undefined ? emp.pfApplicable : true,
-            ptApplicable: emp.ptApplicable !== undefined ? emp.ptApplicable : true,
-            esicApplicable: emp.esicApplicable !== undefined ? emp.esicApplicable : false,
-            lwfApplicable: emp.lwfApplicable !== undefined ? emp.lwfApplicable : true,
-            taxRegime: emp.taxRegime || "new",
             bankAccount: {
               bankName: emp.bankName || "N/A",
               accountNumber: emp.accountNumber || "N/A",
               ifscCode: emp.ifscCode || "N/A",
             }
+          },
+          pfApplicable: emp.pfApplicable ? "yes" : "no",
+          esicApplicable: emp.esicApplicable ? "yes" : "no",
+          gratuityApplicable: emp.gratuityApplicable ? "yes" : "no",
+          payrollPreferences: {
+            taxRegime: emp.taxRegime === "old" ? "Old" : "New",
+            lwfApplicable: emp.lwfApplicable ? "yes" : "no",
+            esicApplicable: emp.esicApplicable ? "yes" : "no",
           },
           payslipStructure: {
             basicSalary: emp.basicSalary || 0,
@@ -185,13 +195,37 @@ async function bulkUploadHandler(req) {
             ],
             deductions: emp.deductions || [],
           },
-          workingHr: emp.workingHr || 9,
-          probation: emp.probation || "no",
-          gratuityApplicable: emp.gratuityApplicable || "no",
+          workingHr: emp.workingHours || 9,
           onboardingStage: "completed",
           createdBy: session.id,
           updatedBy: session.id,
+          leaveQuotas: { Casual: 12, Sick: 12, Earned: 15 }
         });
+
+        // Initialize LeaveLedger with starting balances
+        const initialLeaves = [];
+        const quotaKeys = Object.keys(newEmployee.leaveQuotas || { Casual: 12, Sick: 12, Earned: 15 });
+        for (const key of quotaKeys) {
+          const days = newEmployee.leaveQuotas[key];
+          if (days > 0) {
+            initialLeaves.push({
+              employeeId: newEmployee._id,
+              leaveTypeCode: key,
+              transactionType: 'Accrual',
+              days: days,
+              balanceBefore: 0,
+              balanceAfter: days,
+              remarks: 'Initial Quota Allocation',
+              effectiveDate: new Date(),
+              referenceId: newEmployee._id
+            });
+          }
+        }
+        
+        if (initialLeaves.length > 0) {
+          const LeaveLedger = (await import('@/lib/db/models/payroll/LeaveLedger')).default;
+          await LeaveLedger.insertMany(initialLeaves);
+        }
 
         created.push(newEmployee);
 

@@ -27,7 +27,7 @@ export default function HelpdeskPage() {
             // or we filter client side if backend returns all (not secure but quick for prototype if roles vague).
             // Actually, let's pass employeeId if we are an employee
             if (user?.role === "employee") {
-                params.append("employeeId", user.employeeId || user._id); // verify if employeeId is in session
+                params.append("employeeId", user.id || user.employeeId || user._id); // verify if employeeId is in session
             }
             if (filterStatus) params.append("status", filterStatus);
 
@@ -173,7 +173,7 @@ export default function HelpdeskPage() {
                     fetchTickets();
                     toast.success("Ticket raised successfully");
                 }}
-                employeeId={user?._id || user?.employeeId} // Pass correct ID
+                employeeId={user?.id || user?._id || user?.employeeId} // Pass correct ID
             />
         </div>
     );

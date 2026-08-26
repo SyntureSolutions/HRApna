@@ -170,7 +170,15 @@ export default function DashboardLayout({ children }) {
     { name: t("organizations") || "Organizations", href: "/crm/organizations", icon: Building2 },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
     { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
-    { name: "Engagement & Surveys", href: "/engagement/feed", icon: HeartHandshake },
+    { 
+      name: "Engagement", 
+      href: "/dashboard/engagement", 
+      icon: HeartHandshake,
+      children: [
+        { name: "Social Feed", href: "/engagement/feed", icon: HeartHandshake },
+        { name: "Surveys Hub", href: "/engagement", icon: MessageSquare }
+      ]
+    },
     { name: "Helpdesk", href: "/helpdesk", icon: HelpCircle },
     {
       name: t("crmManagement"),
@@ -197,13 +205,22 @@ export default function DashboardLayout({ children }) {
     { name: "Payslip Viewer", href: "/payroll/payslip", icon: FileText },
     { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
     { name: "Recruitment", href: "/recruitment", icon: Contact },
-    { name: "Engagement & Surveys", href: "/engagement/feed", icon: HeartHandshake },
+    { 
+      name: "Engagement", 
+      href: "/dashboard/engagement", 
+      icon: HeartHandshake,
+      children: [
+        { name: "Social Feed", href: "/engagement/feed", icon: HeartHandshake },
+        { name: "Surveys Hub", href: "/engagement", icon: MessageSquare }
+      ]
+    },
     { name: "Helpdesk", href: "/helpdesk", icon: HelpCircle },
   ];
 
   const orgAdminNavigation = [
     { name: "My Portal (ESS)", href: "/ess", icon: Eye },
     { name: t("attendance") ? t("attendance").charAt(0).toUpperCase() + t("attendance").slice(1) : "Attendance Punch", href: "/attendance", icon: UserCheck },
+    { name: "Organization Profile", href: "/crm/organizations", icon: Building2 },
     {
       name: t("crmManagement"),
       href: "/dashboard/crm",
@@ -243,7 +260,15 @@ export default function DashboardLayout({ children }) {
     { name: t("attendance") ? t("attendance").charAt(0).toUpperCase() + t("attendance").slice(1) : "Attendance Punch", href: "/attendance", icon: UserCheck },
     { name: "Reimbursements", href: "/my-reimbursements", icon: Receipt },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
-    { name: "Engagement & Surveys", href: "/engagement/feed", icon: HeartHandshake },
+    { 
+      name: "Engagement", 
+      href: "/dashboard/engagement", 
+      icon: HeartHandshake,
+      children: [
+        { name: "Social Feed", href: "/engagement/feed", icon: HeartHandshake },
+        { name: "Surveys Hub", href: "/engagement", icon: MessageSquare }
+      ]
+    },
     { name: "Helpdesk", href: "/helpdesk", icon: HelpCircle },
   ];
 

@@ -8,9 +8,10 @@ export default function CreateTicketModal({ isOpen, onClose, onSuccess, employee
     const { t } = useLanguage();
     const [formData, setFormData] = useState({
         subject: "",
-        category: "General",
+        category: "IT Support",
         priority: "Medium",
         description: "",
+        attachmentUrl: "",
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -18,6 +19,24 @@ export default function CreateTicketModal({ isOpen, onClose, onSuccess, employee
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
+    };
+
+    const handleFileChange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        // Simple 2MB limit check
+        if (file.size > 2 * 1024 * 1024) {
+            setError("File size must be less than 2MB");
+            e.target.value = null;
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setFormData(prev => ({ ...prev, attachmentUrl: reader.result }));
+        };
+        reader.readAsDataURL(file);
     };
 
     const handleSubmit = async () => {
@@ -52,7 +71,7 @@ export default function CreateTicketModal({ isOpen, onClose, onSuccess, employee
 
             onSuccess(); // Parent handles toast
             onClose();
-            setFormData({ subject: "", category: "General", priority: "Medium", description: "" });
+            setFormData({ subject: "", category: "IT Support", priority: "Medium", description: "", attachmentUrl: "" });
         } catch (err) {
             setError(err.message);
         } finally {
@@ -94,12 +113,10 @@ export default function CreateTicketModal({ isOpen, onClose, onSuccess, employee
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-gray-700">{t("category") || "Category"}</label>
                             <select name="category" value={formData.category} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white">
-                                <option value="IT">{t("itSupport") || "IT Support"}</option>
-                                <option value="Payroll">{t("payroll") || "Payroll"}</option>
-                                <option value="HR">{t("hr") || "HR"}</option>
-                                <option value="Leave">{t("leave") || "Leave"}</option>
-                                <option value="General">{t("general") || "General"}</option>
-                                <option value="Other">{t("other") || "Other"}</option>
+                                <option value="IT Support">IT Support</option>
+                                <option value="Human Resources (HR)">Human Resources (HR)</option>
+                                <option value="Payroll and Finance">Payroll and Finance</option>
+                                <option value="Admin and Facilities">Admin and Facilities</option>
                             </select>
                         </div>
                         <div className="space-y-2">
@@ -115,6 +132,11 @@ export default function CreateTicketModal({ isOpen, onClose, onSuccess, employee
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700">{t("description") || "Description"} *</label>
                         <textarea name="description" value={formData.description} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-32" placeholder={t("describeIssue") || "Describe your issue..."} />
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Attach File (Optional, Max 2MB)</label>
+                        <input type="file" onChange={handleFileChange} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
                     </div>
                 </div>
 

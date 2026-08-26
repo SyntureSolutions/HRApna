@@ -6,7 +6,7 @@ async function makeCircularFavicon() {
     const inputPath = path.join(__dirname, '../public/HrVexa-logo.png');
     const outputPath = path.join(__dirname, '../src/app/icon.png');
     
-    // First, resize the input to exactly 192x192
+    // First, resize the input to exactly 192x192, fitting it so we get the whole logo
     const size = 192;
     const half = size / 2;
     
@@ -14,13 +14,14 @@ async function makeCircularFavicon() {
       .resize(size, size, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
       .toBuffer();
 
+    // Create proper SVG mask with xmlns
     const circleSvg = Buffer.from(`
-      <svg width="${size}" height="${size}">
-        <circle cx="${half}" cy="${half}" r="${half}" fill="white" />
+      <svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="${half}" cy="${half}" r="${half}" fill="#ffffff" />
       </svg>
     `);
 
-    // Now composite them
+    // Composite with dest-in to keep only the intersection (the circle)
     await sharp(squareBuffer)
       .composite([{
         input: circleSvg,

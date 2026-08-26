@@ -7,14 +7,17 @@ const questionSchema = new mongoose.Schema({
     },
     type: {
         type: String,
-        enum: ['rating', 'text', 'boolean'],
-        default: 'rating',
+        enum: ['template', 'rating', 'text', 'boolean'],
+        default: 'template',
+    },
+    templateType: {
+        type: String, // e.g., 'scale_1_5', 'mcq_good_better_best', 'mcq_satisfied'
     },
     required: {
         type: Boolean,
         default: true,
     },
-    options: [String], // For multiple choice if needed in future
+    options: [String], // Dynamic options if needed
 }, { _id: true });
 
 const pulseSurveySchema = new mongoose.Schema({
@@ -36,7 +39,17 @@ const pulseSurveySchema = new mongoose.Schema({
         ref: 'User',
         required: true,
     },
-    activeUntil: {
+    targetEmployees: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Employee',
+    }], // Empty array means 'All Employees'
+    startDate: {
+        type: Date,
+    },
+    endDate: {
+        type: Date,
+    },
+    activeUntil: { // Keeping for backward compatibility or removing
         type: Date,
     },
     isAnonymous: {

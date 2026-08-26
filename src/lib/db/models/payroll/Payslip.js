@@ -62,6 +62,10 @@ const payslipSchema = new mongoose.Schema(
       min: 1,
       max: 12,
     },
+    payrollRunId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PayrollRun",
+    },
     year: {
       type: Number,
       required: true,

@@ -34,7 +34,18 @@ export async function PUT(request, { params }) {
 
     // Parse text fields
     for (let [key, value] of formData.entries()) {
-      if (key !== "logo") updates[key] = value;
+      if (key !== "logo" && key !== "isGeofencingEnabled" && key !== "lat" && key !== "lng" && key !== "radius") {
+        updates[key] = value;
+      }
+    }
+
+    if (formData.has('isGeofencingEnabled') || formData.has('lat') || formData.has('lng') || formData.has('radius')) {
+      updates.location = {
+        isGeofencingEnabled: formData.get("isGeofencingEnabled") === 'true',
+        lat: parseFloat(formData.get("lat")) || 0,
+        lng: parseFloat(formData.get("lng")) || 0,
+        radius: parseFloat(formData.get("radius")) || 50
+      };
     }
 
     const file = formData.get("logo");

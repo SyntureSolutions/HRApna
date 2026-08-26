@@ -31,8 +31,8 @@ export default function EngagementHub() {
     const fetchEngagementData = async () => {
         try {
             setLoading(true);
-            // Fetch stats for admin
-            if (user?.role === 'admin') {
+            // Fetch stats for admin/hr
+            if (['admin', 'hr', 'org_admin'].includes(user?.role?.toLowerCase())) {
                 const statsRes = await fetch('/api/engagement/scores');
                 const statsData = await statsRes.json();
                 if (statsData.success) setStats(statsData.stats);
@@ -69,12 +69,12 @@ export default function EngagementHub() {
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900">{t("engagementHub")}</h1>
                     <p className="text-slate-500">
-                        {user?.role === 'admin'
+                        {['admin', 'hr', 'org_admin'].includes(user?.role?.toLowerCase())
                             ? "Monitor and improve employee engagement across the organization."
                             : "Share your feedback and see how we're building a better workplace together."}
                     </p>
                 </div>
-                {user?.role === 'admin' && (
+                {['admin', 'hr', 'org_admin'].includes(user?.role?.toLowerCase()) && (
                     <Link
                         href="/engagement/surveys/new"
                         className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
@@ -85,7 +85,7 @@ export default function EngagementHub() {
                 )}
             </div>
 
-            {user?.role === 'admin' && (
+            {['admin', 'hr', 'org_admin'].includes(user?.role?.toLowerCase()) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <StatCard
                         title={t("avgEngagementScore")}
@@ -122,7 +122,7 @@ export default function EngagementHub() {
                 </div>
             )}
 
-            {user?.role === 'admin' && enpsData && (
+            {['admin', 'hr', 'org_admin'].includes(user?.role?.toLowerCase()) && enpsData && (
                 <section className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                         <div>
@@ -267,7 +267,7 @@ function SurveyRow({ survey, role, responseCount }) {
                     <h4 className="font-semibold text-slate-800">{survey.title}</h4>
                     <div className="flex items-center gap-2">
                         <p className="text-sm text-slate-500 line-clamp-1">{survey.description}</p>
-                        {role === 'admin' && (
+                        {['admin', 'hr', 'org_admin'].includes(role?.toLowerCase()) && (
                             <span className="flex items-center gap-1 bg-blue-50 text-blue-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase">
                                 <Users className="w-2.5 h-2.5" />
                                 {responseCount} Submissions
@@ -277,13 +277,21 @@ function SurveyRow({ survey, role, responseCount }) {
                 </div>
             </div>
             <div className="flex items-center gap-3">
-                {role === 'admin' ? (
-                    <Link
-                        href={`/engagement/surveys/${survey._id}`}
-                        className="text-sm font-medium text-indigo-600 hover:text-indigo-700 px-3 py-1.5 bg-indigo-50 rounded-lg whitespace-nowrap"
-                    >
-                        View Stats
-                    </Link>
+                {['admin', 'hr', 'org_admin'].includes(role?.toLowerCase()) ? (
+                    <>
+                        <Link
+                            href={`/engagement/take-survey/${survey._id}`}
+                            className="text-sm font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg whitespace-nowrap border border-slate-200 bg-white"
+                        >
+                            Take Survey
+                        </Link>
+                        <Link
+                            href={`/engagement/surveys/${survey._id}`}
+                            className="text-sm font-medium text-indigo-600 hover:text-indigo-700 px-3 py-1.5 bg-indigo-50 rounded-lg whitespace-nowrap"
+                        >
+                            View Stats
+                        </Link>
+                    </>
                 ) : (
                     <Link
                         href={`/engagement/take-survey/${survey._id}`}

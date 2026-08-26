@@ -4,7 +4,7 @@ import dbConnect from '@/lib/dbConnect';
 import PayrollRun from '@/lib/db/models/payroll/PayrollRun';
 import Payslip from '@/lib/db/models/payroll/Payslip';
 import Employee from '@/lib/db/models/payroll/Employee';
-import { generateBankAdviceCSV } from '@/lib/utils/payout-generator';
+import { generateBankAdviceExcel } from '@/lib/utils/payout-generator';
 import NotificationConfig from '@/lib/db/models/notifications/NotificationConfig'; // Assuming generic model for now, checking logic later
 
 // We need a way to send notifications. 
@@ -25,28 +25,33 @@ export async function POST(request) {
 
         if (action === 'generate_advice') {
             // Fetch all payslips for this run with employee bank details
-            const payslips = await Payslip.find({ payrollRunId })
+            // We use month/year/org to be safe for older runs that might not have payrollRunId stamped
+            const payslips = await Payslip.find({ 
+                month: payrollRun.month,
+                year: payrollRun.year,
+                $or: [
+                    { organizationId: payrollRun.organizationId },
+                    { organizationId: { $exists: false } },
+                    { organizationId: null }
+                ]
+            })
                 .populate({
                     path: 'employee',
                     select: 'personalDetails.firstName personalDetails.lastName personalDetails.email personalDetails.phone salaryDetails.bankAccount'
                 });
 
-            const csvContent = generateBankAdviceCSV(payslips.map(p => ({
+            const base64Content = generateBankAdviceExcel(payslips.map(p => ({
                 ...p.toObject(),
                 employee: p.employee // Remap for utility
             })));
-
-            // In a real app, upload CSV to cloud storage (S3/Cloudinary) and save URL.
-            // For now, we'll return the content directly or a data URI for client download.
-            // But updating status is important.
 
             payrollRun.payoutStatus = 'Processing';
             await payrollRun.save();
 
             return NextResponse.json({
                 message: 'Bank advice generated',
-                csvContent,
-                fileName: `Salary_Payout_${payrollRun.month}_${payrollRun.year}.csv`
+                fileContent: base64Content,
+                fileName: `Salary_Payout_${payrollRun.month}_${payrollRun.year}.xlsx`
             });
         } else if (action === 'mark_paid') {
             // Update status

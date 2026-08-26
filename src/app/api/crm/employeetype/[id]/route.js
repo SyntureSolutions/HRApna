@@ -32,13 +32,17 @@ export async function PUT(request, { params }) {
     const { id } = await params;
 
     const body = await request.json();
-    const { employeeType, organizationName, departmentName } = body;
+    const { employeeType, organizationName, departmentName, requiredWorkforce } = body;
 
     // Build update payload
     const updateData = {};
     
     if (employeeType) {
       updateData.employeeType = employeeType.trim();
+    }
+    
+    if (requiredWorkforce !== undefined) {
+      updateData.requiredWorkforce = Number(requiredWorkforce);
     }
 
     // If organization is being updated, find the new organization ID

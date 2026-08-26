@@ -9,12 +9,13 @@ import { toast } from "sonner";
 export default function TicketDetailPage() {
     const { id } = useParams();
     const router = useRouter();
-    const { session } = useSession();
+    const { user, loading: sessionLoading } = useSession();
     const [ticket, setTicket] = useState(null);
     const [loading, setLoading] = useState(true);
     const [comment, setComment] = useState("");
     const [sending, setSending] = useState(false);
     const [updatingStatus, setUpdatingStatus] = useState(false);
+    const [assignableUsers, setAssignableUsers] = useState([]);
     const bottomRef = useRef(null);
 
     const fetchTicket = async () => {
@@ -34,9 +35,24 @@ export default function TicketDetailPage() {
         }
     };
 
+    const fetchAssignableUsers = async () => {
+        try {
+            const res = await fetch('/api/users');
+            if (res.ok) {
+                const data = await res.json();
+                setAssignableUsers(data);
+            }
+        } catch (error) {
+            console.error("Error fetching users:", error);
+        }
+    };
+
     useEffect(() => {
         fetchTicket();
-    }, [id]);
+        if (user?.role === "admin" || user?.role === "hr") {
+            fetchAssignableUsers();
+        }
+    }, [id, user?.role]);
 
     useEffect(() => {
         // Scroll to bottom on load/comment update
@@ -52,8 +68,8 @@ export default function TicketDetailPage() {
             setSending(true);
             const payload = {
                 newComment: {
-                    userId: session?.user?._id || session?.user?.id,
-                    userName: session?.user?.name || `${session?.user?.personalDetails?.firstName} ${session?.user?.personalDetails?.lastName}`,
+                    userId: user?._id || user?.id,
+                    userName: user?.name || (user?.personalDetails?.firstName ? `${user?.personalDetails?.firstName} ${user?.personalDetails?.lastName}` : user?.email) || "HR Admin",
                     message: comment
                 }
             };
@@ -99,20 +115,40 @@ export default function TicketDetailPage() {
         }
     };
 
+    const handleAssignUpdate = async (userId) => {
+        try {
+            const res = await fetch(`/api/helpdesk/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ assignedTo: userId })
+            });
+
+            if (res.ok) {
+                toast.success(`Ticket assigned successfully`);
+                fetchTicket();
+            } else {
+                toast.error("Failed to assign ticket");
+            }
+        } catch (error) {
+            toast.error("Error assigning ticket");
+        }
+    };
+
     const getStatusColor = (status) => {
         switch (status) {
             case "Open": return "bg-blue-50 text-blue-700 border-blue-100";
-            case "In Process": return "bg-yellow-50 text-yellow-700 border-yellow-100";
+            case "In Progress": return "bg-indigo-50 text-indigo-700 border-indigo-100";
+            case "Pending": return "bg-yellow-50 text-yellow-700 border-yellow-100";
             case "Resolved": return "bg-green-50 text-green-700 border-green-100";
             case "Closed": return "bg-gray-50 text-gray-700 border-gray-100";
             default: return "bg-gray-50 text-gray-700 border-gray-100";
         }
     };
 
-    if (loading) return <div className="p-10 text-center text-slate-500">Loading ticket details...</div>;
+    if (loading || sessionLoading) return <div className="p-10 text-center text-slate-500">Loading ticket details...</div>;
     if (!ticket) return <div className="p-10 text-center text-red-500">Ticket not found</div>;
 
-    const isAdmin = session?.user?.role === "admin" || session?.user?.role === "hr";
+    const isAdmin = user?.role?.toLowerCase() === "admin" || user?.role?.toLowerCase() === "hr" || user?.role?.toLowerCase() === "org_admin" || user?.role?.toLowerCase() === "super_admin";
 
     return (
         <div className="p-6 max-w-5xl mx-auto space-y-6">
@@ -131,8 +167,20 @@ export default function TicketDetailPage() {
                             </span>
                         </div>
                         <p className="text-slate-600 whitespace-pre-wrap">{ticket.description}</p>
-                        <div className="text-sm text-slate-400">
-                            Raised by {ticket.employee?.personalDetails?.firstName} • {new Date(ticket.createdAt).toLocaleString()}
+                        
+                        {ticket.attachmentUrl && (
+                            <div className="mt-4 p-4 border border-slate-100 bg-slate-50 rounded-xl">
+                                <h4 className="text-sm font-semibold text-slate-700 mb-2">Attachment</h4>
+                                {ticket.attachmentUrl.startsWith("data:image") ? (
+                                    <img src={ticket.attachmentUrl} alt="Attachment" className="max-h-64 rounded-lg object-contain border border-slate-200" />
+                                ) : (
+                                    <a href={ticket.attachmentUrl} download="attachment" className="text-indigo-600 hover:underline text-sm font-medium">Download Attached File</a>
+                                )}
+                            </div>
+                        )}
+
+                        <div className="text-sm text-slate-400 pt-2 border-t border-slate-100">
+                            Raised by {ticket.employee?.personalDetails?.firstName} {ticket.employee?.personalDetails?.lastName} • {new Date(ticket.createdAt).toLocaleString()}
                         </div>
                     </div>
 
@@ -145,11 +193,11 @@ export default function TicketDetailPage() {
                                 <div className="text-center text-slate-400 my-10">No comments yet. Start the conversation.</div>
                             ) : (
                                 ticket.comments.map((msg, idx) => (
-                                    <div key={idx} className={`flex gap-3 ${msg.user === (session?.user?._id || session?.user?.id) ? 'flex-row-reverse' : ''}`}>
+                                    <div key={idx} className={`flex gap-3 ${msg.user === (user?._id || user?.id) ? 'flex-row-reverse' : ''}`}>
                                         <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 flex-shrink-0">
                                             <User size={14} />
                                         </div>
-                                        <div className={`max-w-[80%] rounded-xl p-3 ${msg.user === (session?.user?._id || session?.user?.id)
+                                        <div className={`max-w-[80%] rounded-xl p-3 ${msg.user === (user?._id || user?.id)
                                             ? 'bg-indigo-600 text-white rounded-tr-none'
                                             : 'bg-white border border-slate-200 text-slate-700 rounded-tl-none'}`}>
                                             <div className="text-xs opacity-70 mb-1 flex justify-between gap-4">
@@ -211,17 +259,30 @@ export default function TicketDetailPage() {
                             </div>
                             <div>
                                 <label className="text-xs text-slate-500 uppercase font-bold">Assigned To</label>
-                                <div className="text-slate-900 mt-1">
-                                    {ticket.assignedTo?.name || "Unassigned"}
-                                </div>
+                                {isAdmin ? (
+                                    <select
+                                        value={ticket.assignedTo?._id || ""}
+                                        onChange={(e) => handleAssignUpdate(e.target.value)}
+                                        className="mt-1 w-full p-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                                    >
+                                        <option value="">Unassigned</option>
+                                        {assignableUsers.map(u => (
+                                            <option key={u._id} value={u._id}>{u.name} ({u.role})</option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <div className="text-slate-900 mt-1 font-medium">
+                                        {ticket.assignedTo?.name || "Unassigned"}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
                         {isAdmin && (
                             <div className="pt-4 border-t border-gray-100 space-y-3">
                                 <label className="text-xs text-slate-500 uppercase font-bold">Update Status</label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {["Open", "In Process", "Resolved", "Closed"].map((status) => (
+                                <div className="flex flex-wrap gap-2">
+                                    {["Open", "In Progress", "Pending", "Resolved", "Closed"].map((status) => (
                                         <button
                                             key={status}
                                             onClick={() => handleStatusUpdate(status)}

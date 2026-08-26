@@ -1,12 +1,13 @@
+import * as XLSX from 'xlsx';
 
 /**
- * Utility to generate Bank Advice CSV for Salary Payout
+ * Utility to generate Bank Advice Excel for Salary Payout
  * Matches standard bank upload formats (HDFC, ICICI, SBI, etc.)
  * typically: Account No, Amount, Beneficiary Name, IFSC, Remarks
  */
 
-export const generateBankAdviceCSV = (payslips) => {
-    // CSV Header
+export const generateBankAdviceExcel = (payslips) => {
+    // Excel Header
     const headers = [
         "Beneficiary Name",
         "Account Number",
@@ -28,7 +29,7 @@ export const generateBankAdviceCSV = (payslips) => {
             name,
             bank.accountNumber || "",
             bank.ifscCode || "",
-            amount.toFixed(2),
+            amount, // keep as number for Excel
             new Date().toLocaleDateString('en-GB'), // DD/MM/YYYY
             remarks,
             slip.employee?.personalDetails?.email || "",
@@ -36,11 +37,12 @@ export const generateBankAdviceCSV = (payslips) => {
         ];
     });
 
-    // Combine header and rows
-    const csvContent = [
-        headers.join(","),
-        ...rows.map(row => row.map(field => `"${field}"`).join(","))
-    ].join("\n");
+    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Bank Transfer");
 
-    return csvContent;
+    // Generate base64 string
+    const base64Content = XLSX.write(workbook, { type: 'base64', bookType: 'xlsx' });
+
+    return base64Content;
 };

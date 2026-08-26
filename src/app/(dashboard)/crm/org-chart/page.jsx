@@ -23,9 +23,9 @@ const OrgNode = ({ node, level = 0 }) => {
     const getIcon = (type) => {
         switch (type) {
             case 'organization': return <Building className="w-4 h-4" />;
-            case 'businessUnit': return <Briefcase className="w-4 h-4" />;
             case 'department': return <Users className="w-4 h-4" />;
-            case 'team': return <Users className="w-3 h-3" />;
+            case 'designation': return <Briefcase className="w-4 h-4" />;
+            case 'employee': return <UserIcon className="w-3 h-3" />;
             default: return <ChevronRight className="w-4 h-4" />;
         }
     };
@@ -33,9 +33,9 @@ const OrgNode = ({ node, level = 0 }) => {
     const getBadgeColor = (type) => {
         switch (type) {
             case 'organization': return 'bg-indigo-100 text-indigo-700 border-indigo-200';
-            case 'businessUnit': return 'bg-blue-100 text-blue-700 border-blue-200';
             case 'department': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-            case 'team': return 'bg-amber-100 text-amber-700 border-amber-200';
+            case 'designation': return 'bg-blue-100 text-blue-700 border-blue-200';
+            case 'employee': return 'bg-amber-100 text-amber-700 border-amber-200';
             default: return 'bg-slate-100 text-slate-700 border-slate-200';
         }
     };
@@ -99,6 +99,165 @@ export default function OrgChartPage() {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
+    const [editingWorkforce, setEditingWorkforce] = useState(null);
+    const [workforceVal, setWorkforceVal] = useState(0);
+
+    const handleSaveWorkforce = async (id) => {
+        try {
+            const res = await fetch(`/api/crm/employeetype/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ requiredWorkforce: workforceVal })
+            });
+            if (!res.ok) throw new Error("Failed to update workforce target");
+            toast.success("Workforce target updated!");
+            setEditingWorkforce(null);
+            fetchChartData();
+        } catch (error) {
+            toast.error(error.message);
+        }
+    };
+
+    const OrgNode = ({ node, level = 0 }) => {
+        const [isExpanded, setIsExpanded] = useState(level < 2);
+        const hasChildren = node.children && node.children.length > 0;
+    
+        const getIcon = (type) => {
+            switch (type) {
+                case 'organization': return <Building className="w-4 h-4" />;
+                case 'department': return <Users className="w-4 h-4" />;
+                case 'designation': return <Briefcase className="w-4 h-4" />;
+                case 'employee': return <UserIcon className="w-3 h-3" />;
+                default: return <ChevronRight className="w-4 h-4" />;
+            }
+        };
+    
+        const getBadgeColor = (type) => {
+            switch (type) {
+                case 'organization': return 'bg-indigo-100 text-indigo-700 border-indigo-200';
+                case 'department': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+                case 'designation': return 'bg-blue-100 text-blue-700 border-blue-200';
+                case 'employee': return 'bg-amber-100 text-amber-700 border-amber-200';
+                default: return 'bg-slate-100 text-slate-700 border-slate-200';
+            }
+        };
+
+        const renderWorkforceMetrics = () => {
+            if (node.type !== 'designation' || node.name === "Other / Unmapped") return null;
+
+            const target = node.requiredWorkforce;
+            const actual = node.actualEmployees;
+            const vacancy = target - actual;
+            const percentage = Math.min(100, Math.round((actual / target) * 100)) || 0;
+            
+            const isEditing = editingWorkforce === node.id;
+
+            return (
+                <div className="ml-4 flex items-center gap-4 border-l border-slate-200 pl-4">
+                    <div className="w-32">
+                        <div className="flex justify-between text-[10px] mb-1">
+                            <span className="font-semibold text-slate-700">{actual} / {target} Filled</span>
+                            <span className={vacancy > 0 ? "text-red-500 font-bold" : vacancy < 0 ? "text-blue-500 font-bold" : "text-green-500 font-bold"}>
+                                {vacancy > 0 ? `${vacancy} Vacant` : vacancy < 0 ? `${Math.abs(vacancy)} Over` : "Full"}
+                            </span>
+                        </div>
+                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div 
+                                className={`h-full ${vacancy > 0 ? 'bg-amber-500' : vacancy < 0 ? 'bg-blue-500' : 'bg-green-500'}`} 
+                                style={{ width: `${percentage}%` }}
+                            />
+                        </div>
+                    </div>
+                    {isEditing ? (
+                        <div className="flex items-center gap-1">
+                            <input 
+                                type="number" 
+                                min="1"
+                                className="w-16 text-xs px-2 py-1 border border-slate-300 rounded"
+                                value={workforceVal}
+                                onChange={(e) => setWorkforceVal(Number(e.target.value))}
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                            <button 
+                                onClick={(e) => { e.stopPropagation(); handleSaveWorkforce(node.id); }}
+                                className="text-[10px] bg-indigo-600 text-white px-2 py-1 rounded hover:bg-indigo-700"
+                            >
+                                Save
+                            </button>
+                            <button 
+                                onClick={(e) => { e.stopPropagation(); setEditingWorkforce(null); }}
+                                className="text-[10px] bg-slate-200 text-slate-700 px-2 py-1 rounded hover:bg-slate-300"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    ) : (
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); setEditingWorkforce(node.id); setWorkforceVal(target); }}
+                            className="text-[10px] text-indigo-600 hover:underline flex items-center gap-1"
+                        >
+                            Edit Target
+                        </button>
+                    )}
+                </div>
+            );
+        };
+    
+        return (
+            <div className="flex flex-col">
+                <div className={`flex items-center gap-2 py-2 px-3 rounded-lg hover:bg-slate-50 transition-colors group relative ${level === 0 ? 'bg-slate-50 border border-slate-200' : ''}`}>
+                    {hasChildren ? (
+                        <button
+                            onClick={() => setIsExpanded(!isExpanded)}
+                            className="w-5 h-5 flex items-center justify-center rounded hover:bg-slate-200 text-slate-500 transition-colors"
+                        >
+                            {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                        </button>
+                    ) : (
+                        <div className="w-5" />
+                    )}
+    
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${getBadgeColor(node.type)}`}>
+                        {getIcon(node.type)}
+                    </div>
+    
+                    <div className="flex flex-col min-w-0">
+                        <span className="text-sm font-semibold text-slate-900 truncate">
+                            {node.name}
+                        </span>
+                        {node.employeeId && (
+                            <div className="text-[10px] text-slate-500 truncate">
+                                ID: {node.employeeId}
+                            </div>
+                        )}
+                    </div>
+                    
+                    {renderWorkforceMetrics()}
+    
+                    <div className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2">
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${getBadgeColor(node.type)}`}>
+                            {node.type.replace(/([A-Z])/g, ' $1').toLowerCase()}
+                        </span>
+                    </div>
+                </div>
+    
+                <AnimatePresence>
+                    {isExpanded && hasChildren && (
+                        <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="ml-6 border-l border-slate-200 pl-4 mt-1 overflow-hidden"
+                        >
+                            {node.children.map((child, idx) => (
+                                <OrgNode key={idx} node={child} level={level + 1} />
+                            ))}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+        );
+    };
 
     useEffect(() => {
         fetchChartData();
@@ -195,16 +354,16 @@ export default function OrgChartPage() {
                                     <span className="text-[10px] font-medium text-slate-600 uppercase tracking-wider">Company</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <div className="w-3 h-3 rounded bg-slate-500 border border-blue-600 shadow-sm" />
-                                    <span className="text-[10px] font-medium text-slate-600 uppercase tracking-wider">Business Unit</span>
-                                </div>
-                                <div className="flex items-center gap-2">
                                     <div className="w-3 h-3 rounded bg-emerald-500 border border-emerald-600 shadow-sm" />
                                     <span className="text-[10px] font-medium text-slate-600 uppercase tracking-wider">Department</span>
                                 </div>
                                 <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 rounded bg-blue-500 border border-blue-600 shadow-sm" />
+                                    <span className="text-[10px] font-medium text-slate-600 uppercase tracking-wider">Designation / Position</span>
+                                </div>
+                                <div className="flex items-center gap-2">
                                     <div className="w-3 h-3 rounded bg-amber-500 border border-amber-600 shadow-sm" />
-                                    <span className="text-[10px] font-medium text-slate-600 uppercase tracking-wider">Team</span>
+                                    <span className="text-[10px] font-medium text-slate-600 uppercase tracking-wider">Employee</span>
                                 </div>
                             </div>
                         </div>
@@ -220,25 +379,25 @@ export default function OrgChartPage() {
 
                 <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                        <div className="flex items-center gap-3 mb-4 text-indigo-600">
-                            <Building className="w-5 h-5" />
-                            <h3 className="font-semibold">Business Units</h3>
-                        </div>
-                        <p className="text-slate-500 text-sm">Large logical divisions of a company, each with its own head and objectives.</p>
-                    </div>
-                    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
                         <div className="flex items-center gap-3 mb-4 text-emerald-600">
                             <Users className="w-5 h-5" />
                             <h3 className="font-semibold">Departments</h3>
                         </div>
-                        <p className="text-slate-500 text-sm">Functional groups within a business unit focused on specific disciplines.</p>
+                        <p className="text-slate-500 text-sm">Functional groups within the company focused on specific disciplines.</p>
+                    </div>
+                    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                        <div className="flex items-center gap-3 mb-4 text-blue-600">
+                            <Briefcase className="w-5 h-5" />
+                            <h3 className="font-semibold">Designations</h3>
+                        </div>
+                        <p className="text-slate-500 text-sm">Target positions within departments to manage your workforce planning.</p>
                     </div>
                     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
                         <div className="flex items-center gap-3 mb-4 text-amber-600">
-                            <Users className="w-5 h-5" />
-                            <h3 className="font-semibold">Teams</h3>
+                            <UserIcon className="w-5 h-5" />
+                            <h3 className="font-semibold">Workforce</h3>
                         </div>
-                        <p className="text-slate-500 text-sm">Agile units within departments working together on specific products or services.</p>
+                        <p className="text-slate-500 text-sm">Track actual filled positions against your targeted requirements.</p>
                     </div>
                 </div>
             </div>

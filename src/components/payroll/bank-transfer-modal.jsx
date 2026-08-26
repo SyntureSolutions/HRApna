@@ -28,8 +28,14 @@ export default function BankPayoutModal({ isOpen, onClose, payrollRun, onUpdate 
 
             if (!res.ok) throw new Error(data.error || 'Failed to generate advice');
 
-            // Trigger download
-            const blob = new Blob([data.csvContent], { type: 'text/csv' });
+            // Trigger download for base64 Excel file
+            const binaryString = window.atob(data.fileContent);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -112,7 +118,7 @@ export default function BankPayoutModal({ isOpen, onClose, payrollRun, onUpdate 
                                 {payrollRun.payoutStatus === 'Processing' && <CheckCircle className="w-4 h-4 text-emerald-500" />}
                             </div>
                             <p className="text-xs text-slate-500 mb-3 ml-8">
-                                Download CSV file compatible with HDFC/ICICI bulk salary upload.
+                                Download Excel (XLSX) file compatible with HDFC/ICICI bulk salary upload.
                             </p>
                             <Button
                                 onClick={handleGenerateAdvice}
@@ -122,7 +128,7 @@ export default function BankPayoutModal({ isOpen, onClose, payrollRun, onUpdate 
                                 disabled={loading}
                             >
                                 {loading && step === 'generate' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Download className="w-4 h-4 mr-2" />}
-                                Download CSV
+                                Download XLSX
                             </Button>
                         </div>
 

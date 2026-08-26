@@ -9,6 +9,7 @@ export async function GET(request, { params }) {
 
         const ticket = await HelpdeskTicket.findById(id)
             .populate("employee", "personalDetails")
+            .populate("assignedTo", "name")
             .populate("comments.user", "name");
 
         if (!ticket) {
@@ -45,7 +46,7 @@ export async function PUT(request, { params }) {
         // Handle Status/Priority/Assignment Updates
         if (body.status) ticket.status = body.status;
         if (body.priority) ticket.priority = body.priority;
-        if (body.assignedTo) ticket.assignedTo = body.assignedTo;
+        if (body.assignedTo !== undefined) ticket.assignedTo = body.assignedTo || null;
 
         await ticket.save();
         return NextResponse.json(ticket);

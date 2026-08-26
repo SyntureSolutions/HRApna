@@ -48,7 +48,8 @@ import {
     Coffee,
     MoreHorizontal,
     Download,
-    Info
+    Info,
+    CheckCheck
 } from "lucide-react";
 import {
     Chart as ChartJS,
@@ -63,7 +64,7 @@ import {
     LineElement
 } from 'chart.js';
 import { Bar, Pie } from 'react-chartjs-2';
-import { toast } from "react-hot-toast";
+import { toast } from "sonner";
 import { useSession } from "@/context/SessionContext";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -107,9 +108,11 @@ export default function MyAttendancePage() {
     const [currentDate, setCurrentDate] = useState(new Date());
     const [viewMode, setViewMode] = useState('monthly');
     const [isPunchedIn, setIsPunchedIn] = useState(false);
+    const [isShiftCompleted, setIsShiftCompleted] = useState(false);
     const [elapsedTime, setElapsedTime] = useState("00:00:00");
     const [holidays, setHolidays] = useState([]);
     const [userShift, setUserShift] = useState(null);
+    const [leaveBalance, setLeaveBalance] = useState(0);
 
     const fetchAttendance = async () => {
         try {
@@ -117,26 +120,33 @@ export default function MyAttendancePage() {
             setLoading(true);
 
             // Parallel fetch for better performance
-            const [attRes, holRes, shiftRes] = await Promise.all([
+            const [attRes, holRes, shiftRes, leaveRes] = await Promise.all([
                 fetch(`/api/payroll/attendance?employeeId=${user.id}`),
                 fetch(`/api/payroll/holidays`), // In real app, pass orgId
-                fetch(`/api/payroll/shifts`) // For current shift
+                fetch(`/api/payroll/shifts`), // For current shift
+                fetch(`/api/payroll/leave-balance?employeeId=${user.id}`)
             ]);
 
-            const [attData, holData, shiftData] = await Promise.all([
+            const [attData, holData, shiftData, leaveData] = await Promise.all([
                 attRes.json(),
                 holRes.json(),
-                shiftRes.json()
+                shiftRes.json(),
+                leaveRes.json()
             ]);
 
             if (attData.success) {
                 setAttendance(attData.attendance || []);
                 const today = new Date();
                 const record = (attData.attendance || []).find(r => isSameDay(new Date(r.date), today));
-                if (record && record.checkIn && !record.checkOut) {
+                if (record && record.checkIn && record.checkOut) {
+                    setIsShiftCompleted(true);
+                    setIsPunchedIn(false);
+                } else if (record && record.checkIn && !record.checkOut) {
                     setIsPunchedIn(true);
+                    setIsShiftCompleted(false);
                 } else {
                     setIsPunchedIn(false);
+                    setIsShiftCompleted(false);
                 }
             }
 
@@ -147,6 +157,12 @@ export default function MyAttendancePage() {
             if (shiftData.success) {
                 // Find default or assigned shift
                 setUserShift(shiftData.shifts?.find(s => s.isDefault) || shiftData.shifts?.[0]);
+            }
+
+            if (leaveData.success && leaveData.leaveTypes) {
+                // Sum up remaining balances
+                const totalRemaining = leaveData.leaveTypes.reduce((acc, lt) => acc + (lt.remaining || 0), 0);
+                setLeaveBalance(totalRemaining);
             }
         } catch (err) {
             toast.error("Failed to load records");
@@ -199,7 +215,17 @@ export default function MyAttendancePage() {
                             accuracy: position.coords.accuracy,
                         });
                     },
-                    (error) => reject(error)
+                    (error) => {
+                        if (error.code === error.PERMISSION_DENIED) {
+                            reject(new Error("You have blocked GPS access. Please allow location permissions in your browser to punch in."));
+                        } else if (error.code === error.POSITION_UNAVAILABLE) {
+                            reject(new Error("Location information is currently unavailable."));
+                        } else if (error.code === error.TIMEOUT) {
+                            reject(new Error("Location request timed out. Please try again."));
+                        } else {
+                            reject(new Error("Failed to get location. Please try again."));
+                        }
+                    }
                 );
             }
         });
@@ -235,7 +261,6 @@ export default function MyAttendancePage() {
             setIsPunchedIn(true);
             fetchAttendance();
         } catch (error) {
-            console.error(error);
             toast.error(error.message);
         } finally {
             setLoading(false);
@@ -265,7 +290,6 @@ export default function MyAttendancePage() {
             setIsPunchedIn(false);
             fetchAttendance();
         } catch (error) {
-            console.error(error);
             toast.error(error.message);
         } finally {
             setLoading(false);
@@ -396,16 +420,22 @@ export default function MyAttendancePage() {
                             <p className="text-xs text-slate-400 font-bold mt-2 uppercase tracking-wide">Work Session Duration</p>
                         </div>
 
-                        <button
-                            onClick={handlePunch}
-                            className={`w-full py-5 rounded-2xl font-black text-lg transition-all flex items-center justify-center gap-3 transform active:scale-95 shadow-lg ${isPunchedIn
-                                ? 'bg-white border-2 border-rose-500 text-rose-500 hover:bg-rose-50 shadow-rose-100'
-                                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-200'
-                                }`}
-                        >
-                            {isPunchedIn ? <Square className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
-                            {isPunchedIn ? t("punchOut") : t("punchIn")}
-                        </button>
+                        {isShiftCompleted ? (
+                            <div className="w-full py-5 bg-slate-100 rounded-2xl text-lg font-black text-slate-500 flex items-center justify-center gap-3 shadow-none">
+                                <CheckCheck className="w-6 h-6 text-emerald-500" /> Day Complete
+                            </div>
+                        ) : (
+                            <button
+                                onClick={handlePunch}
+                                className={`w-full py-5 rounded-2xl font-black text-lg transition-all flex items-center justify-center gap-3 transform active:scale-95 shadow-lg ${isPunchedIn
+                                    ? 'bg-white border-2 border-rose-500 text-rose-500 hover:bg-rose-50 shadow-rose-100'
+                                    : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-200'
+                                    }`}
+                            >
+                                {isPunchedIn ? <Square className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
+                                {isPunchedIn ? t("punchOut") : t("punchIn")}
+                            </button>
+                        )}
 
                         <div className="w-full mt-6 pt-6 border-t border-slate-100 flex justify-around">
                             <div className="text-center">
@@ -466,9 +496,9 @@ export default function MyAttendancePage() {
                 {activeTab === "overview" && (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <StatCard title="Present Days" value={stats.present} sub="Current Month" icon={CheckCircle2} color="indigo" />
-                        <StatCard title="Leave Balance" value={4} sub="Days Available" icon={Briefcase} color="amber" />
+                        <StatCard title="Leave Balance" value={leaveBalance} sub="Days Available" icon={Briefcase} color="amber" />
                         <StatCard title="Avg. Work Hours" value={`${(stats.totalHours / (stats.present || 1)).toFixed(1)}h`} sub="Daily Average" icon={Clock} color="sky" />
-                        <StatCard title="Monthly Goal" value="85%" sub="Compliance" icon={Zap} color="emerald" />
+                        <StatCard title="Monthly Goal" value={`${Math.round((stats.present / (calendarDays.filter(d => d.getDay() !== 0 && d.getDay() !== 6).length || 1)) * 100)}%`} sub="Compliance" icon={Zap} color="emerald" />
                     </div>
                 )}
 

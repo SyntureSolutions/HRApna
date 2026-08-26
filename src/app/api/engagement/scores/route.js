@@ -14,7 +14,7 @@ export async function GET(req) {
         if (!token) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
         const decoded = jwt.verify(token, JWT_SECRET);
-        if (decoded.role !== 'admin') {
+        if (!['admin', 'hr', 'org_admin'].includes(decoded.role)) {
             return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
         }
 
