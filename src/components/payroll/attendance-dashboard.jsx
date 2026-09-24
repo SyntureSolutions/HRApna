@@ -167,9 +167,7 @@ export default function AttendanceDashboard() {
         params.append("organizationId", selectedOrganization);
       }
 
-      const response = await fetch(
-        `/api/payroll/attendance?${params.toString()}`
-      );
+      const response = await fetch("/api/payroll/attendance?" + params.toString());
       const data = await response.json();
 
       if (user?.role === "admin" || user?.role === "hr" || user?.role === "org_admin") {
@@ -208,7 +206,7 @@ export default function AttendanceDashboard() {
   //     }
 
   //     const response = await fetch(
-  //       `/api/payroll/attendance?${params.toString()}`
+  // "/api/payroll/attendance?"+params.toString()+"`
   //     );
   //     const data = await response.json();
 
