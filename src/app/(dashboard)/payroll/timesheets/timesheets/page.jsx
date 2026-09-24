@@ -1,4 +1,4 @@
-import TimesheetApprovals from '@/components/payroll/TimesheetApprovals';
+import TimesheetApprovals from '@/components/tasks/TimesheetApprovals';
 
 export default function TimesheetApprovalsPage() {
   return (
