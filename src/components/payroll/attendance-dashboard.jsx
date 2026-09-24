@@ -114,7 +114,7 @@ export default function AttendanceDashboard() {
         params.append("organizationId", selectedOrganization);
       }
 
-      const response = await fetch(`/api/payroll/employees?${params}`);
+      const response = await fetch("/api/payroll/employees?" + params.toString());
       const data = await response.json();
 
       console.log(user.role);
