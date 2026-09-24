@@ -54,6 +54,7 @@ export default function PayslipStructureSection({
     errors = {},
     employeeGender = "",
     pfApplicable = "",
+    isCompliant = false,
 }) {
     const [selectedMonth, setSelectedMonth] = useState("");
 
@@ -130,6 +131,7 @@ export default function PayslipStructureSection({
     };
 
     const calculatePT = () => {
+        if (!isCompliant) return 0;
         const grossSalary = calculateTotalEarnings();
         return calculateProfessionalTax(grossSalary, employeeGender, selectedMonth);
     };
@@ -282,8 +284,9 @@ export default function PayslipStructureSection({
     };
 
     useEffect(() => {
+        if (!isCompliant) return;
         const hasPT = payslipStructure.deductions.some(
-            (d) => d.name === "Professional Tax"
+            (d) => d.name === "Professional Tax" || d.name === "Professional Tax (PT)"
         );
         if (!hasPT) {
             const ptDeduction = {
@@ -299,7 +302,7 @@ export default function PayslipStructureSection({
                 deductions: [...payslipStructure.deductions, ptDeduction],
             });
         }
-    }, []);
+    }, [isCompliant]);
 
     useEffect(() => {
         if (pfApplicable === "yes") {

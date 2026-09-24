@@ -41,6 +41,7 @@ const AVAILABLE_MODULES = [
     { id: "Recruitment", label: "Recruitment (ATS)", category: "Talent" },
 
     // Operations & Admin
+    { id: "Admin Dashboard", label: "Admin Dashboard", category: "Operations & Admin" },
     { id: "CRM Management", label: "CRM Management", category: "Operations & Admin" },
     { id: "User Management", label: "User Management", category: "Operations & Admin" },
     { id: "Geo Location Settings", label: "Geo Location Settings", category: "Operations & Admin" },

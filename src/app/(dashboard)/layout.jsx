@@ -292,9 +292,12 @@ export default function DashboardLayout({ children }) {
         { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
         { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
         { name: t("hrHelpdesk") || "HR Helpdesk", href: "/helpdesk", icon: MessageSquare },
+        { name: "Exit Management", href: "/exit", icon: LogOut },
     ];
 
     const orgAdminNavigation = [
+    { name: "Admin Dashboard", href: "/dashboard/org-admin", icon: LayoutDashboard },
+    { name: "Performance Analytics", href: "/talent/analytics", icon: Target },
     { name: "Permissions & Access", href: "/admin/permissions", icon: ShieldCheck },
     { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
     { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },

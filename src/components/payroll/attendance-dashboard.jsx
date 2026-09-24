@@ -47,7 +47,8 @@ export default function AttendanceDashboard() {
   const [employees, setEmployees] = useState([]);
   const [organizations, setOrganizations] = useState([]);
   const [selectedOrganization, setSelectedOrganization] = useState("");
-  const [exportLoading, setExportLoading] = useState(false);`n  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+  const [exportLoading, setExportLoading] = useState(false);
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
 
   // View mode: 'daily' or 'monthly'
   const [viewMode, setViewMode] = useState("daily");

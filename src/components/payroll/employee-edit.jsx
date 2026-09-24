@@ -2477,7 +2477,7 @@ export default function EmployeeEdit({ employeeId }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Toaster />
+      
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="bg-white border-b border-slate-200">
@@ -2600,6 +2600,90 @@ export default function EmployeeEdit({ employeeId }) {
                 <div className="w-4 h-4 border-2 border-slate-300 rounded-full"></div>
               )}
               <span>Salary Structure</span>
+            </div>
+          </div>
+        </div>
+        {/* Health & Fitness Details Card */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm mb-8">
+          <div className="p-6 border-b border-slate-200">
+            <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-3">
+              <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center border border-indigo-100">
+                <svg className="w-5 h-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </div>
+              Health & Fitness Details
+            </h2>
+            <p className="text-sm text-slate-500 mt-1 pl-11">Medical fitness and health information</p>
+          </div>
+
+          <div className="p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-slate-700">Is employee physically fit?</label>
+                <select
+                  name="healthDetails.physicallyFit"
+                  value={formData.healthDetails?.physicallyFit || "Yes"}
+                  onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, physicallyFit: e.target.value}}))}
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+
+              {formData.healthDetails?.physicallyFit === "No" && (
+                <>
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-700">Name of Disease</label>
+                    <input
+                      type="text"
+                      name="healthDetails.diseaseName"
+                      value={formData.healthDetails?.diseaseName || ""}
+                      onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, diseaseName: e.target.value}}))}
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="Enter disease name"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-700">Level/Severity</label>
+                    <input
+                      type="text"
+                      name="healthDetails.diseaseLevel"
+                      value={formData.healthDetails?.diseaseLevel || ""}
+                      onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, diseaseLevel: e.target.value}}))}
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="e.g. Mild, Moderate, Severe"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-slate-700">Are you mentally fit?</label>
+                <select
+                  name="healthDetails.mentallyFit"
+                  value={formData.healthDetails?.mentallyFit || "Yes"}
+                  onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, mentallyFit: e.target.value}}))}
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-slate-700">Are you able to see clearly?</label>
+                <select
+                  name="healthDetails.ableToSeeClearly"
+                  value={formData.healthDetails?.ableToSeeClearly || "Yes"}
+                  onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, ableToSeeClearly: e.target.value}}))}
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>

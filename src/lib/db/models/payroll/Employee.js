@@ -505,9 +505,16 @@ const employeeSchema = new mongoose.Schema(
     sessionToken: {
       type: String,
     },
-  },
-  {
-    timestamps: true,
+    healthDetails: {
+    physicallyFit: { type: String, enum: ['Yes', 'No'], default: 'Yes' },
+    diseaseName: { type: String },
+    diseaseLevel: { type: String },
+    mentallyFit: { type: String, enum: ['Yes', 'No'], default: 'Yes' },
+    ableToSeeClearly: { type: String, enum: ['Yes', 'No'], default: 'Yes' }
+  }
+},
+{
+  timestamps: true,
   }
 );
 
@@ -636,7 +643,7 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
 
 
 
-  if (ptAmount > 0) {
+  if (ptAmount > 0 && this.isCompliant === true) {
     calculatedDeductions.push({
       name: 'Professional Tax (PT)',
       calculatedAmount: ptAmount,

@@ -2,98 +2,125 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
 export const generatePayslipPDF = (payslip, employee) => {
-    // A4 dimensions are roughly 210 x 297 mm
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-    
-    // Config
-    const margin = 10;
+    if (!payslip || !employee) {
+        console.error("Missing payslip or employee data for PDF generation");
+        return;
+    }
+
+    const doc = new jsPDF();
+    const margin = 14;
     const pageWidth = doc.internal.pageSize.width;
     const contentWidth = pageWidth - (margin * 2);
     let yPos = margin;
 
     // --- Header ---
+    const orgName = employee?.jobDetails?.organizationId?.name || employee?.organization?.name || "Synture Solutions";
+    
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
-    const orgName = employee?.jobDetails?.organizationId?.name || employee?.organization?.name || "Synture Solutions";
-    doc.setTextColor(0, 0, 150); // Dark Blue/Indigo for highlighting
-    doc.text(orgName, margin, yPos + 6);
+    doc.setTextColor(0, 0, 150);
+    doc.text(orgName, pageWidth / 2, yPos + 6, { align: "center" });
     
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
+    doc.setFontSize(9);
     doc.setTextColor(100, 100, 100);
-    doc.text("Synture Solutions", margin, yPos + 10);
+    doc.text("Synture Solutions", pageWidth / 2, yPos + 12, { align: "center" });
     
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(0, 0, 0);
     const address = "First Floor, North East Block, Display Building, NAC Campus, Cyberabad, Kondapur, Hyderabad-T , 500084, India";
-    doc.text(address, pageWidth / 2, yPos + 6, { align: "center" });
+    doc.text(address, pageWidth / 2, yPos + 17, { align: "center" });
 
-    yPos += 18;
+    yPos += 25;
 
     // --- Title ---
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text(`Payslip for the month of - ${payslip.month} ${payslip.year}`, pageWidth / 2, yPos, { align: "center" });
-    yPos += 5;
+    doc.setFontSize(14);
+    
+    const monthNames = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    let displayMonth = payslip.month;
+    if (!isNaN(payslip.month) && payslip.month >= 1 && payslip.month <= 12) {
+        displayMonth = monthNames[parseInt(payslip.month)];
+    }
+    
+    doc.text(`Payslip for the month of - ${displayMonth} ${payslip.year}`, pageWidth / 2, yPos, { align: "center" });
+    yPos += 8;
 
     // --- Employee Details Table ---
+    // Fix: Draw rect first, then draw table exactly inside it without negative margins.
+    const empTableStartY = yPos;
+    
+    const joiningDate = employee?.personalDetails?.dateOfJoining || employee?.jobDetails?.joiningDate;
+    
     autoTable(doc, {
-        startY: yPos,
+        startY: empTableStartY,
         theme: 'plain',
-        styles: { fontSize: 9, cellPadding: 1, textColor: [0, 0, 0] },
+        styles: { fontSize: 9, cellPadding: 2, textColor: [0, 0, 0] },
         columnStyles: {
-            0: { cellWidth: 30, fontStyle: 'normal' },
-            1: { cellWidth: 60, fontStyle: 'normal' },
+            0: { cellWidth: 35, fontStyle: 'normal' },
+            1: { cellWidth: 55, fontStyle: 'normal' },
             2: { cellWidth: 35, fontStyle: 'normal' },
             3: { cellWidth: 'auto', fontStyle: 'normal' }
         },
         body: [
-            ['Name:', employee?.personalDetails?.firstName + " " + employee?.personalDetails?.lastName, 'Employee No:', employee?.employeeId || ''],
-            ['Joining Date:', employee?.jobDetails?.joiningDate ? new Date(employee.jobDetails.joiningDate).toLocaleDateString() : '', 'Bank Name:', employee?.bankDetails?.bankName || ''],
-            ['Designation:', employee?.jobDetails?.designation || '', 'Bank Account No:', employee?.bankDetails?.accountNumber || ''],
-            ['Department:', employee?.jobDetails?.department || '', 'PAN Number:', employee?.bankDetails?.panNumber || ''],
-            ['Location:', employee?.jobDetails?.location || '', 'PF No:', employee?.bankDetails?.pfNumber || ''],
-            ['Effective Work Days:', (payslip.totalDays || 30).toString(), 'PF UAN:', employee?.bankDetails?.uanNumber || ''],
-            ['LOP:', (payslip.lopDays || 0).toString(), 'ESI Number:', employee?.bankDetails?.esiNumber || '']
+            ['Name:', `${employee?.personalDetails?.firstName || ''} ${employee?.personalDetails?.lastName || ''}`.trim(), 'Employee No:', employee?.employeeId || ''],
+            ['Joining Date:', joiningDate ? new Date(joiningDate).toLocaleDateString() : 'N/A', 'Bank Name:', employee?.salaryDetails?.bankAccount?.bankName || 'N/A'],
+            ['Designation:', employee?.jobDetails?.designation || 'N/A', 'Bank Account No:', employee?.salaryDetails?.bankAccount?.accountNumber || 'N/A'],
+            ['Department:', employee?.jobDetails?.department || 'N/A', 'PAN Number:', employee?.salaryDetails?.panNumber || 'N/A'],
+            ['Location:', employee?.jobDetails?.location || 'N/A', 'PF No:', employee?.salaryDetails?.pfNumber || 'N/A'],
+            ['Effective Work Days:', (payslip.workingDays || payslip.totalDays || 30).toString(), 'PF UAN:', employee?.salaryDetails?.uanNumber || 'N/A'],
+            ['LOP:', (payslip.lopDays || 0).toString(), 'ESI Number:', employee?.salaryDetails?.esiNumber || 'N/A']
         ],
-        didDrawPage: (data) => { yPos = data.cursor.y + 5; }
+        didDrawPage: (data) => { 
+            yPos = data.cursor.y + 5; 
+        }
     });
 
     // Draw borders manually for Employee Table to match PDF
     doc.setDrawColor(0);
     doc.setLineWidth(0.3);
-    doc.rect(margin, yPos - 35, contentWidth, 34);
+    const empTableHeight = yPos - empTableStartY - 5;
+    doc.rect(margin, empTableStartY, contentWidth, empTableHeight);
 
     // --- Earnings & Deductions Table ---
     const earningsBody = [];
     let totalEarnings = 0;
     
-    // Standardize Earnings
-    const basic = payslip.basicSalary || payslip.components?.basic || 0;
-    const hra = payslip.components?.hra || 0;
-    const conveyance = payslip.components?.conveyance || 0;
-    const medical = payslip.components?.medical || 0;
-    const special = payslip.components?.special || 0;
+    // Explicitly add Basic Salary
+    if (payslip.basicSalary) {
+        earningsBody.push(['Basic Salary', '', payslip.basicSalary.toFixed(2)]);
+        totalEarnings += Number(payslip.basicSalary);
+    }
     
-    if (basic > 0) { earningsBody.push(['BASIC', '0000.00', basic.toFixed(2)]); totalEarnings += basic; }
-    if (hra > 0) { earningsBody.push(['HRA', '0000.00', hra.toFixed(2)]); totalEarnings += hra; }
-    if (conveyance > 0) { earningsBody.push(['CONVEYANCE', '0000.00', conveyance.toFixed(2)]); totalEarnings += conveyance; }
-    if (medical > 0) { earningsBody.push(['MEDICAL ALLOWANCE', '0000.00', medical.toFixed(2)]); totalEarnings += medical; }
-    if (special > 0) { earningsBody.push(['OTHER ALLOWANCE', '0000.00', special.toFixed(2)]); totalEarnings += special; }
+    if (payslip.earnings && Array.isArray(payslip.earnings)) {
+        payslip.earnings.forEach(e => {
+            const amount = Number(e.amount || e.value) || 0;
+            if (amount > 0) {
+                earningsBody.push([e.type || e.name || 'Allowance', '', amount.toFixed(2)]);
+                totalEarnings += amount;
+            }
+        });
+    }
+    
+    // Fallback if UI calculated a different gross salary
+    if (payslip.grossSalary && totalEarnings === 0) {
+        earningsBody.push(['Consolidated Earnings', '', payslip.grossSalary.toFixed(2)]);
+        totalEarnings = payslip.grossSalary;
+    }
 
     const deductionsBody = [];
     let totalDeductions = 0;
 
-    const pf = payslip.deductions?.pf || 0;
-    const pt = payslip.deductions?.pt || 0;
-    const tds = payslip.deductions?.tds || 0;
-    const lop = payslip.deductions?.lopAmount || 0;
-
-    if (pf > 0) { deductionsBody.push(['PF', pf.toFixed(2)]); totalDeductions += pf; }
-    if (pt > 0) { deductionsBody.push(['PROF TAX', pt.toFixed(2)]); totalDeductions += pt; }
-    if (tds > 0) { deductionsBody.push(['INCOME TAX', tds.toFixed(2)]); totalDeductions += tds; }
-    if (lop > 0) { deductionsBody.push(['LOP', lop.toFixed(2)]); totalDeductions += lop; }
+    if (payslip.deductions && Array.isArray(payslip.deductions)) {
+        payslip.deductions.forEach(d => {
+            const amount = Number(d.amount || d.value) || 0;
+            if (amount > 0) {
+                deductionsBody.push([d.type || d.name || 'Deduction', amount.toFixed(2)]);
+                totalDeductions += amount;
+            }
+        });
+    }
 
     // Pad arrays to equal length
     const maxRows = Math.max(earningsBody.length, deductionsBody.length, 5); // Ensure at least 5 rows
@@ -104,25 +131,28 @@ export const generatePayslipPDF = (payslip, employee) => {
         tableBody.push([...eRow, dRow[0], dRow[1]]);
     }
     
-    // Add Total Row
+    // Add Total Row using standard variables
+    const finalGross = payslip.grossSalary || totalEarnings;
+    const finalDeductions = payslip.totalDeductions || totalDeductions;
+    
     tableBody.push([
         { content: 'Total Earnings', styles: { fontStyle: 'bold' } },
-        { content: totalEarnings.toFixed(2), styles: { fontStyle: 'bold', halign: 'right' } },
-        { content: totalEarnings.toFixed(2), styles: { fontStyle: 'bold', halign: 'right' } },
+        { content: '', styles: { fontStyle: 'bold' } },
+        { content: finalGross.toFixed(2), styles: { fontStyle: 'bold', halign: 'right' } },
         { content: 'Total Deduction', styles: { fontStyle: 'bold' } },
-        { content: totalDeductions.toFixed(2), styles: { fontStyle: 'bold', halign: 'right' } }
+        { content: finalDeductions.toFixed(2), styles: { fontStyle: 'bold', halign: 'right' } }
     ]);
 
     autoTable(doc, {
         startY: yPos,
         theme: 'grid',
-        styles: { fontSize: 9, cellPadding: 1, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.3 },
+        styles: { fontSize: 9, cellPadding: 2, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.3 },
         headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'bold' },
         head: [['Earnings', 'Master', 'Amount', 'Deductions', 'Amount']],
         body: tableBody,
         columnStyles: {
             0: { cellWidth: 50 },
-            1: { cellWidth: 25, halign: 'right' },
+            1: { cellWidth: 25, halign: 'center' },
             2: { cellWidth: 25, halign: 'right' },
             3: { cellWidth: 60 },
             4: { cellWidth: 'auto', halign: 'right' }
@@ -131,7 +161,7 @@ export const generatePayslipPDF = (payslip, employee) => {
     });
 
     // Net Pay Row
-    const netPay = payslip.netSalary || (totalEarnings - totalDeductions);
+    const netPay = payslip.netSalary || (finalGross - finalDeductions);
     doc.setDrawColor(0);
     doc.setLineWidth(0.3);
     doc.rect(margin, yPos, contentWidth, 12);
@@ -145,7 +175,7 @@ export const generatePayslipPDF = (payslip, employee) => {
     autoTable(doc, {
         startY: yPos,
         theme: 'grid',
-        styles: { fontSize: 9, cellPadding: 1, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.3 },
+        styles: { fontSize: 9, cellPadding: 2, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.3 },
         headStyles: { fillColor: [200, 200, 200], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
         head: [[{ content: 'TDS Details', colSpan: 5 }]],
         body: [
@@ -156,16 +186,14 @@ export const generatePayslipPDF = (payslip, employee) => {
                 { content: 'Taxable', styles: { fontStyle: 'bold', fillColor: [255, 255, 255], halign: 'center' } },
                 { content: 'Income Tax Deduction', styles: { fontStyle: 'bold', fillColor: [255, 255, 255], halign: 'center' } }
             ],
-            // Simulated Data
-            ['BASIC', basic.toFixed(2), '', basic.toFixed(2), 'Income after Section 10 Exemption'],
-            ['HRA', hra.toFixed(2), '0.00', hra.toFixed(2), 'Profession Tax'],
-            ['CONVEYANCE', conveyance.toFixed(2), '0.00', conveyance.toFixed(2), 'Standard Deduction'],
-            ['MEDICAL ALLOWANCE', medical.toFixed(2), '0.00', medical.toFixed(2), 'Total VI A Deduction'],
-            [{ content: 'Grand Total', styles: { fontStyle: 'bold' } }, totalEarnings.toFixed(2), '0.00', totalEarnings.toFixed(2), 'Total Tax']
+            // Data
+            ['BASIC', (payslip.basicSalary || 0).toFixed(2), '', (payslip.basicSalary || 0).toFixed(2), 'Income after Section 10 Exemption'],
+            ['Total Allowances', (finalGross - (payslip.basicSalary || 0)).toFixed(2), '0.00', (finalGross - (payslip.basicSalary || 0)).toFixed(2), 'Profession Tax'],
+            [{ content: 'Grand Total', styles: { fontStyle: 'bold' } }, finalGross.toFixed(2), '0.00', finalGross.toFixed(2), 'Total Tax']
         ],
         didDrawPage: (data) => { yPos = data.cursor.y; }
     });
-    yPos += 15;
+    yPos += 10;
 
     // --- Footer Remarks ---
     doc.setFont("helvetica", "bold");
@@ -178,12 +206,13 @@ export const generatePayslipPDF = (payslip, employee) => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
-    doc.text("This is a computer generated payslip and does not require a signature", pageWidth / 2, yPos + 6, { align: "center" });
+    doc.text("This is a computer generated payslip and does not require a signature", pageWidth / 2, yPos + 8, { align: "center" });
 
     // Print Date
     const printDate = new Date().toLocaleString('en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
     doc.setTextColor(0, 0, 0);
-    doc.text(`Print Date:${printDate}`, margin, yPos + 20);
+    doc.text(`Print Date: ${printDate}`, margin, yPos + 20);
 
-    doc.save(`Payslip_${employee?.personalDetails?.firstName || 'Emp'}_${payslip.month}_${payslip.year}.pdf`);
+    const empName = employee?.personalDetails?.firstName ? `${employee.personalDetails.firstName}_${employee.personalDetails.lastName}` : 'Employee';
+    doc.save(`Payslip_${empName}_${displayMonth}_${payslip.year}.pdf`);
 };

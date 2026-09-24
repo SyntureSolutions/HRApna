@@ -369,7 +369,14 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
     isCompliant: false,
     isTDSApplicable: false,
 
-    jobDetails: {
+    healthDetails: {
+    physicallyFit: "Yes",
+    diseaseName: "",
+    diseaseLevel: "",
+    mentallyFit: "Yes",
+    ableToSeeClearly: "Yes",
+  },
+  jobDetails: {
       organization: "",
       organizationId: "",
       businessUnit: "",
@@ -468,7 +475,8 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       const response = await fetch("/api/finance/vendors?limit=1000");
       const data = await response.json();
       if (response.ok) {
-        setVendors(data.data.map(v => ({ value: v._id, label: v.vendorName || v.name })));
+        const vendorsArray = Array.isArray(data) ? data : (data.data || data.vendors || []);
+        setVendors(vendorsArray.map(v => ({ value: v._id, label: v.vendorName || v.name })));
       }
     } catch (error) {
       console.error("Error fetching vendors:", error);
@@ -783,7 +791,14 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
               ...(sanitizedData.personalDetails?.emergencyContact || {}),
             },
           },
-          jobDetails: {
+          healthDetails: {
+    physicallyFit: "Yes",
+    diseaseName: "",
+    diseaseLevel: "",
+    mentallyFit: "Yes",
+    ableToSeeClearly: "Yes",
+  },
+  jobDetails: {
             ...prev.jobDetails,
             ...(sanitizedData.jobDetails || {}),
             // Ensure ID fields are used if populated (though Page usually sends IDs)
@@ -987,7 +1002,14 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       if (teamLeadOptions.length === 0) {
         setFormData(prev => ({
           ...prev,
-          jobDetails: {
+          healthDetails: {
+    physicallyFit: "Yes",
+    diseaseName: "",
+    diseaseLevel: "",
+    mentallyFit: "Yes",
+    ableToSeeClearly: "Yes",
+  },
+  jobDetails: {
             ...prev.jobDetails,
             teamLead: ""
           }
@@ -1206,7 +1228,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
         let updatedDeductions = [...prev.payslipStructure.deductions];
 
         if (value === true || value === "true") {
-          const hasPT = updatedDeductions.some(d => d.name === "Professional Tax");
+          const hasPT = updatedDeductions.some(d => d.name === "Professional Tax" || d.name === "Professional Tax (PT)");
           if (!hasPT) {
             updatedDeductions.push({
               name: "Professional Tax",
@@ -1218,7 +1240,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
             });
           }
         } else {
-          updatedDeductions = updatedDeductions.filter(d => d.name !== "Professional Tax");
+          updatedDeductions = updatedDeductions.filter(d => d.name !== "Professional Tax" && d.name !== "Professional Tax (PT)");
         }
 
         return {
@@ -1540,6 +1562,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
         : "/api/payroll/employees";
       const method = isEdit ? "PUT" : "POST";
       const submitData = {
+        healthDetails: formData.healthDetails,
         ...formData,
         personalDetails: {
           ...formData.personalDetails,
@@ -1635,29 +1658,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            background: "#fff",
-            color: "#363636",
-            boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
-          },
-          success: {
-            iconTheme: {
-              primary: "#10b981",
-              secondary: "#fff",
-            },
-          },
-          error: {
-            iconTheme: {
-              primary: "#ef4444",
-              secondary: "#fff",
-            },
-          },
-        }}
-      />
+      
 
       {/* Header */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
@@ -2639,6 +2640,91 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                           placeholder="Plot No. 42, Sector 17, Vashi, Navi Mumbai"
                           className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
                         />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Health & Fitness Details Card */}
+                <div className="bg-white rounded-xl border border-slate-200 shadow-sm mb-8">
+                  <div className="p-6 border-b border-slate-200">
+                    <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-3">
+                      <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center border border-indigo-100">
+                        <svg className="w-5 h-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                      </div>
+                      Health & Fitness Details
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1 pl-11">Medical fitness and health information</p>
+                  </div>
+
+                  <div className="p-6 space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      <div className="space-y-1.5">
+                        <label className="block text-sm font-medium text-slate-700">Is employee physically fit?</label>
+                        <select
+                          name="healthDetails.physicallyFit"
+                          value={formData.healthDetails?.physicallyFit || "Yes"}
+                          onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, physicallyFit: e.target.value}}))}
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          <option value="Yes">Yes</option>
+                          <option value="No">No</option>
+                        </select>
+                      </div>
+
+                      {formData.healthDetails?.physicallyFit === "No" && (
+                        <>
+                          <div className="space-y-1.5">
+                            <label className="block text-sm font-medium text-slate-700">Name of Disease</label>
+                            <input
+                              type="text"
+                              name="healthDetails.diseaseName"
+                              value={formData.healthDetails?.diseaseName || ""}
+                              onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, diseaseName: e.target.value}}))}
+                              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                              placeholder="Enter disease name"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="block text-sm font-medium text-slate-700">Level/Severity</label>
+                            <input
+                              type="text"
+                              name="healthDetails.diseaseLevel"
+                              value={formData.healthDetails?.diseaseLevel || ""}
+                              onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, diseaseLevel: e.target.value}}))}
+                              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                              placeholder="e.g. Mild, Moderate, Severe"
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      <div className="space-y-1.5">
+                        <label className="block text-sm font-medium text-slate-700">Are you mentally fit?</label>
+                        <select
+                          name="healthDetails.mentallyFit"
+                          value={formData.healthDetails?.mentallyFit || "Yes"}
+                          onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, mentallyFit: e.target.value}}))}
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          <option value="Yes">Yes</option>
+                          <option value="No">No</option>
+                        </select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="block text-sm font-medium text-slate-700">Are you able to see clearly?</label>
+                        <select
+                          name="healthDetails.ableToSeeClearly"
+                          value={formData.healthDetails?.ableToSeeClearly || "Yes"}
+                          onChange={(e) => setFormData(prev => ({...prev, healthDetails: {...prev.healthDetails, ableToSeeClearly: e.target.value}}))}
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          <option value="Yes">Yes</option>
+                          <option value="No">No</option>
+                        </select>
                       </div>
                     </div>
                   </div>
