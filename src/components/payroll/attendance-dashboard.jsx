@@ -21,7 +21,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import MarkAttendance from "./attendance/MarkAttendance";`nimport ManualAttendanceModal from "./attendance/ManualAttendanceModal";
+import MarkAttendance from "./attendance/MarkAttendance";
+import ManualAttendanceModal from "./attendance/ManualAttendanceModal";
 import { useSession } from "@/context/SessionContext";
 import { exportToExcel } from "@/utils/exportToExcel";
 import toast, { Toaster } from "react-hot-toast";
