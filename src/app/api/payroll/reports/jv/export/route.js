@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/connect';
 import LegacyJVData from '@/lib/db/models/payroll/LegacyJVData';
 import ExcelJS from 'exceljs';
@@ -30,7 +30,7 @@ export async function GET(request) {
 
     // Create a new workbook
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'HrVexa';
+    workbook.creator = 'WorkAxis';
     workbook.created = new Date();
 
     // Helper function to create sheet from JSON array
@@ -78,3 +78,4 @@ export async function GET(request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+

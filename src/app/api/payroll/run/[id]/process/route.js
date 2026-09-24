@@ -253,29 +253,29 @@ export async function POST(request, { params }) {
                 const payslipEarnings = [
                     ...payrollData.earnings.map(c => ({
                         type: c.name || c.type,
-                        amount: Math.round(c.calculatedAmount || c.amount)
+                        amount: Math.round(Number(c.calculatedAmount) || Number(c.amount) || 0)
                     })),
                     ...retros.filter(r => r.type === 'Earning').map(r => ({
                         type: r.componentName + " (Retro)",
-                        amount: Math.round(r.amount)
+                        amount: Math.round(Number(r.amount) || 0)
                     })),
                     ...variableInputs.map(v => ({
                         type: componentMap[v.componentId.toString()] || "Variable Pay",
-                        amount: Math.round(v.payoutAmount)
+                        amount: Math.round(Number(v.payoutAmount) || 0)
                     })),
-                    ...(adHocBonus > 0 ? [{ type: 'Ad-hoc Bonus', amount: Math.round(adHocBonus) }] : [])
+                    ...(adHocBonus > 0 ? [{ type: 'Ad-hoc Bonus', amount: Math.round(Number(adHocBonus) || 0) }] : [])
                 ];
 
                 const payslipDeductions = [
                     ...payrollData.deductions.map(c => ({
                         type: c.name || c.type,
-                        amount: Math.round(c.calculatedAmount || c.amount)
+                        amount: Math.round(Number(c.calculatedAmount) || Number(c.amount) || 0)
                     })),
                     ...retros.filter(r => r.type === 'Deduction').map(r => ({
                         type: r.componentName + " (Retro)",
-                        amount: Math.round(r.amount)
+                        amount: Math.round(Number(r.amount) || 0)
                     })),
-                    ...(adHocDeduction > 0 ? [{ type: 'Ad-hoc Deduction', amount: Math.round(adHocDeduction) }] : [])
+                    ...(adHocDeduction > 0 ? [{ type: 'Ad-hoc Deduction', amount: Math.round(Number(adHocDeduction) || 0) }] : [])
                 ];
 
                 // Upsert Payslip

@@ -5,7 +5,7 @@ const createTransporter = () => {
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST || "smtp.gmail.com",
     port: process.env.SMTP_PORT || 587,
-    secure: false, // true for 465, false for other ports
+    secure: process.env.SMTP_SECURE === 'true' || process.env.SMTP_PORT == 465, // true for 465, false for other ports
     auth: {
       user: process.env.SMTP_USER, // Your email
       pass: process.env.SMTP_PASS, // Your email password or app password
@@ -73,7 +73,7 @@ export async function sendAttendanceThresholdNotification(thresholdData) {
   const recipientEmail = process.env.ATTENDANCE_THRESHOLD_EMAIL || process.env.SMTP_USER;
 
   const mailOptions = {
-    from: `"Payroll System" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"Payroll System" <${process.env.SMTP_USER}>`,
     to: recipientEmail,
     subject,
     html: htmlContent,
@@ -159,7 +159,7 @@ export async function sendDocumentReminderNotification(reminderData) {
   const recipientEmail = process.env.DOCUMENT_REMINDER_EMAIL || employee.personalDetails.email || process.env.SMTP_USER;
 
   const mailOptions = {
-    from: `"Payroll System" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"Payroll System" <${process.env.SMTP_USER}>`,
     to: recipientEmail,
     subject,
     html: htmlContent,
@@ -230,7 +230,7 @@ export async function sendOrgAdminWelcomeEmail(email, password, orgName) {
   `;
 
   const mailOptions = {
-    from: `"Payroll System" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"Payroll System" <${process.env.SMTP_USER}>`,
     to: email,
     subject,
     html: htmlContent,
@@ -300,7 +300,7 @@ export async function sendUserWelcomeEmail(email, name, password, role) {
   `;
 
   const mailOptions = {
-    from: `"Payroll System" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"Payroll System" <${process.env.SMTP_USER}>`,
     to: email,
     subject,
     html: htmlContent,

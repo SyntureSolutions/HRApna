@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/connect';
 import Reimbursement from '@/lib/db/models/payroll/Reimbursement';
+import Notification from '@/lib/db/models/notifications/NotificationConfig';
+import Employee from '@/lib/db/models/payroll/Employee';
 import { logActivity } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +45,17 @@ export async function PUT(request, { params }) {
         name: "Admin"
       },
       req: request
+    });
+
+    // Notify Employee
+    const emp = await Employee.findById(reimbursement.employee._id || reimbursement.employee);
+    await Notification.create({
+      type: status === 'Approved' ? 'bonus' : 'system', // reuse existing types or add a new one if schema allows
+      title: `Reimbursement ${status}`,
+      message: `Your reimbursement claim for ₹${reimbursement.amount} has been ${status.toLowerCase()} by HR.`,
+      organization: emp?.jobDetails?.organizationId,
+      employee: emp?._id,
+      priority: 'high'
     });
 
     return NextResponse.json({ success: true, reimbursement });

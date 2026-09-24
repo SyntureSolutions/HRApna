@@ -126,6 +126,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
 
   // State for dynamic dropdowns
   const [organizations, setOrganizations] = useState([]);
+  const [vendors, setVendors] = useState([]);
   const [businessUnits, setBusinessUnits] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [teams, setTeams] = useState([]);
@@ -413,16 +414,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       // Startup mode: no allowances by default.
       // HRA, Transport, PF etc. can be added later from the compensation step when applicable.
       earnings: [],
-      deductions: [
-        {
-          name: "Professional Tax",
-          enabled: true,
-          editable: true,
-          calculationType: "fixed",
-          percentage: 0,
-          fixedAmount: 200,
-        },
-      ],
+      deductions: [],
       additionalFields: [
         { name: "Bank Account Number", enabled: true },
         { name: "PAN Number", enabled: true },
@@ -468,6 +460,18 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       }
     } catch (error) {
       console.error("Error fetching shifts:", error);
+    }
+  };
+
+  const fetchVendors = async () => {
+    try {
+      const response = await fetch("/api/finance/vendors?limit=1000");
+      const data = await response.json();
+      if (response.ok) {
+        setVendors(data.data.map(v => ({ value: v._id, label: v.vendorName || v.name })));
+      }
+    } catch (error) {
+      console.error("Error fetching vendors:", error);
     }
   };
 
@@ -703,6 +707,8 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
 
   // Fetch initial data on mount
   useEffect(() => {
+    fetchOrganizations();
+    fetchVendors();
     fetchCostCenters();
     fetchShifts();
     fetchDepartments(null);
@@ -1194,7 +1200,40 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       return;
     }
 
-    // 2. PF Applicability Check
+    // 2. PT Applicability Check
+    if (field === "isCompliant") {
+      setFormData((prev) => {
+        let updatedDeductions = [...prev.payslipStructure.deductions];
+
+        if (value === true || value === "true") {
+          const hasPT = updatedDeductions.some(d => d.name === "Professional Tax");
+          if (!hasPT) {
+            updatedDeductions.push({
+              name: "Professional Tax",
+              enabled: true,
+              editable: true,
+              calculationType: "fixed",
+              percentage: 0,
+              fixedAmount: 200,
+            });
+          }
+        } else {
+          updatedDeductions = updatedDeductions.filter(d => d.name !== "Professional Tax");
+        }
+
+        return {
+          ...prev,
+          isCompliant: value,
+          payslipStructure: {
+            ...prev.payslipStructure,
+            deductions: updatedDeductions
+          }
+        };
+      });
+      return;
+    }
+
+    // 3. PF Applicability Check
     if (field === "pfApplicable") {
       setFormData((prev) => {
         let updatedDeductions = [...prev.payslipStructure.deductions];
@@ -1704,9 +1743,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
           </div>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="min-h-[500px] flex flex-col"
+        <form onSubmit={handleSubmit} className="min-h-[500px] flex flex-col" noValidate
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -3434,7 +3471,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                 {currentStep === steps.length - 1 || formData.role === "attendance_only" ? (
                   <button
                     type="submit"
-                    disabled={loading || fetchLoading}
+                    disabled={loading}
                     className="inline-flex items-center gap-2 px-8 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white rounded-lg font-semibold transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? (

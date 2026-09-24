@@ -1,8 +1,8 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { Users, FileText, Calculator, BarChart3, Gift } from 'lucide-react';
 
 export const metadata = {
-  title: 'Payroll Management | HrVexa',
+  title: 'Payroll Management | WorkAxis',
   description: 'Manage employee payroll and compliance',
 };
 
@@ -93,3 +93,4 @@ export default function PayrollPage() {
     </div>
   );
 }
+

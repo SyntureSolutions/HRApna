@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import {
@@ -572,6 +572,13 @@ export default function EmployeeList() {
 
 
 
+  // Birthday logic
+  const currentMonth = new Date().getMonth();
+  const birthdaysThisMonth = employees.filter(emp => {
+    if (!emp.personalDetails?.dateOfBirth) return false;
+    const dob = new Date(emp.personalDetails.dateOfBirth);
+    return dob.getMonth() === currentMonth;
+  });
   return (
     <div className="min-h-screen bg-slate-50">
       <Toaster />
@@ -630,6 +637,38 @@ export default function EmployeeList() {
         </div>
       </div>
 
+      {/* Birthday Card */}
+      {birthdaysThisMonth.length > 0 && (
+        <div className="max-w-7xl mx-auto px-6 pt-6">
+          <div className="bg-gradient-to-r from-fuchsia-50 to-pink-50 border border-fuchsia-100 rounded-2xl p-5 shadow-sm">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 bg-fuchsia-100 rounded-xl flex items-center justify-center text-fuchsia-600 shadow-sm">
+                <span className="text-xl">🎂</span>
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-800">Birthdays This Month</h3>
+                <p className="text-xs text-slate-500">Wish them a happy birthday!</p>
+              </div>
+            </div>
+            <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-fuchsia-200">
+              {birthdaysThisMonth.map(emp => {
+                 const dob = new Date(emp.personalDetails.dateOfBirth);
+                 return (
+                   <div key={emp._id} className="flex-shrink-0 bg-white border border-fuchsia-100 rounded-xl p-3 flex items-center gap-3 min-w-[200px] shadow-sm">
+                      <div className="w-10 h-10 bg-gradient-to-br from-fuchsia-500 to-pink-500 rounded-lg flex items-center justify-center shadow-sm text-white font-bold text-sm">
+                        {emp.personalDetails?.firstName?.[0]}{emp.personalDetails?.lastName?.[0]}
+                      </div>
+                      <div>
+                        <p className="font-bold text-slate-800 text-sm">{emp.personalDetails?.firstName} {emp.personalDetails?.lastName}</p>
+                        <p className="text-xs text-fuchsia-600 font-medium">{dob.getDate()} {dob.toLocaleString('default', { month: 'short' })}</p>
+                      </div>
+                   </div>
+                 );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
       <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
         {/* Analytics Overview */}
         {/* Analytics Overview */}

@@ -21,7 +21,7 @@ async function dbConnect() {
   // Set DNS servers to follow Google and Cloudflare to ensure SRV records resolve correctly
   // This is a fix for ECONNREFUSED issues on SRV lookups in certain network environments
   try {
-    dns.setServers(['8.8.8.8', '1.1.1.1']);
+    // Removed bad DNS override
     console.log('🌐 DNS servers set to 8.8.8.8, 1.1.1.1');
   } catch (dnsError) {
     console.warn('⚠️ Failed to set DNS servers, proceeding with defaults:', dnsError.message);

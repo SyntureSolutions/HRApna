@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Search, IndianRupee, Save, Info, AlertCircle } from "lucide-react";
+import { X, Search, IndianRupee, Save, Info, AlertCircle, Upload, Download } from "lucide-react";
+import { useRef } from "react";
+import * as XLSX from "xlsx";
 import { toast } from "react-hot-toast";
 
 export default function PayrollPreviewModal({ isOpen, onClose, run, onProcess }) {
@@ -10,6 +12,63 @@ export default function PayrollPreviewModal({ isOpen, onClose, run, onProcess })
     const [searchTerm, setSearchTerm] = useState("");
     const [inputs, setInputs] = useState({});
     const [processing, setProcessing] = useState(false);
+const fileRef = useRef(null);
+
+const handleDownloadTemplate = () => {
+    const templateData = employees.map(emp => ({
+        "Employee ID": emp.employeeId,
+        "Name": `${emp.firstName} ${emp.lastName}`,
+        "Edit Present Days": inputs[emp._id]?.presentDays !== undefined ? inputs[emp._id].presentDays : emp.presentDays,
+        "One-off Bonus": inputs[emp._id]?.bonus ?? 0,
+        "One-off Deduct": inputs[emp._id]?.deduction ?? 0,
+        "Notes": inputs[emp._id]?.notes ?? ""
+    }));
+    
+    const worksheet = XLSX.utils.json_to_sheet(templateData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "AdHocInputs");
+    XLSX.writeFile(workbook, "Payroll_AdHoc_Template.xlsx");
+};
+
+const handleFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+        try {
+            const bstr = evt.target.result;
+            const wb = XLSX.read(bstr, { type: 'binary' });
+            const wsname = wb.SheetNames[0];
+            const ws = wb.Sheets[wsname];
+            const data = XLSX.utils.sheet_to_json(ws);
+            
+            const newInputs = { ...inputs };
+            let matchCount = 0;
+            data.forEach(row => {
+                const empId = row["Employee ID"];
+                const targetEmp = employees.find(e => e.employeeId === empId);
+                if (targetEmp) {
+                    newInputs[targetEmp._id] = {
+                        presentDays: row["Edit Present Days"] !== undefined ? parseFloat(row["Edit Present Days"]) : targetEmp.presentDays,
+                        bonus: row["One-off Bonus"] !== undefined ? parseFloat(row["One-off Bonus"]) : 0,
+                        deduction: row["One-off Deduct"] !== undefined ? parseFloat(row["One-off Deduct"]) : 0,
+                        notes: row["Notes"] || ""
+                    };
+                    matchCount++;
+                }
+            });
+            
+            setInputs(newInputs);
+            toast.success("Successfully mapped " + matchCount + " employees!");
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to parse file.");
+        }
+        if (fileRef.current) fileRef.current.value = "";
+    };
+    reader.readAsBinaryString(file);
+};
 
     useEffect(() => {
         if (isOpen && run) {

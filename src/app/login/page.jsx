@@ -17,7 +17,8 @@ import {
   LayoutDashboard,
   Globe,
   ChevronDown,
-  Clock
+  Clock,
+  Mail,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast, Toaster } from "react-hot-toast";
@@ -65,8 +66,8 @@ const LoginPage = () => {
       label: t("employee") || "Employee",
       usernameLabel: t("employeeIdOrEmail") || "Employee ID / Email",
       usernamePlaceholder: t("enterEmployeeIdOrEmail") || "Enter Employee ID or Email",
-      passwordLabel: t("passwordOrDOB") || "Password / DOB (YYYY-MM-DD)",
-      passwordPlaceholder: t("enterPasswordOrDOB") || "Enter Password or DOB",
+      passwordLabel: t("password") || "Password",
+      passwordPlaceholder: t("enterPassword") || "Enter Password",
       passwordType: "password",
       usernameIcon: User,
     },
@@ -174,9 +175,9 @@ const LoginPage = () => {
           {/* Brand / Logo */}
           <div className="flex items-center gap-2.5 mb-8">
             <div className="w-9 h-9 flex items-center justify-center shrink-0">
-              <img src="/HrVexa-logo.png" alt="HrVexa Logo" className="w-8 h-8 object-contain" />
+              <img src="/WorkAxis-logo.png" alt="WorkAxis Logo" className="w-8 h-8 object-contain" />
             </div>
-            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">HrVexa</span>
+            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">WorkAxis</span>
           </div>
 
           {/* Language Switcher */}
@@ -210,7 +211,7 @@ const LoginPage = () => {
         <div className="flex-1 flex flex-col justify-center max-w-md w-full mx-auto py-4">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-slate-900 mb-2">{t("welcomeBack")}</h1>
-            <p className="text-slate-500">{t("loginDescription").replace("{label}", selectedRole.usernameLabel.toLowerCase())}</p>
+            <p className="text-slate-500">{(t("loginDescription") || "").replace("{label}", "email") || "Please sign in to continue"}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -221,73 +222,14 @@ const LoginPage = () => {
               </div>
             )}
 
-            {/* Role Selection Dropdown */}
-            <div className="space-y-3 relative" ref={dropdownRef}>
-              <label className="block text-sm font-semibold text-slate-700 ml-1">
-                {t("selectRole") || "Select Your Role"}
-              </label>
-              
-              <button
-                type="button"
-                onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
-                className={`w-full flex items-center justify-between p-3.5 bg-white border-2 rounded-2xl transition-all duration-300 ${isRoleDropdownOpen ? 'border-indigo-600 ring-4 ring-indigo-50 shadow-sm' : 'border-slate-100 hover:border-indigo-200 hover:bg-slate-50/50'}`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-indigo-50 rounded-xl text-indigo-600 transition-colors">
-                    <selectedRole.usernameIcon className="w-5 h-5" />
-                  </div>
-                  <span className="font-bold text-sm text-slate-700 uppercase tracking-wider">
-                    {selectedRole.label}
-                  </span>
-                </div>
-                <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isRoleDropdownOpen ? 'rotate-180 text-indigo-600' : ''}`} />
-              </button>
-
-              {/* Dropdown Menu */}
-              {isRoleDropdownOpen && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-2xl z-50 py-2 animate-in fade-in zoom-in-95 duration-200 origin-top">
-                  <div className="max-h-64 overflow-y-auto px-2 space-y-1">
-                    {roles.map(role => {
-                      const isActive = formData.role === role.value;
-                      const Icon = role.usernameIcon;
-                      return (
-                        <button
-                          key={role.value}
-                          type="button"
-                          onClick={() => {
-                            setFormData(prev => ({ ...prev, role: role.value, username: "", password: "" }));
-                            setIsRoleDropdownOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 ${isActive
-                            ? 'bg-indigo-600 text-white shadow-md'
-                            : 'hover:bg-slate-50 text-slate-600'
-                            }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className={`p-2 rounded-lg transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-400'}`}>
-                              <Icon className="w-4 h-4" />
-                            </div>
-                            <span className="font-bold text-xs uppercase tracking-wide">
-                              {role.label}
-                            </span>
-                          </div>
-                          {isActive && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
             {/* Username/Email Input */}
             <div className="space-y-1.5">
               <label className="block text-sm font-semibold text-slate-700" htmlFor="username">
-                {selectedRole.usernameLabel}
+                {t("email") || "Email Address"}
               </label>
               <div className="relative group">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
-                  <UsernameIcon className="w-5 h-5" />
+                  <Mail className="w-5 h-5" />
                 </div>
                 <input
                   id="username"
@@ -296,7 +238,7 @@ const LoginPage = () => {
                   value={formData.username}
                   onChange={handleChange}
                   onKeyPress={handleKeyPress}
-                  placeholder={selectedRole.usernamePlaceholder}
+                  placeholder="Enter your email address"
                   className={`w-full pl-10 pr-4 py-3.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.username
                     ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
                     : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400"
@@ -322,7 +264,7 @@ const LoginPage = () => {
                   value={formData.password}
                   onChange={handleChange}
                   onKeyPress={handleKeyPress}
-                  placeholder={selectedRole.passwordPlaceholder}
+                  placeholder="Enter your password"
                   className={`w-full pl-10 pr-12 py-3.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.password
                     ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
                     : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400"
@@ -433,3 +375,4 @@ const LoginPage = () => {
 };
 
 export default LoginPage;
+

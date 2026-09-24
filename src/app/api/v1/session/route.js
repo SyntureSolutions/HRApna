@@ -70,7 +70,7 @@ export async function GET(req) {
     }
 
     // Handle admin, super_admin, or org_admin user
-    if (userRole === 'admin' || userRole === 'super_admin' || userRole === 'org_admin') {
+    if (userRole === 'admin' || userRole === 'super_admin') {
       const user = await User.findOne({ _id: id, sessionToken: token }).lean();
 
       if (!user) {
@@ -80,7 +80,7 @@ export async function GET(req) {
       // Check if user has a valid admin role
       const userRoleStr = (user.role || '').toString().trim().toLowerCase();
       const userDeptStr = (user.department || '').toString().trim().toLowerCase();
-      const isAdminUser = ['admin', 'super_admin', 'org_admin'].includes(userRoleStr) || (userDeptStr === 'admin');
+      const isAdminUser = ['admin', 'super_admin'].includes(userRoleStr) || (userDeptStr === 'admin');
       if (!isAdminUser) {
         return NextResponse.json({ message: 'Unauthorized for admin access' }, { status: 403 });
       }
@@ -99,7 +99,7 @@ export async function GET(req) {
     }
 
     // Handle supervisor, employee, or hr user
-    if (['supervisor', 'employee', 'hr'].includes(userRole)) {
+    if (['supervisor', 'employee', 'hr', 'org_admin'].includes(userRole)) {
       let employee = await Employee.findOne({ _id: id, sessionToken: token }).lean();
       let isFromUserCollection = false;
 

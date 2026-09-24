@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Settings2, Save, Shield, Mail, Globe, Bell } from "lucide-react";
@@ -6,8 +6,8 @@ import { Settings2, Save, Shield, Mail, Globe, Bell } from "lucide-react";
 export default function SuperAdminSettings() {
   const [loading, setLoading] = useState(false);
   const [settings, setSettings] = useState({
-    platformName: "HrVexa",
-    supportEmail: "support@HrVexa.com",
+    platformName: "WorkAxis",
+    supportEmail: "support@workaxis.com",
     language: "en",
     maintenanceMode: false,
     enableSignups: true,
@@ -169,3 +169,4 @@ export default function SuperAdminSettings() {
     </div>
   );
 }
+

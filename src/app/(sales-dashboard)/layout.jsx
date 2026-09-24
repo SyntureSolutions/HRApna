@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -40,11 +40,11 @@ export default function SalesLayout({ children }) {
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
               <img
-                src="/HrVexa-logo.png"
-                alt="HrVexa Logo"
+                src="/WorkAxis-logo.png"
+                alt="WorkAxis Logo"
                 className="h-8 w-auto object-contain shrink-0"
               />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight">HrVexa</span>
+              <span className="text-lg font-semibold text-slate-900 tracking-tight">WorkAxis</span>
             </Link>
           </div>
         </div>
@@ -126,3 +126,4 @@ export default function SalesLayout({ children }) {
     </div>
   );
 }
+

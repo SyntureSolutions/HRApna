@@ -1,6 +1,7 @@
 import { SessionProvider } from '@/context/SessionContext';
 import { LanguageProvider } from '@/context/LanguageContext';
-import { Toaster } from 'sonner';
+import { Toaster as SonnerToaster } from 'sonner';
+import { Toaster } from 'react-hot-toast';
 import { Inter } from 'next/font/google';
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 import './globals.css';
@@ -15,11 +16,31 @@ const roboto = Roboto({
 });
 
 export const metadata = {
-  title: 'HrVexa',
-  description: 'HrVexa - Efficient HR and Operations Management',
-  icons: {
-    icon: '/icon.png?v=2',
+  title: 'WorkAxis | Enterprise HRMS',
+  description: 'WorkAxis - Efficient HR and Operations Management. Streamline your payroll, attendance, and HR operations.',
+  openGraph: {
+    title: 'WorkAxis | Enterprise HRMS',
+    description: 'WorkAxis - Efficient HR and Operations Management.',
+    url: 'https://workaxis.in',
+    siteName: 'WorkAxis',
+    images: [
+      {
+        url: '/opengraph-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'WorkAxis HRMS',
+      },
+    ],
+    locale: 'en_US',
+    type: 'website',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'WorkAxis | Enterprise HRMS',
+    description: 'WorkAxis - Efficient HR and Operations Management.',
+    images: ['/opengraph-image.png'],
+  },
+  icons: { icon: [ { url: '/favicon.ico?v=4', sizes: 'any' }, { url: '/icon.png?v=4', type: 'image/png' } ], apple: '/icon.png?v=4' },
 };
 
 export default function RootLayout({ children }) {
@@ -34,10 +55,12 @@ export default function RootLayout({ children }) {
         <SessionProvider>
           <LanguageProvider>
             {children}
-            <Toaster position="top-right" />
+            <SonnerToaster position="top-right" />
+            <Toaster position="top-right" toastOptions={{ duration: 4000, style: { background: '#333', color: '#fff' } }} />
           </LanguageProvider>
         </SessionProvider>
       </body>
     </html>
   );
 }
+

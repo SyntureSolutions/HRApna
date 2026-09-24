@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/connect';
 import Timesheet from '@/lib/db/models/tasks/Timesheet';
+import Employee from '@/lib/db/models/payroll/Employee';
+import Notification from '@/lib/db/models/notifications/Notification';
 import { logActivity } from '@/lib/logger';
 
 export async function GET(request, { params }) {
@@ -42,6 +44,26 @@ export async function PUT(request, { params }) {
             description: `${status} timesheet for week starting ${timesheet.weekStartDate}`,
             req: request
         });
+
+        // 🔔 NOTIFICATION: Notify Employee
+        if (status === 'Approved' || status === 'Rejected') {
+            try {
+                const empDoc = await Employee.findById(timesheet.employee);
+                if (empDoc && empDoc.user) {
+                    await Notification.create({
+                        type: 'timesheet-update',
+                        title: `Timesheet ${status}`,
+                        message: `Your timesheet for week starting ${new Date(timesheet.weekStartDate).toLocaleDateString()} has been ${status.toLowerCase()}. ${adminNotes ? 'Reason: ' + adminNotes : ''}`,
+                        priority: status === 'Rejected' ? 'high' : 'medium',
+                        read: false,
+                        recipient: empDoc.user,
+                        details: { timesheetId: timesheet._id }
+                    });
+                }
+            } catch (notifErr) {
+                console.error("Error creating notification for timesheet update:", notifErr);
+            }
+        }
 
         return NextResponse.json({ success: true, timesheet });
     } catch (error) {

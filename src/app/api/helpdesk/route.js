@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import HelpdeskTicket from "@/lib/db/models/HelpdeskTicket";
-import Employee from "@/lib/db/models/payroll/Employee"; // Import Employee model
-import User from "@/lib/db/models/User"; // To verify user
+import Employee from "@/lib/db/models/payroll/Employee";
+import User from "@/lib/db/models/User";
+import Notification from "@/lib/db/models/notifications/NotificationConfig";
 
 export async function GET(request) {
     try {
@@ -87,6 +88,16 @@ export async function POST(request) {
         const newTicket = await HelpdeskTicket.create({
             ...body,
             employee: employeeObjectId
+        });
+
+        // Notify HR
+        await Notification.create({
+            type: 'helpdesk-ticket',
+            title: 'New Helpdesk Ticket',
+            message: `${emp.personalDetails?.firstName || 'An employee'} raised a ticket: ${body.subject}`,
+            organization: emp.jobDetails?.organizationId,
+            employee: emp._id,
+            priority: body.priority === 'High' ? 'high' : 'medium'
         });
 
         return NextResponse.json(newTicket, { status: 201 });

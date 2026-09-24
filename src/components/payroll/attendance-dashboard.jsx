@@ -21,7 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import MarkAttendance from "./attendance/MarkAttendance";
+import MarkAttendance from "./attendance/MarkAttendance";`nimport ManualAttendanceModal from "./attendance/ManualAttendanceModal";
 import { useSession } from "@/context/SessionContext";
 import { exportToExcel } from "@/utils/exportToExcel";
 import toast, { Toaster } from "react-hot-toast";
@@ -46,7 +46,7 @@ export default function AttendanceDashboard() {
   const [employees, setEmployees] = useState([]);
   const [organizations, setOrganizations] = useState([]);
   const [selectedOrganization, setSelectedOrganization] = useState("");
-  const [exportLoading, setExportLoading] = useState(false);
+  const [exportLoading, setExportLoading] = useState(false);`n  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
 
   // View mode: 'daily' or 'monthly'
   const [viewMode, setViewMode] = useState("daily");
@@ -665,10 +665,11 @@ export default function AttendanceDashboard() {
           <span className="text-slate-600 font-medium">
             Loading attendance data...
           </span>
-        </div>
+        <ManualAttendanceModal isOpen={isManualModalOpen} onClose={() => setIsManualModalOpen(false)} onSaved={fetchAttendance} />
       </div>
-    );
-  }
+    </div>
+  );
+}
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -1842,6 +1843,7 @@ export default function AttendanceDashboard() {
             )}
           </div>
         )}
+      <ManualAttendanceModal isOpen={isManualModalOpen} onClose={() => setIsManualModalOpen(false)} onSaved={fetchAttendance} />
       </div>
     </div>
   );

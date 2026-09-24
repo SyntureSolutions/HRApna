@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/connect';
 import Timesheet from '@/lib/db/models/tasks/Timesheet';
 import TimesheetEntry from '@/lib/db/models/tasks/TimesheetEntry';
+import Employee from '@/lib/db/models/payroll/Employee';
+import User from '@/lib/db/models/User';
+import Notification from '@/lib/db/models/notifications/Notification';
 import { logActivity } from '@/lib/logger';
 
 export async function GET(request) {
@@ -11,6 +14,24 @@ export async function GET(request) {
         const employeeId = searchParams.get('employeeId');
         const weekStartDate = searchParams.get('weekStartDate');
         const status = searchParams.get('status');
+
+        if (status === 'Missing' && weekStartDate) {
+            const activeEmployees = await Employee.find({ employmentStatus: 'Active' })
+                .select('personalDetails.firstName personalDetails.lastName employeeId');
+            
+            const existingTimesheets = await Timesheet.find({ weekStartDate: new Date(weekStartDate) })
+                .select('employee status');
+            
+            const existingMap = new Map();
+            existingTimesheets.forEach(t => existingMap.set(t.employee.toString(), t.status));
+            
+            const missingEmployees = activeEmployees.filter(emp => {
+                const empStatus = existingMap.get(emp._id.toString());
+                return !empStatus || empStatus === 'Draft';
+            });
+            
+            return NextResponse.json({ success: true, missingEmployees });
+        }
 
         let query = {};
         if (employeeId) query.employee = employeeId;
@@ -101,6 +122,28 @@ export async function POST(request) {
             description: `${status === 'Submitted' ? 'Submitted' : 'Saved Draft'} timesheet for week starting ${weekStartDate}`,
             req: request
         });
+
+        // 🔔 NOTIFICATION: Notify HR and Admins when submitted
+        if (status === 'Submitted') {
+            try {
+                const empDoc = await Employee.findById(employee);
+                const hrAdmins = await User.find({ role: { $in: ['hr', 'admin', 'super_admin'] } });
+                const notifications = hrAdmins.map(admin => ({
+                    type: 'timesheet-submission',
+                    title: 'Timesheet Submitted',
+                    message: `${empDoc?.personalDetails?.firstName} ${empDoc?.personalDetails?.lastName} has submitted their timesheet for approval (Week of ${new Date(weekStartDate).toLocaleDateString()}).`,
+                    priority: 'medium',
+                    read: false,
+                    recipient: admin._id,
+                    details: { timesheetId: timesheet._id }
+                }));
+                if (notifications.length > 0) {
+                    await Notification.insertMany(notifications);
+                }
+            } catch (notifErr) {
+                console.error("Error creating notification for timesheet submission:", notifErr);
+            }
+        }
 
         return NextResponse.json({ success: true, timesheet });
     } catch (error) {

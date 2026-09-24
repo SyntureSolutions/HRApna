@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/connect';
 import Reimbursement from '@/lib/db/models/payroll/Reimbursement';
+import Notification from '@/lib/db/models/notifications/NotificationConfig';
+import Employee from '@/lib/db/models/payroll/Employee';
 import { logActivity } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -44,6 +46,18 @@ export async function POST(request) {
     });
 
     await reimbursement.save();
+
+    const emp = await Employee.findById(body.employee);
+
+    // Notify HR
+    await Notification.create({
+      type: 'reimbursement-request',
+      title: 'New Reimbursement Claim',
+      message: `${emp?.personalDetails?.firstName || 'An employee'} submitted a claim for ₹${body.amount} (${body.expenseCategory}).`,
+      organization: emp?.jobDetails?.organizationId,
+      employee: body.employee,
+      priority: 'medium'
+    });
 
     await logActivity({
       action: "create",

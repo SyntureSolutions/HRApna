@@ -16,7 +16,7 @@ import {
     User
 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { format } from "date-fns";
+import { format, startOfWeek } from "date-fns";
 import { useSession } from "@/context/SessionContext";
 
 const TimesheetApprovals = () => {
@@ -36,9 +36,29 @@ const TimesheetApprovals = () => {
     const fetchTimesheets = async () => {
         try {
             setLoading(true);
-            const res = await fetch(`/api/tasks/timesheets?status=${statusFilter}`);
+            const currentWeekStart = format(startOfWeek(new Date(), { weekStartsOn: 1 }), "yyyy-MM-dd");
+            let url = `/api/tasks/timesheets?status=${statusFilter}`;
+            if (statusFilter === 'Missing') {
+                url += `&weekStartDate=${currentWeekStart}`;
+            }
+
+            const res = await fetch(url);
             const data = await res.json();
-            if (data.success) setTimesheets(data.timesheets);
+            
+            if (data.success) {
+                if (statusFilter === 'Missing') {
+                    const missing = data.missingEmployees.map(emp => ({
+                        _id: `missing-${emp._id}`,
+                        employee: emp,
+                        status: 'Missing',
+                        totalHours: 0,
+                        weekStartDate: currentWeekStart
+                    }));
+                    setTimesheets(missing);
+                } else {
+                    setTimesheets(data.timesheets);
+                }
+            }
         } catch (error) {
             toast.error("Failed to fetch timesheets");
         } finally {
@@ -127,6 +147,7 @@ const TimesheetApprovals = () => {
                         <option value="Approved">Approved</option>
                         <option value="Rejected">Rejected</option>
                         <option value="Draft">Drafts</option>
+                        <option value="Missing">Missing</option>
                     </select>
                 </div>
             </div>
@@ -148,6 +169,7 @@ const TimesheetApprovals = () => {
                                 </div>
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${ts.status === 'Submitted' ? 'bg-amber-50 text-amber-600' :
                                     ts.status === 'Approved' ? 'bg-emerald-50 text-emerald-600' :
+                                    ts.status === 'Missing' ? 'bg-rose-50 text-rose-600' :
                                         'bg-rose-50 text-rose-600'
                                     }`}>
                                     {ts.status}
@@ -167,7 +189,12 @@ const TimesheetApprovals = () => {
 
                             <button
                                 onClick={() => fetchDetails(ts)}
-                                className="w-full py-2.5 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-100 transition-all flex items-center justify-center gap-2"
+                                disabled={ts.status === 'Missing'}
+                                className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                                    ts.status === 'Missing' 
+                                        ? 'bg-slate-50 text-slate-300 cursor-not-allowed' 
+                                        : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                                }`}
                             >
                                 <Eye className="w-4 h-4" /> Review Details
                             </button>

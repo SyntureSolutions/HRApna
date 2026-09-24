@@ -1,4 +1,4 @@
-import jsPDF from "jspdf";
+﻿import jsPDF from "jspdf";
 import "jspdf-autotable";
 
 /**
@@ -12,8 +12,8 @@ export const generateQuotationPDF = (quote) => {
     format: "a4",
   });
 
-  const companyName = "HrVexa CRM SOLUTIONS";
-  const companyAddress = "123 Business Avenue, Suite 500\nInnovation Park, NY 10001\ncontact@HrVexa.com | +1 (555) 000-1234";
+  const companyName = "WorkAxis CRM SOLUTIONS";
+  const companyAddress = "123 Business Avenue, Suite 500\nInnovation Park, NY 10001\ncontact@workaxis.com | +1 (555) 000-1234";
   
   // Colors
   const primaryColor = [79, 70, 229]; // Indigo-600
@@ -70,16 +70,16 @@ export const generateQuotationPDF = (quote) => {
   doc.text(quote.opportunityId?.dealName || "N/A", 120, 77);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.text(`Value: ₹${(quote.opportunityId?.dealValue || 0).toLocaleString()}`, 120, 83);
+  doc.text(`Value: â‚¹${(quote.opportunityId?.dealValue || 0).toLocaleString()}`, 120, 83);
 
   // 4. Line Items Table
   const tableRows = quote.items.map((item, index) => [
     index + 1,
     item.description,
-    `₹${item.price.toLocaleString()}`,
+    `â‚¹${item.price.toLocaleString()}`,
     item.quantity,
-    `₹${item.discount.toLocaleString()}`,
-    `₹${item.total.toLocaleString()}`,
+    `â‚¹${item.discount.toLocaleString()}`,
+    `â‚¹${item.total.toLocaleString()}`,
   ]);
 
   doc.autoTable({
@@ -115,13 +115,13 @@ export const generateQuotationPDF = (quote) => {
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
   doc.text("Subtotal:", 140, finalY + 10);
-  doc.text(`₹${quote.quoteValue.toLocaleString()}`, 195, finalY + 10, { align: "right" });
+  doc.text(`â‚¹${quote.quoteValue.toLocaleString()}`, 195, finalY + 10, { align: "right" });
 
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(...primaryColor);
   doc.text("GRAND TOTAL:", 140, finalY + 20);
-  doc.text(`₹${quote.quoteValue.toLocaleString()}`, 195, finalY + 20, { align: "right" });
+  doc.text(`â‚¹${quote.quoteValue.toLocaleString()}`, 195, finalY + 20, { align: "right" });
 
   // 6. Footer
   const pageHeight = doc.internal.pageSize.height;
@@ -131,8 +131,9 @@ export const generateQuotationPDF = (quote) => {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(9);
   doc.setFont("helvetica", "italic");
-  doc.text("Thank you for choosing HrVexa CRM. This is a computer-generated document.", 105, pageHeight - 10, { align: "center" });
+  doc.text("Thank you for choosing WorkAxis CRM. This is a computer-generated document.", 105, pageHeight - 10, { align: "center" });
 
   // Save the PDF
   doc.save(`Quotation_${quote.quoteId}.pdf`);
 };
+

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import HelpdeskTicket from "@/lib/db/models/HelpdeskTicket";
+import Employee from "@/lib/db/models/payroll/Employee";
+import Notification from "@/lib/db/models/notifications/NotificationConfig";
 
 export async function GET(request, { params }) {
     try {
@@ -49,6 +51,22 @@ export async function PUT(request, { params }) {
         if (body.assignedTo !== undefined) ticket.assignedTo = body.assignedTo || null;
 
         await ticket.save();
+
+        if (body.newComment || body.status) {
+            const emp = await Employee.findById(ticket.employee);
+            
+            // Avoid notifying the person who made the change (if employee replies to their own ticket)
+            // Ideally we'd check if `body.newComment.userId !== emp.employeeId` etc, but this ensures they get notified when HR does something
+            await Notification.create({
+                type: 'helpdesk-ticket',
+                title: 'Helpdesk Update',
+                message: body.newComment ? `New reply on your ticket: ${ticket.subject}` : `Ticket status changed to ${ticket.status}: ${ticket.subject}`,
+                organization: emp?.jobDetails?.organizationId,
+                employee: ticket.employee,
+                priority: 'medium'
+            });
+        }
+
         return NextResponse.json(ticket);
     } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });

@@ -4,7 +4,7 @@ const NotificationSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: ['threshold-exceeded', 'attendance-report', 'document-reminder', 'system', 'bonus', 'salary-payout', 'leave-request', 'leave-approval', 'leave-rejection']
+    enum: ['threshold-exceeded', 'attendance-report', 'document-reminder', 'system', 'bonus', 'salary-payout', 'leave-request', 'leave-approval', 'leave-rejection', 'reimbursement-request', 'helpdesk-ticket']
   },
   title: {
     type: String,

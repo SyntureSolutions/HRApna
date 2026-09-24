@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import LeaveApplication from "@/lib/db/models/payroll/LeaveApplication";
 import Employee from "@/lib/db/models/payroll/Employee";
 import User from "@/lib/db/models/User";
+import Notification from "@/lib/db/models/notifications/NotificationConfig";
 import { withAuth, withEmployee } from "@/lib/auth/withAuth";
 
 // ─── Helper: resolve Employee ObjectId from session ─────────────────────────
@@ -102,6 +103,17 @@ async function createLeaveApplication(req) {
     };
 
     const application = await LeaveApplication.create(payload);
+
+    // Create Notification for HR/Admin
+    await Notification.create({
+      type: 'leave-request',
+      title: 'New Leave Request',
+      message: `${emp.personalDetails?.firstName || 'An employee'} requested ${body.totalDays} days of ${body.leaveType} leave.`,
+      organization: orgId,
+      employee: emp._id,
+      priority: 'medium'
+    });
+
     return NextResponse.json({ success: true, application }, { status: 201 });
   } catch (error) {
     console.error("Error in POST /api/leave/applications:", error);

@@ -27,7 +27,7 @@ export async function sendActivationEmail({ to, name, companyName, activationUrl
   const appName = process.env.NEXT_PUBLIC_APP_NAME || "HRMS Platform";
 
   await transporter.sendMail({
-    from: `"${appName}" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"${appName}" <${process.env.SMTP_USER}>`,
     to,
     subject: `Welcome to ${appName} — Activate your Organization Admin Account`,
     html: `
@@ -78,7 +78,7 @@ export async function sendOnboardingEmail({ to, name, companyName, onboardingUrl
   const appName = process.env.NEXT_PUBLIC_APP_NAME || "HRMS Platform";
 
   await transporter.sendMail({
-    from: `"${companyName} HR" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"${companyName} HR" <${process.env.SMTP_USER}>`,
     to,
     subject: `Complete your onboarding at ${companyName}`,
     html: `
@@ -127,7 +127,7 @@ export async function sendWelcomeEmail({ to, name, employeeId, loginUrl, company
   const appName = process.env.NEXT_PUBLIC_APP_NAME || "HRMS Platform";
 
   await transporter.sendMail({
-    from: `"${companyName} HR" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"${companyName} HR" <${process.env.SMTP_USER}>`,
     to,
     subject: `Your ${companyName} account is ready — Welcome aboard!`,
     html: `
@@ -165,7 +165,7 @@ export async function sendUserInviteEmail({ to, name, role, companyName, activat
   const roleLabel = role === "hr" ? "HR Admin" : "Supervisor";
 
   await transporter.sendMail({
-    from: `"${companyName}" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"${companyName}" <${process.env.SMTP_USER}>`,
     to,
     subject: `You have been invited as ${roleLabel} at ${companyName}`,
     html: `
@@ -201,7 +201,7 @@ export async function sendCredentialsEmail({ to, name, email, password, loginUrl
   const appName = process.env.NEXT_PUBLIC_APP_NAME || "HRMS Platform";
 
   await transporter.sendMail({
-    from: `"${companyName} HR" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"${companyName} HR" <${process.env.SMTP_USER}>`,
     to,
     subject: `Your ${companyName} account is ready — Login Credentials`,
     html: `
@@ -240,7 +240,7 @@ export async function sendOrgVerifiedEmail({ to, name, companyName, loginUrl }) 
   const appName = process.env.NEXT_PUBLIC_APP_NAME || "HRMS Platform";
 
   await transporter.sendMail({
-    from: `"${appName}" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"${appName}" <${process.env.SMTP_USER}>`,
     to,
     subject: `Your organization ${companyName} has been approved!`,
     html: `
@@ -290,7 +290,7 @@ export async function sendOfferEmail({ to, name, companyName, jobTitle, salary }
   const pdfBuffer = await generateOfferLetterPDF({ name, companyName, jobTitle, salary });
 
   await transporter.sendMail({
-    from: `"${companyName} HR" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"${companyName} HR" <${process.env.SMTP_USER}>`,
     to,
     subject: `Offer of Employment from ${companyName}`,
     attachments: [

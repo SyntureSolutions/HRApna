@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
-    Calendar,
+    Calendar as CalendarIcon,
     Plus,
     Search,
     Loader2,
@@ -15,6 +15,8 @@ import {
     X
 } from "lucide-react";
 import { format } from "date-fns";
+import Calendar from "react-calendar";
+import "react-calendar/dist/Calendar.css";
 import toast, { Toaster } from "react-hot-toast";
 import { useSession } from "@/context/SessionContext";
 
@@ -166,20 +168,45 @@ export default function AdminHolidaysPage() {
                     </button>
                 </div>
 
-                <Card className="mb-8 p-4">
-                    <div className="flex flex-col md:flex-row gap-4">
-                        <div className="flex-1 relative">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-                            <input
-                                type="text"
-                                placeholder="Search holidays by name..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium transition-all"
-                            />
-                        </div>
+                <div className="flex flex-col lg:flex-row gap-8 mb-8">
+                    <div className="flex-1 flex flex-col">
+                        <Card className="p-6 mb-4 flex-1 flex flex-col justify-center">
+                            <h2 className="text-xl font-bold text-slate-900 mb-4">Search & Filter</h2>
+                            <div className="relative">
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+                                <input
+                                    type="text"
+                                    placeholder="Search holidays by name..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium transition-all"
+                                />
+                            </div>
+                        </Card>
                     </div>
-                </Card>
+                    <div className="w-full lg:w-[400px]">
+                        <Card className="p-6 overflow-hidden">
+                            <Calendar 
+                                tileClassName={({ date, view }) => {
+                                    if (view === "month") {
+                                        const isHoliday = holidays.some(h => new Date(h.date).toDateString() === date.toDateString());
+                                        if (isHoliday) return "holiday-highlight";
+                                    }
+                                    return null;
+                                }}
+                                onClickDay={(date) => {
+                                    const holiday = holidays.find(h => new Date(h.date).toDateString() === date.toDateString());
+                                    if (holiday) {
+                                        toast.success(holiday.name + " on " + format(new Date(holiday.date), "MMM dd, yyyy"), {
+                                            icon: "🎉",
+                                            duration: 4000
+                                        });
+                                    }
+                                }}
+                            />
+                        </Card>
+                    </div>
+                  </div>
 
                 {loading ? (
                     <div className="flex items-center justify-center py-20">

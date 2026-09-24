@@ -98,7 +98,7 @@ export default function PayrollRunPage() {
                 }
             }
 
-            setRuns(runsData);
+            setRuns(Array.isArray(runsData) ? runsData : (runsData.runs || []));
             setOrganizations(orgsData);
             if (orgsData.length > 0) setSelectedOrg(orgsData[0]._id);
         } catch (error) {

@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import LeaveApplication from "@/lib/db/models/payroll/LeaveApplication";
 import Employee from "@/lib/db/models/payroll/Employee";
+import Notification from "@/lib/db/models/notifications/NotificationConfig";
 import { withAuth } from "@/lib/auth/withAuth";
 import { syncApprovedLeave } from "@/lib/utils/leaveSync";
 
@@ -87,6 +88,17 @@ async function leaveAction(req, { params }) {
       }
 
       await leave.save();
+
+      // Create Notification for Employee
+      await Notification.create({
+        type: action === "approve" ? 'leave-approval' : 'leave-rejection',
+        title: action === "approve" ? 'Leave Approved' : 'Leave Rejected',
+        message: `Your leave request for ${leave.totalDays} days has been ${action === "approve" ? "approved" : "rejected"} by HR.`,
+        organization: leave.organizationId,
+        employee: leave.employee,
+        priority: 'high'
+      });
+
       return NextResponse.json({
         message: action === "approve"
           ? "Leave approved by HR."
