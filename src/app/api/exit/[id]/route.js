@@ -1,12 +1,14 @@
 import dbConnect from "@/lib/dbConnect";
 import ExitRequest from "@/lib/db/models/ExitRequest";
+import Employee from "@/lib/db/models/payroll/Employee";
+import User from "@/lib/db/models/User";
 import { NextResponse } from "next/server";
 
 export async function GET(request, { params }) {
     try {
         await dbConnect();
         const { id } = await params;
-        const exitRequest = await ExitRequest.findById(id).populate("employee", "personalDetails jobDetails");
+        const exitRequest = await ExitRequest.findById(id).populate("employee", "personalDetails jobDetails payslipStructure leaveQuotas");
         if (!exitRequest) {
             return NextResponse.json({ error: "Exit request not found" }, { status: 404 });
         }
@@ -74,11 +76,37 @@ export async function PUT(request, { params }) {
             exitRequest.status = body.status;
         }
 
+
+
         // Save any other fields passed directly
         if (body.lastWorkingDate) exitRequest.lastWorkingDate = body.lastWorkingDate;
         if (body.fnfStatus) exitRequest.fnfStatus = body.fnfStatus;
 
         await exitRequest.save();
+        
+        // Deactivate employee if F&F is completed
+        if (body.status === 'Completed') {
+            try {
+                await Employee.findByIdAndUpdate(exitRequest.employee, { employmentStatus: 'Exited' });
+                // If there's a reference to User, we should update it. Often we can find User by employee ID.
+                await User.findOneAndUpdate({ employeeId: exitRequest.employee }, { status: 'Inactive', isActive: false });
+            } catch (err) {
+                console.error("Failed to deactivate employee:", err);
+            }
+        }
+
+        
+        // Deactivate employee if F&F is completed
+        if (body.status === 'Completed') {
+            try {
+                await Employee.findByIdAndUpdate(exitRequest.employee, { employmentStatus: 'Exited' });
+                // If there's a reference to User, we should update it. Often we can find User by employee ID.
+                await User.findOneAndUpdate({ employeeId: exitRequest.employee }, { status: 'Inactive', isActive: false });
+            } catch (err) {
+                console.error("Failed to deactivate employee:", err);
+            }
+        }
+
 
         return NextResponse.json(exitRequest);
     } catch (error) {

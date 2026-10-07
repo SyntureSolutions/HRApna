@@ -164,7 +164,7 @@ export default function PayrollReportsPage() {
         setReconData(finalRecon);
         setRegisterData(regJson);
         setJvData(finalJv);
-        toast.success("Payroll calculated and reports populated successfully!");
+        // toast.success("Payroll calculated and reports populated successfully!"); // Removed to prevent sticky toast
       } else {
         toast.error("Failed to generate some report details.");
       }

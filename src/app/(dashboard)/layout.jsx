@@ -349,6 +349,7 @@ export default function DashboardLayout({ children }) {
     { name: "My Timesheet", href: "/timesheet", icon: Timer },
     { name: "Reimbursements", href: "/my-reimbursements", icon: IndianRupee },
     { name: t("hrHelpdesk") || "HR Helpdesk", href: "/helpdesk", icon: MessageSquare },
+    { name: "Exit Management", href: "/exit", icon: LogOut },
   ];
 
   const attendanceOnlyNavigation = [

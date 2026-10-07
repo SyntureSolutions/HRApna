@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
+import Organization from "@/lib/db/models/Organization";
 import Notification from "@/lib/db/models/notifications/NotificationConfig";
 import jwt from "jsonwebtoken";
 

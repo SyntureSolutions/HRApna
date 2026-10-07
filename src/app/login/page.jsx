@@ -165,7 +165,7 @@ const LoginPage = () => {
 
   return (
     <div className="h-screen overflow-hidden flex bg-white font-sans text-slate-800">
-      <Toaster position="top-center" />
+      
 
       {/* Left Side - Form Section */}
       <div className="w-full lg:w-1/2 flex flex-col justify-between h-full overflow-y-auto py-8 px-8 sm:px-12 lg:px-20 xl:px-24 bg-white z-10">
