@@ -91,7 +91,7 @@ export default function AdminLeaveApprovals() {
             case 'LWP': return 'bg-amber-50 text-amber-700 border-amber-100';
             case 'Maternity': return 'bg-pink-50 text-pink-700 border-pink-100';
             case 'Paternity': return 'bg-blue-50 text-blue-700 border-blue-100';
-            default: return 'bg-slate-50 text-slate-700 border-slate-100';
+            default: return 'text-slate-700 border-slate-100';
         }
     };
 
@@ -103,7 +103,7 @@ export default function AdminLeaveApprovals() {
                     <h1 className="text-2xl font-black text-slate-900">Leave Approvals</h1>
                     <p className="text-sm text-slate-500 mt-1">Review and approve/reject employee leave requests</p>
                 </div>
-                <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-xl border border-slate-100">
+                <div className="flex items-center gap-2 p-1 rounded-xl border border-slate-100">
                     {['Pending', 'Approved', 'Rejected'].map((status) => (
                         <button
                             key={status}
@@ -138,7 +138,7 @@ export default function AdminLeaveApprovals() {
                     </div>
                 ) : applications.length === 0 ? (
                     <div className="p-20 flex flex-col items-center justify-center text-center space-y-4">
-                        <div className="p-6 bg-slate-50 rounded-full border border-slate-100">
+                        <div className="p-6 rounded-full border border-slate-100">
                             <CheckCircle2 className="w-10 h-10 text-slate-300" />
                         </div>
                         <div>
@@ -276,7 +276,7 @@ export default function AdminLeaveApprovals() {
                                 value={rejectionReason}
                                 onChange={(e) => setRejectionReason(e.target.value)}
                                 placeholder="Reason for rejection (e.g., project deadline, insufficient coverage)..."
-                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-4 focus:ring-indigo-500/10 outline-none resize-none min-h-[120px]"
+                                className="w-full p-4 border border-slate-200 rounded-2xl text-sm focus:ring-4 focus:ring-indigo-500/10 outline-none resize-none min-h-[120px]"
                                 autoFocus
                             />
 

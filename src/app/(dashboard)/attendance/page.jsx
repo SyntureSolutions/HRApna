@@ -67,6 +67,7 @@ import { Bar, Pie } from 'react-chartjs-2';
 import { toast } from "sonner";
 import { useSession } from "@/context/SessionContext";
 import { useLanguage } from "@/context/LanguageContext";
+import WfhRequestModal from '@/components/attendance/WfhRequestModal';
 
 ChartJS.register(
     CategoryScale,
@@ -101,6 +102,7 @@ const Card = ({ children, className = "" }) => (
 
 export default function MyAttendancePage() {
     const { user } = useSession();
+    const [isWfhModalOpen, setIsWfhModalOpen] = useState(false);
     const { t } = useLanguage();
     const [attendance, setAttendance] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -508,7 +510,7 @@ export default function MyAttendancePage() {
                         <div className="flex items-center justify-between mb-8">
                             <div>
                                 <h2 className="text-2xl font-black text-slate-900">Visual Attendance Log</h2>
-                                <p className="text-sm text-slate-500">FY 2026-27 • {format(currentDate, 'MMMM')}</p>
+                                <p className="text-sm text-slate-500">FY 2026-27 Ã¢â‚¬Â¢ {format(currentDate, 'MMMM')}</p>
                             </div>
                             <div className="flex items-center gap-3 bg-slate-50 p-1.5 rounded-2xl border border-slate-200">
                                 <button onClick={() => setCurrentDate(subMonths(currentDate, 1))} className="p-2 hover:bg-white hover:shadow-sm rounded-xl transition-all"><ChevronLeft className="w-5 h-5" /></button>

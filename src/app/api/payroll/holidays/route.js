@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import Holiday from "@/lib/db/models/payroll/Holiday";
+import Organization from "@/lib/db/models/crm/organization/Organization";
 
 export async function GET(request) {
     try {
@@ -32,8 +33,18 @@ export async function POST(request) {
     try {
         await dbConnect();
         const body = await request.json();
-
+        let { organizationId } = body;
+        if (!organizationId) {
+            const firstOrg = await Organization.findOne();
+            if (firstOrg) {
+                body.organizationId = firstOrg._id;
+            } else {
+                return NextResponse.json({ success: false, error: "No organization found" }, { status: 400 });
+            }
+        }
+        
         // In a real app, we'd verify admin role here
+
         const holiday = await Holiday.create(body);
 
         return NextResponse.json({ success: true, holiday }, { status: 201 });

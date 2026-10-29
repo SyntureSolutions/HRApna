@@ -54,6 +54,7 @@ import {
   ListTodo,
   Timer,
   Search,
+  MapPin,
 } from "lucide-react";
 import "../globals.css";
 import { useSession } from "@/context/SessionContext";
@@ -244,6 +245,7 @@ export default function DashboardLayout({ children }) {
         { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
         { name: "WFH Approvals", href: "/payroll/attendance/wfh-approvals", icon: CheckSquare },
         { name: "Field Visit Approvals", href: "/payroll/attendance/field-visit-approvals", icon: CheckSquare },
+        { name: "Field Tracking", href: "/payroll/attendance/field-tracking", icon: MapPin },
         { name: "Timesheet Approvals", href: "/payroll/timesheets", icon: Timer },
         { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
         { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
@@ -284,6 +286,7 @@ export default function DashboardLayout({ children }) {
         { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
         { name: "WFH Approvals", href: "/payroll/attendance/wfh-approvals", icon: CheckSquare },
         { name: "Field Visit Approvals", href: "/payroll/attendance/field-visit-approvals", icon: CheckSquare },
+        { name: "Field Tracking", href: "/payroll/attendance/field-tracking", icon: MapPin },
         { name: "Timesheet Approvals", href: "/payroll/timesheets", icon: Timer },
         { name: "My Timesheet", href: "/timesheet", icon: Timer },
         { name: "Reimbursement Approvals", href: "/payroll/reimbursements", icon: CheckSquare },
@@ -301,6 +304,7 @@ export default function DashboardLayout({ children }) {
     { name: "Permissions & Access", href: "/admin/permissions", icon: ShieldCheck },
     { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
     { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+    { name: "Field Duty Check-in", href: "/attendance/field-duty", icon: MapPin },
     { name: "My Timesheet", href: "/timesheet", icon: Timer },
     { name: "My Reimbursements", href: "/my-reimbursements", icon: IndianRupee },
     { name: t("hrHelpdesk") || "HR Helpdesk", href: "/helpdesk", icon: MessageSquare },
@@ -312,6 +316,7 @@ export default function DashboardLayout({ children }) {
     { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
     { name: "WFH Approvals", href: "/payroll/attendance/wfh-approvals", icon: CheckSquare },
     { name: "Field Visit Approvals", href: "/payroll/attendance/field-visit-approvals", icon: CheckSquare },
+    { name: "Field Tracking", href: "/payroll/attendance/field-tracking", icon: MapPin },
     { name: "Timesheet Approvals", href: "/payroll/timesheets", icon: Timer },
     { name: "Reimbursement Approvals", href: "/payroll/reimbursements", icon: CheckSquare },
     { name: "Holiday Management", href: "/payroll/holidays", icon: Calendar },
@@ -346,6 +351,7 @@ export default function DashboardLayout({ children }) {
     { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
     { name: t("myLeaves") || "My Leaves", href: "/ess?tab=leaves", icon: CalendarRange },
     { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+    { name: "Field Duty Check-in", href: "/attendance/field-duty", icon: MapPin },
     { name: "My Timesheet", href: "/timesheet", icon: Timer },
     { name: "Reimbursements", href: "/my-reimbursements", icon: IndianRupee },
     { name: t("hrHelpdesk") || "HR Helpdesk", href: "/helpdesk", icon: MessageSquare },
