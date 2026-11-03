@@ -46,11 +46,31 @@ const fieldLocationLogSchema = new mongoose.Schema({
     enum: ['duty_start', 'duty_end', 'checkin', 'periodic_ping', 'visit_start', 'visit_end'],
     default: 'checkin'
   },
-  // Optional note from employee (e.g., "Reached ABC Corp", "Client meeting done")
+  // Client details & meeting discussion (for "Reached Client" and client visits)
+  clientName: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  contactPerson: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  discussionNotes: {
+    type: String,
+    default: ''
+  },
+  // Geo-tagged Image Proof URL (Cloudinary or base64)
+  photoUrl: {
+    type: String,
+    default: ''
+  },
+  // Optional note from employee
   note: {
     type: String,
     default: '',
-    maxlength: 300
+    maxlength: 1000
   },
   // Device battery level (helps HR verify device health)
   batteryLevel: {
@@ -75,6 +95,7 @@ const fieldLocationLogSchema = new mongoose.Schema({
 
 // Compound index for fast HR queries: "Give me all pings for employee X on date Y"
 fieldLocationLogSchema.index({ employee: 1, dutyDate: 1 });
+fieldLocationLogSchema.index({ employee: 1, recordedAt: 1 });
 fieldLocationLogSchema.index({ organizationId: 1, dutyDate: 1 });
 
 export default mongoose.models.FieldLocationLog || mongoose.model('FieldLocationLog', fieldLocationLogSchema);

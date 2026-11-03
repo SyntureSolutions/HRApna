@@ -3,18 +3,14 @@ import dbConnect from '@/lib/db/connect';
 import FieldLocationLog from '@/lib/db/models/payroll/FieldLocationLog';
 import Employee from '@/lib/db/models/payroll/Employee';
 import { withAuth } from '@/lib/auth/withAuth';
+import cloudinary from '@/lib/cloudinary';
 
 export const dynamic = 'force-dynamic';
 
 // ─── Helper: Build UTC date range for a calendar day in IST (UTC+5:30) ────────
-// IST day "YYYY-MM-DD" starts at YYYY-MM-DDT00:00:00+05:30 = YYYY-MM-(DD-1)T18:30:00Z
 function getISTDayRange(dateStr) {
-  // dateStr = "YYYY-MM-DD" (IST local date)
-  // IST offset = +5:30 = 330 minutes
   const [year, month, day] = dateStr.split('-').map(Number);
-  // Start of the IST day in UTC
   const startUTC = new Date(Date.UTC(year, month - 1, day, 0, 0, 0) - 330 * 60 * 1000);
-  // End of the IST day in UTC (start of next IST day)
   const endUTC = new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0) - 330 * 60 * 1000);
   return { startUTC, endUTC };
 }
@@ -22,7 +18,6 @@ function getISTDayRange(dateStr) {
 // ─── Helper: Get today's IST date string "YYYY-MM-DD" ─────────────────────────
 function todayIST() {
   const now = new Date();
-  // Add 5:30 to UTC to get IST
   const istOffset = 5.5 * 60 * 60 * 1000;
   const ist = new Date(now.getTime() + istOffset);
   const y = ist.getUTCFullYear();
@@ -64,7 +59,18 @@ async function logFieldLocation(req) {
     const body = await req.json();
     const session = req.session;
 
-    const { latitude, longitude, accuracy, activityType, note, batteryLevel } = body;
+    const {
+      latitude,
+      longitude,
+      accuracy,
+      activityType,
+      note,
+      batteryLevel,
+      clientName,
+      contactPerson,
+      discussionNotes,
+      photo
+    } = body;
 
     if (!latitude || !longitude) {
       return NextResponse.json({ error: 'GPS coordinates are required.' }, { status: 400 });
@@ -74,7 +80,7 @@ async function logFieldLocation(req) {
       return NextResponse.json({ error: 'Invalid GPS coordinates.' }, { status: 400 });
     }
 
-    // Find the employee record by session.id (Employee._id === JWT id for employees)
+    // Find the employee record
     const employee = await Employee.findById(session.id).select('_id personalDetails jobDetails');
     if (!employee) {
       return NextResponse.json({ error: 'Employee not found.' }, { status: 404 });
@@ -86,7 +92,32 @@ async function logFieldLocation(req) {
     // Google Maps link
     const googleMapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
 
-    // ✅ FIX: Store dutyDate as UTC midnight of the IST calendar day
+    // Upload photo to Cloudinary if provided
+    let photoUrl = '';
+    if (photo && typeof photo === 'string') {
+      if (photo.startsWith('http://') || photo.startsWith('https://')) {
+        photoUrl = photo;
+      } else if (photo.startsWith('data:image/')) {
+        try {
+          const uploadRes = await cloudinary.uploader.upload(photo, {
+            folder: 'hrms/field-proofs',
+            resource_type: 'image',
+            transformation: [
+              { width: 1200, height: 1200, crop: 'limit', quality: 'auto:good' }
+            ]
+          });
+          photoUrl = uploadRes.secure_url;
+        } catch (uploadErr) {
+          console.warn('Cloudinary upload warning:', uploadErr.message);
+          // If Cloudinary fails, keep base64 fallback if reasonable size (<1MB)
+          if (photo.length < 1500000) {
+            photoUrl = photo;
+          }
+        }
+      }
+    }
+
+    // IST-aware date range
     const istDateStr = todayIST();
     const { startUTC: dutyDate } = getISTDayRange(istDateStr);
 
@@ -100,6 +131,10 @@ async function logFieldLocation(req) {
       fullAddress,
       googleMapsUrl,
       activityType: activityType || 'checkin',
+      clientName: clientName?.trim() || '',
+      contactPerson: contactPerson?.trim() || '',
+      discussionNotes: discussionNotes?.trim() || '',
+      photoUrl: photoUrl || '',
       note: note || '',
       batteryLevel: batteryLevel || null,
       recordedAt: new Date(),
@@ -115,7 +150,11 @@ async function logFieldLocation(req) {
         fullAddress,
         googleMapsUrl,
         recordedAt: log.recordedAt,
-        activityType: log.activityType
+        activityType: log.activityType,
+        clientName: log.clientName,
+        contactPerson: log.contactPerson,
+        discussionNotes: log.discussionNotes,
+        photoUrl: log.photoUrl
       }
     }, { status: 201 });
 
@@ -126,28 +165,38 @@ async function logFieldLocation(req) {
 }
 
 // ─── GET /api/field-tracking/log ──────────────────────────────────────────────
-// Employee fetches their own logs for today
+// Employee fetches their own logs for today and recent client names
 async function getMyFieldLogs(req) {
   try {
     await dbConnect();
     const session = req.session;
     const { searchParams } = new URL(req.url);
-    const dateStr = searchParams.get('date') || todayIST(); // "YYYY-MM-DD" in IST
+    const dateStr = searchParams.get('date') || todayIST();
 
     const employee = await Employee.findById(session.id).select('_id');
     if (!employee) {
       return NextResponse.json({ error: 'Employee not found.' }, { status: 404 });
     }
 
-    // ✅ FIX: Use IST-aware date range
     const { startUTC, endUTC } = getISTDayRange(dateStr);
 
     const logs = await FieldLocationLog.find({
       employee: employee._id,
-      dutyDate: { $gte: startUTC, $lt: endUTC }
+      recordedAt: { $gte: startUTC, $lt: endUTC }
     }).sort({ recordedAt: 1 });
 
-    return NextResponse.json({ success: true, logs, totalPings: logs.length });
+    // Also get recent distinct client names this employee visited (for quick dropdown selection)
+    const recentClients = await FieldLocationLog.distinct('clientName', {
+      employee: employee._id,
+      clientName: { $nin: ['', null] }
+    });
+
+    return NextResponse.json({
+      success: true,
+      logs,
+      totalPings: logs.length,
+      recentClients: recentClients.slice(-15).reverse()
+    });
   } catch (error) {
     console.error('GET /api/field-tracking/log error:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });

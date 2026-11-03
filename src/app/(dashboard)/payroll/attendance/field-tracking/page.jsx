@@ -4,7 +4,8 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   MapPin, Users, Calendar, Search, Clock, Navigation,
   Download, RefreshCw, Eye, Battery, ChevronDown,
-  AlertCircle, CheckCircle2, Loader2, TrendingUp
+  AlertCircle, CheckCircle2, Loader2, TrendingUp,
+  Building2, User, FileText, Camera, X, ExternalLink
 } from "lucide-react";
 
 // ─── Activity config ─────────────────────────────────────────────────────────
@@ -51,10 +52,10 @@ function StatCard({ icon, label, value, color }) {
 }
 
 // ─── Location Log Row ─────────────────────────────────────────────────────────
-function LocationRow({ log, index, isLast }) {
+function LocationRow({ log, index, isLast, onPhotoClick }) {
   const act = ACTIVITY_CONFIG[log.activityType] || ACTIVITY_CONFIG.checkin;
   return (
-    <div style={{ display: "flex", gap: 16, padding: "14px 0" }}>
+    <div style={{ display: "flex", gap: 16, padding: "16px 0" }}>
       {/* Timeline */}
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 40 }}>
         <div style={{
@@ -68,18 +69,33 @@ function LocationRow({ log, index, isLast }) {
       </div>
 
       {/* Content */}
-      <div style={{ flex: 1, paddingBottom: isLast ? 0 : 14 }}>
+      <div style={{ flex: 1, paddingBottom: isLast ? 0 : 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-          <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <span style={{
               fontSize: 12, fontWeight: 700, color: act.color,
               background: act.bg, padding: "2px 8px", borderRadius: 999
             }}>
               {act.label}
             </span>
-            <span style={{ fontSize: 12, color: "#94a3b8", marginLeft: 8 }}>
+            <span style={{ fontSize: 12, color: "#94a3b8" }}>
               #{index + 1}
             </span>
+            {/* Client Badge */}
+            {log.clientName && (
+              <span style={{
+                fontSize: 12, fontWeight: 700, color: "#854d0e",
+                background: "#fef08a", padding: "2px 10px", borderRadius: 6,
+                display: "inline-flex", alignItems: "center", gap: 4
+              }}>
+                <Building2 size={12} /> {log.clientName}
+                {log.contactPerson && (
+                  <span style={{ fontWeight: 500, color: "#a16207" }}>
+                    • Met: {log.contactPerson}
+                  </span>
+                )}
+              </span>
+            )}
           </div>
           <span style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>
             <Clock size={11} style={{ marginRight: 3, verticalAlign: "middle" }} />
@@ -87,6 +103,7 @@ function LocationRow({ log, index, isLast }) {
           </span>
         </div>
 
+        {/* Location Name & Full Address */}
         <div style={{ marginTop: 6 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: "#1e293b" }}>
             <MapPin size={13} color="#6366f1" style={{ marginRight: 4, verticalAlign: "middle" }} />
@@ -99,7 +116,24 @@ function LocationRow({ log, index, isLast }) {
           )}
         </div>
 
-        {log.note && (
+        {/* Discussion / Meeting Notes */}
+        {log.discussionNotes && (
+          <div style={{
+            marginTop: 8, fontSize: 12, color: "#1e293b",
+            background: "#fefce8", border: "1px solid #fef08a",
+            padding: "10px 14px", borderRadius: 10
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "#854d0e", marginBottom: 3 }}>
+              <FileText size={12} /> Client Discussion Notes:
+            </div>
+            <p style={{ margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
+              {log.discussionNotes}
+            </p>
+          </div>
+        )}
+
+        {/* General Note */}
+        {log.note && !log.discussionNotes && (
           <div style={{
             marginTop: 6, fontSize: 12, color: "#6b7280",
             background: "#f8fafc", padding: "6px 10px", borderRadius: 8,
@@ -109,6 +143,31 @@ function LocationRow({ log, index, isLast }) {
           </div>
         )}
 
+        {/* Geotagged Photo Proof Thumbnail */}
+        {log.photoUrl && (
+          <div style={{ marginTop: 10 }}>
+            <button
+              onClick={() => onPhotoClick(log.photoUrl, log)}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 8,
+                padding: "6px 12px", borderRadius: 8, border: "1.5px solid #eab308",
+                background: "#fef9c3", color: "#854d0e", cursor: "pointer",
+                fontSize: 12, fontWeight: 700, transition: "all 0.15s"
+              }}
+            >
+              <img
+                src={log.photoUrl}
+                alt="Proof"
+                style={{ width: 28, height: 28, borderRadius: 6, objectFit: "cover" }}
+              />
+              <Camera size={14} color="#854d0e" />
+              <span>View Geotagged Photo Proof</span>
+              <Eye size={12} color="#a16207" />
+            </button>
+          </div>
+        )}
+
+        {/* Badges / Links */}
         <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap", alignItems: "center" }}>
           {log.accuracy && (
             <span style={{
@@ -166,6 +225,10 @@ export default function FieldTrackingDashboard() {
   const [searchEmp, setSearchEmp] = useState("");
   const [error, setError] = useState("");
 
+  // Photo modal
+  const [lightboxImage, setLightboxImage] = useState(null);
+  const [lightboxLog, setLightboxLog] = useState(null);
+
   // ─── Load employee list who have field logs on selected date ─────────────
   const loadEmployees = useCallback(async () => {
     setLoadingEmployees(true);
@@ -214,7 +277,7 @@ export default function FieldTrackingDashboard() {
   // ─── Derived stats ────────────────────────────────────────────────────────
   const dutyStart = logs.find(l => l.activityType === "duty_start");
   const dutyEnd = logs.find(l => l.activityType === "duty_end");
-  const clientVisits = logs.filter(l => l.activityType === "visit_start").length;
+  const clientVisits = logs.filter(l => l.activityType === "visit_start" || Boolean(l.clientName)).length;
 
   const filteredEmployees = employees.filter(emp => {
     const name = `${emp.personalDetails?.firstName} ${emp.personalDetails?.lastName}`.toLowerCase();
@@ -228,23 +291,43 @@ export default function FieldTrackingDashboard() {
       ? `${selectedEmployee.personalDetails?.firstName} ${selectedEmployee.personalDetails?.lastName}`
       : "Employee";
     const rows = [
-      ["#", "Time", "Activity", "Location", "Full Address", "Latitude", "Longitude", "Accuracy (m)", "Battery %", "Note", "Google Maps"],
+      [
+        "#",
+        "Time",
+        "Activity",
+        "Client Name",
+        "Contact Person",
+        "Discussion Notes",
+        "Location",
+        "Full Address",
+        "Latitude",
+        "Longitude",
+        "Accuracy (m)",
+        "Battery %",
+        "General Note",
+        "Photo Proof URL",
+        "Google Maps Link"
+      ],
       ...logs.map((log, i) => [
         i + 1,
         formatTime(log.recordedAt),
         ACTIVITY_CONFIG[log.activityType]?.label || log.activityType,
+        log.clientName || "",
+        log.contactPerson || "",
+        (log.discussionNotes || "").replace(/[\r\n]+/g, " "),
         log.locationName || "",
         log.fullAddress || "",
         log.latitude?.toFixed(6) || "",
         log.longitude?.toFixed(6) || "",
         log.accuracy ? Math.round(log.accuracy) : "",
-        log.batteryLevel || "",
-        log.note || "",
+        log.batteryLevel != null ? log.batteryLevel : "",
+        (log.note || "").replace(/[\r\n]+/g, " "),
+        log.photoUrl || "",
         log.googleMapsUrl || ""
       ])
     ];
-    const csv = rows.map(r => r.map(c => `"${c}"`).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -281,7 +364,7 @@ export default function FieldTrackingDashboard() {
                 Field Tracking Dashboard
               </h1>
               <p style={{ fontSize: 13, color: "#64748b", margin: "2px 0 0" }}>
-                Monitor real-time GPS check-ins for field employees
+                Monitor real-time GPS locations, client visit discussions & geotagged photo proofs
               </p>
             </div>
           </div>
@@ -473,7 +556,7 @@ export default function FieldTrackingDashboard() {
                 padding: "20px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)"
               }}>
                 <h3 style={{ fontSize: 14, fontWeight: 700, color: "#374151", margin: "0 0 16px" }}>
-                  📍 Location Timeline — {formatDate(selectedDate)}
+                  📍 Field Location & Visit Timeline — {formatDate(selectedDate)}
                 </h3>
 
                 {loading ? (
@@ -499,6 +582,10 @@ export default function FieldTrackingDashboard() {
                         log={log}
                         index={index}
                         isLast={index === logs.length - 1}
+                        onPhotoClick={(url, l) => {
+                          setLightboxImage(url);
+                          setLightboxLog(l);
+                        }}
                       />
                     ))}
                     <div style={{
@@ -521,6 +608,118 @@ export default function FieldTrackingDashboard() {
           )}
         </div>
       </div>
+
+      {/* ─── HR FULL-SCREEN LIGHTBOX MODAL FOR GEOTAGGED PHOTO ───────────── */}
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          style={{
+            position: "fixed", inset: 0, zIndex: 9999,
+            background: "rgba(15,23,42,0.85)", backdropFilter: "blur(6px)",
+            display: "flex", alignItems: "center", justifyContent: "center", padding: 20
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: "white", borderRadius: 18, overflow: "hidden",
+              maxWidth: 620, width: "100%", boxShadow: "0 25px 60px rgba(0,0,0,0.5)"
+            }}
+          >
+            {/* Modal Header */}
+            <div style={{
+              padding: "14px 18px", display: "flex", justifyContent: "space-between",
+              alignItems: "center", borderBottom: "1px solid #f1f5f9"
+            }}>
+              <div>
+                <span style={{ fontSize: 14, fontWeight: 800, color: "#1e293b", display: "flex", alignItems: "center", gap: 6 }}>
+                  <Camera size={16} color="#ca8a04" />
+                  Geotagged Photo Proof of Visit
+                </span>
+                <span style={{ fontSize: 11, color: "#64748b", display: "block", marginTop: 2 }}>
+                  Captured live with hardware GPS coordinates
+                </span>
+              </div>
+              <button
+                onClick={() => setLightboxImage(null)}
+                style={{
+                  background: "#f1f5f9", border: "none", borderRadius: 8,
+                  padding: "6px 10px", cursor: "pointer", color: "#64748b"
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Modal Image */}
+            <div style={{ background: "#0f172a", textAlign: "center" }}>
+              <img
+                src={lightboxImage}
+                alt="Geotagged Proof"
+                style={{ width: "100%", maxHeight: "60vh", objectFit: "contain", display: "block" }}
+              />
+            </div>
+
+            {/* Modal Details Footer */}
+            {lightboxLog && (
+              <div style={{ padding: "16px 18px", background: "#f8fafc", borderTop: "1px solid #f1f5f9" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, fontSize: 12 }}>
+                  <div>
+                    <span style={{ color: "#64748b", display: "block", fontSize: 11 }}>Client / Site:</span>
+                    <strong style={{ color: "#1e293b" }}>{lightboxLog.clientName || "Field Site"}</strong>
+                    {lightboxLog.contactPerson && (
+                      <span style={{ color: "#475569", display: "block", fontSize: 11 }}>
+                        Met: {lightboxLog.contactPerson}
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", display: "block", fontSize: 11 }}>Recorded At:</span>
+                    <strong style={{ color: "#1e293b" }}>{formatTime(lightboxLog.recordedAt)}</strong>
+                    <span style={{ color: "#475569", display: "block", fontSize: 11 }}>
+                      {formatDate(lightboxLog.recordedAt)}
+                    </span>
+                  </div>
+                </div>
+
+                {lightboxLog.discussionNotes && (
+                  <div style={{
+                    marginTop: 10, padding: "8px 12px", borderRadius: 8,
+                    background: "#fefce8", border: "1px solid #fef08a", fontSize: 12
+                  }}>
+                    <strong style={{ color: "#854d0e", display: "block", marginBottom: 2 }}>
+                      📝 Discussion Notes:
+                    </strong>
+                    <span style={{ color: "#1e293b" }}>{lightboxLog.discussionNotes}</span>
+                  </div>
+                )}
+
+                <div style={{
+                  marginTop: 12, display: "flex", justifyContent: "space-between",
+                  alignItems: "center", flexWrap: "wrap", gap: 8, paddingTop: 10,
+                  borderTop: "1px solid #e2e8f0"
+                }}>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>
+                    📍 {lightboxLog.locationName || `${lightboxLog.latitude}, ${lightboxLog.longitude}`}
+                  </div>
+                  <a
+                    href={lightboxLog.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex", alignItems: "center", gap: 4,
+                      padding: "6px 12px", borderRadius: 8, background: "#6366f1",
+                      color: "white", fontSize: 11, fontWeight: 700, textDecoration: "none"
+                    }}
+                  >
+                    <ExternalLink size={12} /> Open in Google Maps
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
