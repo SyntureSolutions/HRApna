@@ -98,6 +98,15 @@ export async function POST(req) {
       return NextResponse.json({ message: 'Password does not match' }, { status: 401 });
     }
 
+    // Check if account is still awaiting HR Onboarding verification
+    if (user.status === 'PRE_ONBOARDING' || user.status === 'pending_activation' || user.isActive === false) {
+      return NextResponse.json({
+        message: 'Your self-onboarding application is currently under HR review. You will be able to log in once your documents and profile are verified and activated by HR.',
+        isPendingApproval: true,
+        provisionalId: user.employeeId
+      }, { status: 403 });
+    }
+
     // Resolve the organizationId from the correct field based on collection
     let organizationId = null;
     if (collectionType === 'Employee') {

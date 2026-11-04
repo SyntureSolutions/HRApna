@@ -7,7 +7,7 @@ import {
   Truck, Warehouse, Package, BarChart3, Settings, Bell, MapPin, Phone, Mail,
   FilterX, AlertCircle, CheckCircle, CheckCircle2,
   Download, ChevronLeft, ChevronRight, MoreHorizontal, Loader2, Building2,
-  Layers, ChevronUp, Clock
+  Layers, ChevronUp, Clock, UserCheck, IndianRupee, ShieldCheck
 } from 'lucide-react';
 import { Skeleton } from "@/components/ui/skeleton";
 import { exportToExcel } from '@/utils/exportToExcel';
@@ -28,6 +28,134 @@ export default function EmployeeList() {
   const [error, setError] = useState(null);
   const [exportLoading, setExportLoading] = useState(false);
   const [isQuickOnboardOpen, setIsQuickOnboardOpen] = useState(false);
+
+  // Onboard Modal State for PRE_ONBOARDING candidates
+  const [onboardModal, setOnboardModal] = useState({
+    isOpen: false,
+    employee: null,
+  });
+  const [onboardForm, setOnboardForm] = useState({
+    customEmployeeId: '',
+    ctc: 600000,
+    basicSalary: 25000,
+    hra: 10000,
+    specialAllowance: 15000,
+    pf: 1800,
+    pt: 200,
+    grossSalary: 50000,
+    totalDeductions: 2000,
+    netSalary: 48000,
+  });
+  const [onboardSubmitting, setOnboardSubmitting] = useState(false);
+
+  const handleOpenOnboard = (emp) => {
+    const existingCtc = emp.salaryDetails?.ctc || 600000;
+    const gross = Math.round(existingCtc / 12);
+    const basic = Math.round(gross * 0.5);
+    const hra = Math.round(basic * 0.4);
+    const special = Math.max(0, gross - (basic + hra));
+    const pt = 200;
+    const pf = Math.round(Math.min(basic, 15000) * 0.12);
+    const totalDeductions = pf + pt;
+    const net = Math.max(0, gross - totalDeductions);
+
+    setOnboardModal({
+      isOpen: true,
+      employee: emp,
+    });
+    setOnboardForm({
+      customEmployeeId: '',
+      ctc: existingCtc,
+      basicSalary: basic,
+      hra: hra,
+      specialAllowance: special,
+      pf: pf,
+      pt: pt,
+      grossSalary: gross,
+      totalDeductions: totalDeductions,
+      netSalary: net,
+    });
+  };
+
+  const handleCtcChange = (val) => {
+    const annual = Number(val) || 0;
+    const gross = annual > 0 ? Math.round(annual / 12) : 0;
+    const basic = Math.round(gross * 0.5);
+    const hra = Math.round(basic * 0.4);
+    const special = Math.max(0, gross - (basic + hra));
+    const pt = 200;
+    const pf = basic > 0 ? Math.round(Math.min(basic, 15000) * 0.12) : 0;
+    const totalDeductions = pf + pt;
+    const net = Math.max(0, gross - totalDeductions);
+
+    setOnboardForm((prev) => ({
+      ...prev,
+      ctc: val,
+      grossSalary: gross,
+      basicSalary: basic,
+      hra: hra,
+      specialAllowance: special,
+      pf: pf,
+      pt: pt,
+      totalDeductions: totalDeductions,
+      netSalary: net,
+    }));
+  };
+
+  const handleSalaryComponentChange = (field, val) => {
+    setOnboardForm((prev) => {
+      const updated = { ...prev, [field]: Number(val) || 0 };
+      const gross = (Number(updated.basicSalary) || 0) + (Number(updated.hra) || 0) + (Number(updated.specialAllowance) || 0);
+      const deductions = (Number(updated.pf) || 0) + (Number(updated.pt) || 0);
+      const net = Math.max(0, gross - deductions);
+      return {
+        ...updated,
+        grossSalary: gross,
+        totalDeductions: deductions,
+        netSalary: net,
+      };
+    });
+  };
+
+  const handleConfirmOnboard = async () => {
+    if (!onboardModal.employee) return;
+    try {
+      setOnboardSubmitting(true);
+      const res = await fetch('/api/hr/onboarding/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          employeeId: onboardModal.employee._id,
+          action: 'approve',
+          customEmployeeId: onboardForm.customEmployeeId || undefined,
+          salaryBreakdown: {
+            ctc: Number(onboardForm.ctc) || 0,
+            grossSalary: Number(onboardForm.grossSalary) || 0,
+            basicSalary: Number(onboardForm.basicSalary) || 0,
+            hra: Number(onboardForm.hra) || 0,
+            specialAllowance: Number(onboardForm.specialAllowance) || 0,
+            pf: Number(onboardForm.pf) || 0,
+            pt: Number(onboardForm.pt) || 0,
+            totalDeductions: Number(onboardForm.totalDeductions) || 0,
+            netSalary: Number(onboardForm.netSalary) || 0,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(`🎉 ${onboardModal.employee.personalDetails?.firstName} onboarded! ID: ${data.officialId}. Email sent.`);
+        setOnboardModal({ isOpen: false, employee: null });
+        fetchEmployees();
+      } else {
+        toast.error(data.message || 'Failed to complete onboarding');
+      }
+    } catch (err) {
+      console.error('Error confirming onboarding:', err);
+      toast.error('Network error during onboarding');
+    } finally {
+      setOnboardSubmitting(false);
+    }
+  };
 
   // Lifecycle Modal State
   const [lifecycleModal, setLifecycleModal] = useState({
@@ -308,6 +436,12 @@ export default function EmployeeList() {
         border: 'border-red-200',
         dot: 'bg-red-500'
       },
+      PRE_ONBOARDING: {
+        bg: 'bg-amber-50',
+        text: 'text-amber-700',
+        border: 'border-amber-200',
+        dot: 'bg-amber-500'
+      },
     };
     return statusConfig[status] || statusConfig.Inactive;
   };
@@ -463,13 +597,24 @@ export default function EmployeeList() {
             </div>
 
             <div className="flex items-center gap-1">
-              <button
-                onClick={() => setLifecycleModal({ isOpen: true, employee, action: 'Promotion' })}
-                className="p-2 hover:bg-emerald-50 text-slate-400 hover:text-emerald-600 rounded-lg transition-colors"
-                title="Lifecycle Action"
-              >
-                <TrendingUp className="w-4 h-4" />
-              </button>
+              {employee.status === 'PRE_ONBOARDING' || employee.employeeId?.startsWith('REG-') ? (
+                <button
+                  onClick={() => handleOpenOnboard(employee)}
+                  className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-sm shadow-indigo-100"
+                  title="Complete Onboarding & Set Salary"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span>Onboard</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => setLifecycleModal({ isOpen: true, employee, action: 'Promotion' })}
+                  className="p-2 hover:bg-emerald-50 text-slate-400 hover:text-emerald-600 rounded-lg transition-colors"
+                  title="Lifecycle Action"
+                >
+                  <TrendingUp className="w-4 h-4" />
+                </button>
+              )}
               <Link
                 href={`/payroll/employees/${employee._id}`}
                 className="p-2 hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 rounded-lg transition-colors"
@@ -1129,13 +1274,24 @@ export default function EmployeeList() {
                                 <td className="py-4 px-6">{getStatusBadge(employee.status)}</td>
                                 <td className="py-4 px-6 text-right">
                                   <div className="flex items-center justify-end gap-1">
-                                    <button
-                                      onClick={() => setLifecycleModal({ isOpen: true, employee, action: 'Promotion' })}
-                                      className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                                      title="Lifecycle Action"
-                                    >
-                                      <TrendingUp className="w-4 h-4" />
-                                    </button>
+                                    {employee.status === 'PRE_ONBOARDING' || employee.employeeId?.startsWith('REG-') ? (
+                                      <button
+                                        onClick={() => handleOpenOnboard(employee)}
+                                        className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-sm shadow-indigo-100"
+                                        title="Complete Onboarding & Set Salary"
+                                      >
+                                        <UserCheck className="w-3.5 h-3.5" />
+                                        <span>Onboard</span>
+                                      </button>
+                                    ) : (
+                                      <button
+                                        onClick={() => setLifecycleModal({ isOpen: true, employee, action: 'Promotion' })}
+                                        className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                                        title="Lifecycle Action"
+                                      >
+                                        <TrendingUp className="w-4 h-4" />
+                                      </button>
+                                    )}
                                     <a
                                       href={`/payroll/employees/${employee._id}`}
                                       className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
@@ -1322,6 +1478,231 @@ export default function EmployeeList() {
           </div>
         </div>
       )}
+    
+
+      {/* Onboarding Confirmation & Salary Breakdown Modal */}
+      {onboardModal.isOpen && onboardModal.employee && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-100 flex flex-col">
+            
+            {/* Header */}
+            <div className="sticky top-0 bg-white px-6 py-4 border-b border-slate-200 flex items-center justify-between z-10">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+                  <UserCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base leading-tight">
+                    Confirm Onboarding & Set Salary
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Verify candidate details, configure offer salary breakdown, and activate profile
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setOnboardModal({ isOpen: false, employee: null })}
+                className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 space-y-6 flex-1">
+              {/* Employee Quick Info Strip */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div>
+                  <span className="text-slate-400 block font-medium">Candidate</span>
+                  <span className="font-bold text-slate-900">
+                    {onboardModal.employee.personalDetails?.firstName} {onboardModal.employee.personalDetails?.lastName}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block font-medium">Provisional ID</span>
+                  <span className="font-mono font-bold text-indigo-600">{onboardModal.employee.employeeId}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block font-medium">Department</span>
+                  <span className="font-semibold text-slate-800">{onboardModal.employee.jobDetails?.department || "General"}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block font-medium">Designation</span>
+                  <span className="font-semibold text-slate-800">{onboardModal.employee.jobDetails?.designation || "Team Member"}</span>
+                </div>
+              </div>
+
+              {/* Official Employee ID Assignment */}
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+                  Official Employee ID <span className="text-slate-400 font-normal">(Leave blank to auto-generate EMP0001...)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. EMP0001 (Optional)"
+                  value={onboardForm.customEmployeeId}
+                  onChange={(e) => setOnboardForm({ ...onboardForm, customEmployeeId: e.target.value.toUpperCase() })}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+
+              {/* Salary Breakdown Configuration */}
+              <div className="space-y-4 pt-2 border-t border-slate-100">
+                <div>
+                  <h4 className="font-bold text-slate-900 text-sm">Salary Breakdown (Offer Letter)</h4>
+                  <p className="text-xs text-slate-500">Configure compensation components. This breakdown will be emailed to the employee.</p>
+                </div>
+
+                {/* Annual CTC Quick Input */}
+                <div className="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100">
+                  <label className="block text-xs font-bold text-indigo-950 uppercase mb-1">
+                    Annual CTC (Cost to Company in ₹) *
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₹</span>
+                    <input
+                      type="number"
+                      placeholder="e.g. 600000"
+                      value={onboardForm.ctc}
+                      onChange={(e) => handleCtcChange(e.target.value)}
+                      className="w-full pl-8 pr-4 py-2.5 bg-white border border-indigo-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                  <p className="text-[11px] text-indigo-600 font-medium mt-1">
+                    Auto-computes standard monthly components (Basic 50%, HRA 40% of Basic, Balance as Special Allowance). You can adjust each value below.
+                  </p>
+                </div>
+
+                {/* Monthly Component Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Basic Salary / Month (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={onboardForm.basicSalary}
+                      onChange={(e) => handleSalaryComponentChange('basicSalary', e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      HRA / Month (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={onboardForm.hra}
+                      onChange={(e) => handleSalaryComponentChange('hra', e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Special Allowance (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={onboardForm.specialAllowance}
+                      onChange={(e) => handleSalaryComponentChange('specialAllowance', e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                </div>
+
+                {/* Deductions Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      PF Deduction (Employee ₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={onboardForm.pf}
+                      onChange={(e) => handleSalaryComponentChange('pf', e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Professional Tax PT (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={onboardForm.pt}
+                      onChange={(e) => handleSalaryComponentChange('pt', e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                </div>
+
+                {/* Live Calculation Summary */}
+                <div className="p-4 rounded-xl bg-slate-900 text-white space-y-2">
+                  <div className="flex justify-between items-center text-xs text-slate-400">
+                    <span>Gross Monthly Salary</span>
+                    <span className="font-mono font-bold text-white text-sm">₹{Number(onboardForm.grossSalary).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs text-slate-400">
+                    <span>Total Deductions (PF + PT)</span>
+                    <span className="font-mono text-rose-300">- ₹{Number(onboardForm.totalDeductions).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 flex justify-between items-center">
+                    <div>
+                      <span className="text-xs font-bold text-emerald-400 block">Net Take-Home (Monthly Approx)</span>
+                      <span className="text-[10px] text-slate-400">Estimated bank transfer amount</span>
+                    </div>
+                    <span className="text-xl font-black text-emerald-400 font-mono">
+                      ₹{Number(onboardForm.netSalary).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Email Confirmation Notice */}
+                <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center gap-2.5 text-xs text-emerald-800">
+                  <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    An official welcome email with this complete salary breakdown and login credentials will be dispatched to <strong>{onboardModal.employee.personalDetails?.email}</strong>.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Actions */}
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setOnboardModal({ isOpen: false, employee: null })}
+                className="px-4 py-2.5 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl text-xs hover:bg-slate-100 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmOnboard}
+                disabled={onboardSubmitting || !onboardForm.grossSalary}
+                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition flex items-center gap-2 shadow-lg shadow-indigo-100 disabled:opacity-50"
+              >
+                {onboardSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Processing & Sending Email...</span>
+                  </>
+                ) : (
+                  <>
+                    <UserCheck className="w-4 h-4" />
+                    <span>Confirm Onboarding & Send Email</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

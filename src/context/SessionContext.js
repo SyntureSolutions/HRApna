@@ -59,7 +59,9 @@ export const SessionProvider = ({ children }) => {
         setLoading(false);
         if (response.status === 401 || retryCount >= 5) {
           const path = window.location.pathname;
-          if (path !== '/login' && path !== '/' && !path.startsWith('/auth/')) {
+          const publicRoutes = ['/login', '/', '/register', '/self-onboard', '/onboarding', '/activate'];
+          const isPublic = publicRoutes.some(r => path === r || path.startsWith(r + '/') || path.startsWith(r + '?')) || path.startsWith('/auth/');
+          if (!isPublic) {
             router.push('/login');
           }
         }

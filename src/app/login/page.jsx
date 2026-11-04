@@ -317,15 +317,23 @@ const LoginPage = () => {
             <div className="text-center mt-6">
               <p className="text-sm text-slate-500">
                 {t("dontHaveAccount")}{" "}
-                <button type="button" onClick={() => router.push("/auth/register")} className="text-indigo-600 font-semibold hover:underline">
+                <button type="button" onClick={() => router.push("/register")} className="text-indigo-600 font-semibold hover:underline">
                   {t("registerNow")}
                 </button>
               </p>
+              <div className="pt-2">
+                <a
+                  href="/self-onboard"
+                  className="inline-flex items-center gap-1 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition border border-indigo-100 shadow-sm"
+                >
+                  New Employee? Complete Self-Onboarding &rarr;
+                </a>
+              </div>
             </div>
           </form>
           
           <div className="mt-8 pt-6 border-t border-slate-100 flex justify-between text-xs text-slate-400">
-            <span>{t("copyright")}</span>
+            <span>Copyright © 2026 WorkAxis</span>
             <span className="cursor-pointer hover:text-slate-600">{t("privacyPolicy")}</span>
           </div>
         </div>

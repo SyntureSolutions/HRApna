@@ -229,6 +229,8 @@ export default function UserManagementPage() {
           setCreateForm({ firstName: "", lastName: "", email: "", employeeId: "", role: "employee", department: "", designation: "" });
           fetchUsers();
         }
+
+
       } else {
         toast.error(data.error || "Failed to create user");
       }
@@ -274,6 +276,7 @@ export default function UserManagementPage() {
           className={`py-3 px-4 font-semibold text-sm border-b-2 transition-colors ${activeTab === 'employees' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
         >
           Internal Staff & HR
+          
         </button>
         <button
           onClick={() => setActiveTab('sales')}

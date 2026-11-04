@@ -276,34 +276,38 @@ export default function PayslipView({ payslipId }) {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div>
                 <h3 className="text-lg font-semibold text-slate-900 mb-4">Employee Information</h3>
-                {payslip.employee && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <User className="w-4 h-4 text-slate-400" />
-                      <span className="text-slate-900 font-medium">
-                        {payslip.employee.personalDetails?.firstName || "N/A"} {payslip.employee.personalDetails?.lastName || ""}
-                      </span>
+                {(() => {
+                  const emp = (payslip.employee && typeof payslip.employee === 'object') ? payslip.employee : {};
+                  const fullName = (`${emp.personalDetails?.firstName || ''} ${emp.personalDetails?.lastName || ''}`.trim()) || payslip.employeeName || emp.name || 'N/A';
+                  const empId = emp.employeeId || payslip.employeeId || 'N/A';
+                  const email = emp.personalDetails?.email || payslip.email || 'N/A';
+                  const phone = emp.personalDetails?.phone || payslip.phone || 'N/A';
+                  const deptDesig = `${emp.jobDetails?.department || payslip.department || 'N/A'} - ${emp.jobDetails?.designation || payslip.designation || 'N/A'}`;
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        <User className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-900 font-medium">{fullName}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <IdCard className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-600">ID: {empId}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Mail className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-600">{email}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Phone className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-600">{phone}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <IdCard className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-600">{deptDesig}</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <IdCard className="w-4 h-4 text-slate-400" />
-                      <span className="text-slate-600">ID: {payslip.employee.employeeId || "N/A"}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Mail className="w-4 h-4 text-slate-400" />
-                      <span className="text-slate-600">{payslip.employee.personalDetails?.email || "N/A"}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Phone className="w-4 h-4 text-slate-400" />
-                      <span className="text-slate-600">{payslip.employee.personalDetails?.phone || "N/A"}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <IdCard className="w-4 h-4 text-slate-400" />
-                      <span className="text-slate-600">
-                        {payslip.employee.jobDetails?.department || "N/A"} - {payslip.employee.jobDetails?.designation || "N/A"}
-                      </span>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-slate-900 mb-4">Payment Information</h3>

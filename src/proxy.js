@@ -7,6 +7,7 @@ const PUBLIC_ROUTES = [
   "/auth/register",
   "/register",               // Organization self-registration form
   "/onboarding",             // Candidate KYC self-service (token-based)
+  "/self-onboard",           // Employee self-registration & onboarding
   "/activate",               // Account activation via email link
   "/unauthorized",
   "/api/register",

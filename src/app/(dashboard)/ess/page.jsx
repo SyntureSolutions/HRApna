@@ -390,7 +390,7 @@ function ESSDashboardContent() {
             });
             const data = await res.json();
             if (data.success) {
-                toast.success(isSubmit ? 'âœ… Timesheet Submitted for Approval' : 'ðŸ’¾ Draft Saved Successfully');
+                toast.success(isSubmit ? '✅ Timesheet Submitted for Approval' : '💾 Draft Saved Successfully');
                 fetchTimesheet(user.id, weekStartDate);
             } else {
                 toast.error(data.error || 'Failed to save timesheet');
@@ -582,7 +582,7 @@ function ESSDashboardContent() {
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
                         <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-                            {t("welcomeBack")}, {employee?.personalDetails?.firstName}! ðŸ‘‹
+                            {t("welcomeBack")}, {employee?.personalDetails?.firstName}! 👋
                         </h1>
                         <p className="text-slate-500 mt-2 flex items-center gap-2">
                             <ShieldCheck className="w-4 h-4 text-emerald-500" />
@@ -665,10 +665,10 @@ function ESSDashboardContent() {
                                         <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-1 rounded">Latest Pay</span>
                                     </div>
 
-                                    <h3 className="text-3xl font-black mb-1">â‚¹{latestPayslip?.netSalary?.toLocaleString() || '0'}</h3>
+                                    <h3 className="text-3xl font-black mb-1">₹{latestPayslip?.netSalary?.toLocaleString() || '0'}</h3>
                                     <p className="text-indigo-100 text-sm">Disbursed for {latestPayslip ? safeFormatDate(latestPayslip.year, latestPayslip.month) : 'N/A'}</p>
                                     <div className="mt-6 pt-6 border-t border-white/10 flex justify-between items-center text-xs">
-                                        <span className="opacity-80">Gross: â‚¹{latestPayslip?.grossSalary?.toLocaleString() || '0'}</span>
+                                        <span className="opacity-80">Gross: ₹{latestPayslip?.grossSalary?.toLocaleString() || '0'}</span>
                                         <button type="button" onClick={() => setActiveTab("payslips")} className="flex items-center gap-1 hover:underline">View Breakdown <ChevronRight className="w-3 h-3" /></button>
                                     </div>
                                 </Card>
@@ -680,13 +680,13 @@ function ESSDashboardContent() {
                                         </div>
                                         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total YTD Earnings</span>
                                     </div>
-                                    <h3 className="text-3xl font-black text-slate-900 mb-1">â‚¹1,24,500</h3>
-                                    <p className="text-slate-500 text-sm">For Financial Year 2026-27</p>
+                                    <h3 className="text-3xl font-black text-slate-900 mb-1">₹{payslips.filter(s => { const fyStart = s.month >= 4 ? s.year : s.year - 1; return `${fyStart}-${(fyStart+1).toString().slice(-2)}` === selectedFY; }).reduce((sum, s) => sum + (Number(s.netSalary) || 0), 0).toLocaleString('en-IN')}</h3>
+                                    <p className="text-slate-500 text-sm">For Financial Year {selectedFY}</p>
                                     <div className="mt-6 pt-6 border-t border-slate-100 flex items-center gap-2">
                                         <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                                            <div className="bg-emerald-500 h-full w-[35%]"></div>
+                                            <div className="bg-emerald-500 h-full" style={{width: `${Math.min(100, Math.round(((payslips.filter(s => { const fyStart = s.month >= 4 ? s.year : s.year - 1; return `${fyStart}-${(fyStart+1).toString().slice(-2)}` === selectedFY; }).reduce((sum, s) => sum + (Number(s.netSalary) || 0), 0)) / ((latestPayslip?.netSalary || 0) * 12 || 1)) * 100))}%`}}></div>
                                         </div>
-                                        <span className="text-[10px] font-bold text-slate-400">35%</span>
+                                        <span className="text-[10px] font-bold text-slate-400">{Math.min(100, Math.round(((payslips.filter(s => { const fyStart = s.month >= 4 ? s.year : s.year - 1; return `${fyStart}-${(fyStart+1).toString().slice(-2)}` === selectedFY; }).reduce((sum, s) => sum + (Number(s.netSalary) || 0), 0)) / ((latestPayslip?.netSalary || 0) * 12 || 1)) * 100))}%</span>
                                     </div>
                                 </Card>
                             </div>
@@ -800,7 +800,7 @@ function ESSDashboardContent() {
                                 <div className="mt-6 pt-6 border-t border-slate-100">
                                     <div className="p-3 bg-indigo-50 rounded-xl flex items-center gap-3 text-xs text-indigo-700 font-medium">
                                         <Calendar className="w-4 h-4" />
-                                        <span>Next payday: Feb 01, 2026</span>
+                                        <span>Next payday: {(() => { const now = new Date(); const next = new Date(now.getFullYear(), now.getMonth() + 1, 1); return next.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); })()}</span>
                                     </div>
                                 </div>
                             </Card>
@@ -853,13 +853,13 @@ function ESSDashboardContent() {
                                                 <p className="text-[10px] text-slate-500 uppercase tracking-widest font-mono mt-1">{slip.payslipId}</p>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-lg font-black text-slate-900">â‚¹{slip.netSalary?.toLocaleString()}</p>
+                                                <p className="text-lg font-black text-slate-900">₹{slip.netSalary?.toLocaleString()}</p>
                                                 <p className="text-[10px] text-emerald-600 font-bold">DISBURSED</p>
                                             </div>
                                         </div>
                                         <div className="py-4 border-y border-slate-50 flex justify-between items-center text-xs">
-                                            <span className="text-slate-500">Basic: â‚¹{slip.basicSalary?.toLocaleString()}</span>
-                                            <span className="text-slate-500">Tax Paid: â‚¹{slip.taxDeduction || 0}</span>
+                                            <span className="text-slate-500">Basic: ₹{slip.basicSalary?.toLocaleString()}</span>
+                                            <span className="text-slate-500">Tax Paid: ₹{slip.taxDeduction || 0}</span>
                                         </div>
                                         <div className="mt-5 flex gap-2">
                                             <button
@@ -910,7 +910,7 @@ function ESSDashboardContent() {
                                 {/* Form Left */}
                                 <div className="space-y-8">
                                     <div>
-                                        <h4 className="font-bold text-slate-900 mb-4 flex items-center gap-2">Section 80C <span className="text-[10px] font-medium text-slate-400 font-mono">(Max â‚¹1.5L)</span></h4>
+                                        <h4 className="font-bold text-slate-900 mb-4 flex items-center gap-2">Section 80C <span className="text-[10px] font-medium text-slate-400 font-mono">(Max ₹1.5L)</span></h4>
                                         <div className="space-y-4">
                                             <div className="space-y-1">
                                                 <label className="text-[10px] font-bold text-slate-500 uppercase">Provider Fund (PPF)</label>
@@ -993,7 +993,7 @@ function ESSDashboardContent() {
                                         <div className="space-y-4">
                                             <div className="flex justify-between text-xs">
                                                 <span className="text-slate-500">Total Declared</span>
-                                                <span className="font-bold text-slate-900">â‚¹{((form80C.ppf || 0) + (form80C.elss || 0) + (form80C.lic || 0) + (form80C.others || 0) + (form80D.mediclaimSelf || 0) + (hraData.annualRent || 0)).toLocaleString()}</span>
+                                                <span className="font-bold text-slate-900">₹{((form80C.ppf || 0) + (form80C.elss || 0) + (form80C.lic || 0) + (form80C.others || 0) + (form80D.mediclaimSelf || 0) + (hraData.annualRent || 0)).toLocaleString()}</span>
                                             </div>
                                             <div className="flex justify-between text-xs">
                                                 <span className="text-slate-500">Status</span>
@@ -1047,7 +1047,7 @@ function ESSDashboardContent() {
                                                 </div>
                                                 <div>
                                                     <h4 className="font-bold text-slate-900">{doc.fileName || 'Form 16'}</h4>
-                                                    <p className="text-xs text-slate-500">FY {doc.financialYear} â€¢ Uploaded {new Date(doc.createdAt).toLocaleDateString()}</p>
+                                                    <p className="text-xs text-slate-500">FY {doc.financialYear} • Uploaded {new Date(doc.createdAt).toLocaleDateString()}</p>
                                                 </div>
                                             </div>
                                             <a 
@@ -1144,7 +1144,7 @@ function ESSDashboardContent() {
                                                 </div>
                                                 <div>
                                                     <p className="text-sm font-bold text-slate-900">{format(new Date(r.date), 'MMM dd, yyyy')}</p>
-                                                    <p className="text-[10px] text-slate-500 font-medium">{r.hours} Hours â€¢ {r.reason}</p>
+                                                    <p className="text-[10px] text-slate-500 font-medium">{r.hours} Hours • {r.reason}</p>
                                                 </div>
                                             </div>
                                             <StatusBadge status={r.status === 'Pending' ? 'Half Day' : r.status === 'Approved' ? 'Present' : 'Absent'} label={r.status} />
@@ -1191,7 +1191,7 @@ function ESSDashboardContent() {
                                                 <div>
                                                     <p className="text-sm font-bold text-slate-900">{format(new Date(r.date), 'MMM dd, yyyy')}</p>
                                                     <p className="text-[10px] text-slate-500 font-medium">
-                                                        <span className={`font-bold ${r.type === 'Earn' ? 'text-emerald-600' : 'text-indigo-600'}`}>[{r.type}]</span> {r.days} Day â€¢ {r.reason}
+                                                        <span className={`font-bold ${r.type === 'Earn' ? 'text-emerald-600' : 'text-indigo-600'}`}>[{r.type}]</span> {r.days} Day • {r.reason}
                                                     </p>
                                                 </div>
                                             </div>
@@ -1211,7 +1211,7 @@ function ESSDashboardContent() {
 
                 {activeTab === 'timesheet' && (
                     <div className="space-y-5">
-                        {/* â”€â”€â”€ HEADER BANNER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+                        {/* --- HEADER BANNER ---------------------------- */}
                         <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-6 text-white">
                             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
                             <div className="absolute bottom-0 left-0 w-48 h-48 bg-violet-500/10 rounded-full translate-y-1/2 -translate-x-1/2 pointer-events-none" />
@@ -1231,7 +1231,7 @@ function ESSDashboardContent() {
                                     <ChevronLeft className="w-4 h-4 text-white" />
                                 </button>
                                 <div className="px-4 py-2 bg-white/10 backdrop-blur rounded-lg border border-white/20 text-sm font-bold text-white min-w-[200px] text-center">
-                                    {format(weekStartDate, 'MMM dd')} â€“ {format(new Date(new Date(weekStartDate).setDate(weekStartDate.getDate() + 6)), 'MMM dd, yyyy')}
+                                    {format(weekStartDate, 'MMM dd')} – {format(new Date(new Date(weekStartDate).setDate(weekStartDate.getDate() + 6)), 'MMM dd, yyyy')}
                                 </div>
                                 <button onClick={() => changeWeek(1)} className="p-2 bg-white/10 hover:bg-white/20 rounded-lg border border-white/20 transition-all">
                                     <ChevronRight className="w-4 h-4 text-white" />
@@ -1244,20 +1244,20 @@ function ESSDashboardContent() {
                                     disabled={isSavingTimesheet || timesheet?.status === 'Approved'}
                                     className="px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-40"
                                 >
-                                    {isSavingTimesheet ? 'Savingâ€¦' : 'Save Draft'}
+                                    {isSavingTimesheet ? 'Saving…' : 'Save Draft'}
                                 </button>
                                 <button
                                     onClick={() => handleSaveTimesheet(true)}
                                     disabled={isSavingTimesheet || timesheet?.status === 'Approved' || timesheetEntries.length === 0}
                                     className="px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-indigo-900/40 disabled:opacity-40"
                                 >
-                                    {isSavingTimesheet ? 'Submittingâ€¦' : <><span>Submit</span><ArrowUpRight className="w-3.5 h-3.5" /></>}
+                                    {isSavingTimesheet ? 'Submitting…' : <><span>Submit</span><ArrowUpRight className="w-3.5 h-3.5" /></>}
                                 </button>
                             </div>
                         </div>
                         </div>
 
-                        {/* â”€â”€â”€ STATS STRIP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+                        {/* --- STATS STRIP ------------------------------ */}
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                             {[
                                 { label: 'Total Hours', value: `${timesheetEntries.reduce((a, e) => a + (parseFloat(e.hours) || 0), 0)} hrs`, color: 'text-indigo-600', bg: 'bg-indigo-50' },
@@ -1272,7 +1272,7 @@ function ESSDashboardContent() {
                             ))}
                         </div>
 
-                        {/* â”€â”€â”€ ASSIGNED PROJECTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+                        {/* --- ASSIGNED PROJECTS ----------------------- */}
                         {projects.length > 0 && (
                             <div>
                                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Your Assigned Projects</h4>
@@ -1299,10 +1299,10 @@ function ESSDashboardContent() {
                             </div>
                         )}
 
-                        {/* â”€â”€â”€ TIMESHEET ENTRIES TABLE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+                        {/* --- TIMESHEET ENTRIES TABLE ----------------- */}
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Time Log â€” {format(weekStartDate, 'MMM dd')} to {format(new Date(new Date(weekStartDate).setDate(weekStartDate.getDate() + 6)), 'MMM dd')}</h4>
+                                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Time Log — {format(weekStartDate, 'MMM dd')} to {format(new Date(new Date(weekStartDate).setDate(weekStartDate.getDate() + 6)), 'MMM dd')}</h4>
                                 <span className="text-xs text-slate-400">{timesheetEntries.filter(e => e.project && e.hours > 0).length} valid entries</span>
                             </div>
                             <table className="w-full text-left">
@@ -1325,7 +1325,7 @@ function ESSDashboardContent() {
                                                     onChange={(e) => updateTimesheetEntry(idx, 'project', e.target.value)}
                                                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none text-slate-700 disabled:bg-slate-50"
                                                 >
-                                                    <option value="">â€” Select Project â€”</option>
+                                                    <option value="">— Select Project —</option>
                                                     {projects.map(p => (
                                                         <option key={p._id} value={p._id}>{p.name}</option>
                                                     ))}
@@ -1544,21 +1544,21 @@ function ESSDashboardContent() {
                         <div className="p-6 space-y-6">
                             <div className="text-center p-6 bg-indigo-50 rounded-2xl border border-indigo-100">
                                 <p className="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-1">Net Pay</p>
-                                <h2 className="text-3xl font-black text-indigo-900">â‚¹{previewSlip.netSalary?.toLocaleString()}</h2>
+                                <h2 className="text-3xl font-black text-indigo-900">₹{previewSlip.netSalary?.toLocaleString()}</h2>
                                 <p className="text-[10px] text-slate-400 mt-2 font-mono">ID: {previewSlip.payslipId}</p>
                             </div>
                             <div className="space-y-3">
                                 <div className="flex justify-between text-sm p-3 bg-slate-50 rounded-lg">
                                     <span className="text-slate-600">Basic Salary</span>
-                                    <span className="font-bold text-slate-900">â‚¹{previewSlip.basicSalary?.toLocaleString()}</span>
+                                    <span className="font-bold text-slate-900">₹{previewSlip.basicSalary?.toLocaleString()}</span>
                                 </div>
                                 <div className="flex justify-between text-sm p-3 bg-slate-50 rounded-lg">
                                     <span className="text-slate-600">Tax Deducted (TDS)</span>
-                                    <span className="font-bold text-rose-600">- â‚¹{previewSlip.taxDeduction?.toLocaleString() || 0}</span>
+                                    <span className="font-bold text-rose-600">- ₹{previewSlip.taxDeduction?.toLocaleString() || 0}</span>
                                 </div>
                                 <div className="flex justify-between text-sm p-3 bg-slate-50 rounded-lg border-t-2 border-slate-200">
                                     <span className="font-bold text-slate-900">Gross Earnings</span>
-                                    <span className="font-bold text-slate-900">â‚¹{((previewSlip.basicSalary || 0)).toLocaleString()}</span>
+                                    <span className="font-bold text-slate-900">₹{((previewSlip.basicSalary || 0)).toLocaleString()}</span>
                                 </div>
                             </div>
                         </div>

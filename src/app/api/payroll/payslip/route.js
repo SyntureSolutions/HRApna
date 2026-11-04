@@ -32,7 +32,7 @@ const getHandler = async function(request, context) {
     if (employee) filter.employee = employee;
 
     const payslips = await Payslip.find(filter)
-      .populate("employee", "employeeId personalDetails.firstName personalDetails.lastName jobDetails.department")
+      .populate("employee", "employeeId personalDetails jobDetails salaryDetails")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
@@ -75,7 +75,7 @@ const getCheckHandler = async function(request, context) {
       month,
       year,
       status: { $ne: "Cancelled" },
-    }).populate("employee", "employeeId personalDetails.firstName personalDetails.lastName");
+    }).populate("employee", "employeeId personalDetails jobDetails salaryDetails");
 
     return NextResponse.json({
       exists: !!existingPayslip,
@@ -146,7 +146,7 @@ const postHandler = async function(request, context) {
       organizationId: employee?.jobDetails?.organizationId,
     });
 
-    await payslip.populate("employee", "employeeId personalDetails.firstName personalDetails.lastName jobDetails.department");
+    await payslip.populate("employee", "employeeId personalDetails jobDetails salaryDetails");
 
     // Log activity
     await logActivity({
