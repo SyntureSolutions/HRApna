@@ -23,6 +23,8 @@ const userSchema = new mongoose.Schema(
     //sample
     department: String,
     position: String,
+    designation: String,
+    phone: String,
     organization: String,
     employeeId: {
       type: String,

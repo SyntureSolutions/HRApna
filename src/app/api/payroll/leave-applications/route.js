@@ -6,6 +6,19 @@ import Employee from "@/lib/db/models/payroll/Employee";
 import User from "@/lib/db/models/User";
 import Notification from "@/lib/db/models/notifications/NotificationConfig";
 import { logActivity } from "@/lib/logger";
+import mongoose from "mongoose";
+
+// Helper to resolve employee document
+async function resolveEmployee(idOrCode) {
+    if (!idOrCode) return null;
+    if (mongoose.Types.ObjectId.isValid(idOrCode)) {
+        const emp = await Employee.findById(idOrCode);
+        if (emp) return emp;
+    }
+    return await Employee.findOne({
+        employeeId: { $regex: new RegExp(`^${idOrCode}$`, 'i') }
+    });
+}
 
 // GET leave applications
 export async function GET(request) {
@@ -17,7 +30,14 @@ export async function GET(request) {
         const status = searchParams.get("status");
 
         let filter = {};
-        if (employeeId) filter.employee = employeeId;
+        if (employeeId) {
+            const emp = await resolveEmployee(employeeId);
+            if (emp) {
+                filter.employee = emp._id;
+            } else {
+                filter.employee = employeeId;
+            }
+        }
         if (status) filter.status = status;
 
         const applications = await LeaveApplication.find(filter)
@@ -58,10 +78,14 @@ export async function POST(request) {
             );
         }
 
+        const employee = await resolveEmployee(employeeId);
+        const empMongoId = employee?._id || employeeId;
+        const empCode = employee?.employeeId || employeeId;
+
         // Check Leave Ledger Balance for Paid Leaves
         if (leaveType !== 'LWP' && leaveType !== 'Other') {
             const latestLedger = await LeaveLedger.findOne({ 
-                employeeId, 
+                employeeId: empMongoId,
                 leaveTypeCode: leaveType 
             }).sort({ effectiveDate: -1, createdAt: -1 });
 
@@ -76,7 +100,7 @@ export async function POST(request) {
         }
 
         const application = await LeaveApplication.create({
-            employee: employeeId,
+            employee: empMongoId,
             leaveType,
             startDate: new Date(startDate),
             endDate: new Date(endDate),
@@ -89,8 +113,6 @@ export async function POST(request) {
             status: "Pending"
         });
 
-        const employee = await Employee.findById(employeeId);
-
         // Log activity
         await logActivity({
             action: "created",
@@ -98,8 +120,8 @@ export async function POST(request) {
             entityId: application._id,
             description: `New leave application from ${employee?.personalDetails?.firstName || 'Employee'} (${totalDays} days)`,
             performedBy: {
-                userId: employeeId,
-                name: `${employee?.personalDetails?.firstName} ${employee?.personalDetails?.lastName}`
+                userId: empMongoId,
+                name: `${employee?.personalDetails?.firstName || ''} ${employee?.personalDetails?.lastName || ''}`.trim() || 'Employee'
             },
             req: request
         });
@@ -110,7 +132,7 @@ export async function POST(request) {
             const notifications = hrAdmins.map(admin => ({
                 type: 'leave-request',
                 title: 'New Leave Request',
-                message: `${employee?.personalDetails?.firstName} ${employee?.personalDetails?.lastName} has applied for ${totalDays} days of ${leaveType} leave.`,
+                message: `${employee?.personalDetails?.firstName || 'Employee'} ${employee?.personalDetails?.lastName || ''} has applied for ${totalDays} days of ${leaveType} leave.`.trim(),
                 priority: 'medium',
                 read: false,
                 recipient: admin._id,

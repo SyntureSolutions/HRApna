@@ -4,6 +4,7 @@ import Employee from "@/lib/db/models/payroll/Employee";
 import User from "@/lib/db/models/User";
 import { withAuth } from "@/lib/auth/withAuth";
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 import { sendActivationEmail } from "@/lib/email/sendActivationEmail";
 
 async function onboardEmployee(req) {
@@ -52,6 +53,9 @@ async function onboardEmployee(req) {
     }
     const employeeId = `${empPrefix}${String(nextNumber).padStart(4, "0")}`;
 
+    // Hash the employeeId so both Employee and User records store a secure, matching bcrypt hash
+    const hashedPassword = await bcrypt.hash(employeeId, 10);
+
     // 1. Create Employee Record
     const newEmployee = await Employee.create({
       employeeId,
@@ -81,20 +85,22 @@ async function onboardEmployee(req) {
       },
       status: "Active",
       isCompliant: false,
-      password: employeeId // Password gets hashed automatically in pre-save middleware
+      password: hashedPassword
     });
 
     // 2. Generate activation token
     const activationToken = crypto.randomBytes(32).toString("hex");
 
-    // 3. Create User Account
+    // 3. Create User Account with properly hashed password and active status
     const newUser = await User.create({
       name: `${firstName} ${lastName}`,
       email: email.toLowerCase(),
-      password: employeeId, // Same standard credentials
+      password: hashedPassword,
       role: "employee",
       organizationId,
-      status: "pending_activation",
+      status: "active",
+      isActive: true,
+      verificationStatus: "Verified",
       activationToken,
       activationTokenExpiry: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
       createdBy: session.id,

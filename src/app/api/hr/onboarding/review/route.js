@@ -107,6 +107,14 @@ async function reviewOnboardingRequest(req) {
       employee.onboardingStage = "completed";
       employee.isCompliant = true;
       employee.payslipStructure = payslipStructure;
+
+      // Ensure employee and user password match exactly and are never double-hashed
+      if (user && user.password) {
+        employee.password = user.password;
+      } else if (!employee.password) {
+        const defaultHash = await bcrypt.hash(officialId, 10);
+        employee.password = defaultHash;
+      }
       
       employee.salaryDetails = employee.salaryDetails || {};
       if (ctcVal > 0) {

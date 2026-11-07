@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import LeaveLedger from "@/lib/db/models/payroll/LeaveLedger";
 import Employee from "@/lib/db/models/payroll/Employee";
+import mongoose from "mongoose";
 
 /**
  * GET /api/payroll/leave-balance?employeeId=xxx
@@ -18,10 +19,22 @@ export async function GET(request) {
             return NextResponse.json({ error: "employeeId is required" }, { status: 400 });
         }
 
-        const employee = await Employee.findById(employeeId);
+        let employee = null;
+        if (mongoose.Types.ObjectId.isValid(employeeId)) {
+            employee = await Employee.findById(employeeId);
+        }
+        if (!employee) {
+            employee = await Employee.findOne({
+                employeeId: { $regex: new RegExp(`^${employeeId}$`, 'i') }
+            });
+        }
+
         if (!employee) {
             return NextResponse.json({ error: "Employee not found" }, { status: 404 });
         }
+
+        const empMongoId = employee._id;
+        const empCode = employee.employeeId;
 
         const leaveTypes = [
             { code: "Casual", label: "Casual Leave", color: "indigo", icon: "CL" },
@@ -31,7 +44,7 @@ export async function GET(request) {
         ];
 
         // Check if ledger exists; auto-init if not
-        const existingLedger = await LeaveLedger.findOne({ employeeId });
+        const existingLedger = await LeaveLedger.findOne({ employeeId: empMongoId });
         if (!existingLedger) {
             const defaultQuotas = [
                 { code: "Casual", days: 12, remarks: "Annual Casual Leave Quota Credit" },
@@ -40,7 +53,7 @@ export async function GET(request) {
             ];
             for (const q of defaultQuotas) {
                 await LeaveLedger.create({
-                    employeeId: employee._id,
+                    employeeId: empMongoId,
                     leaveTypeCode: q.code,
                     transactionType: "Accrual",
                     days: q.days,
@@ -70,12 +83,12 @@ export async function GET(request) {
             }
 
             const latestLedger = await LeaveLedger.findOne({
-                employeeId,
+                employeeId: empMongoId,
                 leaveTypeCode: lt.code,
             }).sort({ effectiveDate: -1, createdAt: -1 });
 
             const accrualEntry = await LeaveLedger.findOne({
-                employeeId,
+                employeeId: empMongoId,
                 leaveTypeCode: lt.code,
                 transactionType: "Accrual",
             }).sort({ createdAt: 1 });
@@ -98,7 +111,7 @@ export async function GET(request) {
 
         return NextResponse.json({
             success: true,
-            employeeId,
+            employeeId: empCode || empMongoId.toString(),
             employeeName: `${employee.personalDetails?.firstName || ""} ${employee.personalDetails?.lastName || ""}`.trim(),
             balances,
             leaveTypes: Object.values(balances),

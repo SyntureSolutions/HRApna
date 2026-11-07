@@ -751,9 +751,12 @@ employeeSchema.pre('save', async function (next) {
     }
   }
 
-  // Hash password if modified
+  // Hash password if modified (only if not already a bcrypt hash to prevent double-hashing)
   if (this.isModified("password") && this.password) {
-    this.password = await bcrypt.hash(this.password, 10);
+    const isBcrypt = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(this.password);
+    if (!isBcrypt) {
+      this.password = await bcrypt.hash(this.password, 10);
+    }
   }
 
   next();

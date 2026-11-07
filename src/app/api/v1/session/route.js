@@ -102,20 +102,39 @@ export async function GET(req) {
     if (['supervisor', 'employee', 'hr', 'org_admin'].includes(userRole)) {
       let employee = await Employee.findOne({ _id: id, sessionToken: token }).lean();
       let isFromUserCollection = false;
+      let userDoc = null;
 
       // Fallback: Check if they are registered via external portal and exist in User collection
       if (!employee) {
-        employee = await User.findOne({ _id: id, sessionToken: token }).lean();
-        if (employee) isFromUserCollection = true;
+        userDoc = await User.findOne({ _id: id, sessionToken: token }).lean();
+        if (userDoc) {
+          isFromUserCollection = true;
+          // Also look for matching Employee record to get complete HR data
+          employee = await Employee.findOne({
+            $or: [
+              ...(userDoc.employeeId ? [{ employeeId: { $regex: new RegExp(`^${userDoc.employeeId}$`, 'i') } }] : []),
+              ...(userDoc.email ? [
+                { email: userDoc.email.toLowerCase() },
+                { 'personalDetails.email': userDoc.email.toLowerCase() }
+              ] : [])
+            ]
+          }).lean();
+
+          if (!employee) {
+            employee = userDoc;
+          }
+        }
       }
 
       if (!employee) {
         return NextResponse.json({ user: null, message: `${userRole} session not found or invalid` }, { status: 200 });
       }
 
+      const isActualEmployee = !!employee.personalDetails || !!employee.jobDetails;
+
       // Fetch department permissions for base employee roles
       let permissions = [];
-      const empDeptName = employee.jobDetails?.department?.toString().trim() || '';
+      const empDeptName = (employee.jobDetails?.department || employee.department || '').toString().trim();
       
       if (empDeptName) {
         try {
@@ -131,22 +150,39 @@ export async function GET(req) {
         }
       }
 
+      const firstName = isActualEmployee 
+        ? (employee.personalDetails?.firstName || '') 
+        : (employee.name?.split(' ')[0] || employee.name || 'Employee');
+      const lastName = isActualEmployee 
+        ? (employee.personalDetails?.lastName || '') 
+        : (employee.name?.split(' ').slice(1).join(' ') || '');
+      const fullName = `${firstName} ${lastName}`.trim() || employee.name || 'Employee';
+      const employeeIdVal = employee.employeeId || userDoc?.employeeId || 'N/A';
+      const phoneVal = employee.personalDetails?.phone || employee.personalDetails?.contactNumber || userDoc?.phone || employee.phone || '';
+      const emailVal = employee.personalDetails?.email || employee.email || userDoc?.email || '';
+      const departmentVal = employee.jobDetails?.department || employee.department || userDoc?.department || 'General';
+      const designationVal = employee.jobDetails?.designation || employee.designation || userDoc?.designation || 'Employee';
+      const orgVal = employee.jobDetails?.organizationId || employee.jobDetails?.organization || employee.organization || userDoc?.organization || '';
+
       return NextResponse.json({
         user: {
-          id: employee._id.toString(),
-          email: isFromUserCollection ? employee.email : employee.personalDetails?.email,
+          id: (userDoc?._id || employee._id).toString(),
+          employeeRecordId: isActualEmployee ? employee._id.toString() : null,
+          employeeId: employeeIdVal,
+          name: fullName,
+          email: emailVal,
           role: userRole,
-          department: isFromUserCollection ? employee.department : employee.jobDetails?.department,
-          designation: isFromUserCollection ? employee.designation : employee.jobDetails?.designation,
-          organization: isFromUserCollection ? employee.organization : employee.jobDetails?.organization,
+          department: departmentVal,
+          designation: designationVal,
+          organization: orgVal,
+          phone: phoneVal,
           permissions: permissions,
           modulePermissions: employee.modulePermissions || [],
-          personalDetails: isFromUserCollection ? {
-            firstName: employee.name?.split(' ')[0] || employee.name,
-            lastName: employee.name?.split(' ').slice(1).join(' ') || '',
-          } : {
-            firstName: employee.personalDetails?.firstName,
-            lastName: employee.personalDetails?.lastName,
+          personalDetails: {
+            firstName: firstName,
+            lastName: lastName,
+            phone: phoneVal,
+            email: emailVal,
           },
         },
       });
