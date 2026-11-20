@@ -237,11 +237,12 @@ export default function MyAttendancePage() {
         try {
             setLoading(true);
             const location = await getLocation();
+            const targetEmpId = user?.employeeRecordId || user?.employeeDocId || user?.id;
             const res = await fetch("/api/payroll/attendance", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    employee: user.id,
+                    employee: targetEmpId,
                     date: new Date().toISOString(),
                     status: "Present",
                     checkIn: new Date().toISOString(),
@@ -273,11 +274,12 @@ export default function MyAttendancePage() {
         try {
             setLoading(true);
             const location = await getLocation();
+            const targetEmpId = user?.employeeRecordId || user?.employeeDocId || user?.id;
             const res = await fetch("/api/payroll/attendance", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    employee: user.id,
+                    employee: targetEmpId,
                     date: new Date().toISOString(),
                     checkOut: new Date().toISOString(),
                     status: "Present",

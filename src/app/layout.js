@@ -2,8 +2,6 @@ import { SessionProvider } from '@/context/SessionContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { Toaster as SonnerToaster } from 'sonner';
 import { Toaster } from 'react-hot-toast';
-import { Inter } from 'next/font/google';
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 import './globals.css';
 import Script from "next/script";
 import { Roboto } from 'next/font/google';
@@ -58,7 +56,7 @@ export default function RootLayout({ children }) {
       <body suppressHydrationWarning className={roboto.className}>
         <Script
           src="https://upload-widget.cloudinary.com/global/all.js"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
         <SessionProvider>
           <LanguageProvider>

@@ -5,7 +5,44 @@ import Attendance from "@/lib/db/models/payroll/Attendance";
 import AttendanceThreshold from "@/lib/db/models/payroll/AttendanceThreshold";
 import Notification from "@/lib/db/models/notifications/NotificationConfig";
 import Employee from "@/lib/db/models/payroll/Employee";
+import User from "@/lib/db/models/User";
+import mongoose from "mongoose";
 import { sendAttendanceThresholdNotification } from "@/utils/notifications";
+
+
+// Helper to resolve User ID / employeeId code to Employee model _id
+async function resolveEmployeeId(rawId) {
+  if (!rawId) return null;
+  try {
+    if (mongoose.Types.ObjectId.isValid(rawId)) {
+      const directEmp = await Employee.findById(rawId).select('_id');
+      if (directEmp) return directEmp._id;
+
+      const userDoc = await User.findById(rawId).select('employeeId email');
+      if (userDoc) {
+        const empDoc = await Employee.findOne({
+          $or: [
+            ...(userDoc.employeeId ? [{ employeeId: userDoc.employeeId }] : []),
+            ...(userDoc.email ? [{ email: userDoc.email }, { 'personalDetails.email': userDoc.email }] : [])
+          ]
+        }).select('_id');
+        if (empDoc) return empDoc._id;
+      }
+    }
+
+    const empByCode = await Employee.findOne({
+      $or: [
+        { employeeId: rawId },
+        { email: rawId },
+        { 'personalDetails.email': rawId }
+      ]
+    }).select('_id');
+    if (empByCode) return empByCode._id;
+  } catch (err) {
+    console.warn("Error in resolveEmployeeId:", err.message);
+  }
+  return rawId;
+}
 
 // Function to check and notify attendance thresholds
 async function checkAttendanceThresholds(date) {
@@ -251,7 +288,8 @@ export async function GET(request) {
 
     // Employee filtering
     if (employeeId) {
-      filter.employee = employeeId;
+      const resolved = await resolveEmployeeId(employeeId);
+      filter.employee = { $in: [resolved, employeeId] };
     }
 
     // Status filtering
@@ -332,6 +370,8 @@ export async function POST(request) {
       );
     }
 
+    const targetEmployee = await resolveEmployeeId(employee);
+
     // Check for existing attendance on the same date
     const attendanceDate = new Date(date);
     const startOfDay = new Date(attendanceDate);
@@ -340,7 +380,7 @@ export async function POST(request) {
     endOfDay.setHours(23, 59, 59, 999);
 
     const existingAttendance = await Attendance.findOne({
-      employee,
+      employee: { $in: [targetEmployee, employee] },
       date: {
         $gte: startOfDay,
         $lte: endOfDay,
@@ -364,7 +404,7 @@ export async function POST(request) {
     let attendanceStatus = status;
     
     // Look up the employee's organization
-    const empRecord = await Employee.findById(employee).populate('jobDetails.organizationId');
+    const empRecord = await Employee.findById(targetEmployee).populate('jobDetails.organizationId');
     if (empRecord && empRecord.jobDetails?.organizationId) {
       const org = empRecord.jobDetails.organizationId;
       if (org.location?.isGeofencingEnabled) {
@@ -409,7 +449,7 @@ export async function POST(request) {
 
     // Create attendance record
     const attendance = await Attendance.create({
-      employee,
+      employee: targetEmployee,
       date: attendanceDate,
       checkIn: checkIn ? new Date(checkIn) : null,
       checkOut: checkOut ? new Date(checkOut) : null,
@@ -528,10 +568,12 @@ export async function PUT(request) {
 
     let updatedAttendance;
 
+    const targetEmployee = await resolveEmployeeId(employee);
+
     // Check if this is a check-out update
     if (checkOut) {
       const existingRecord = await Attendance.findOne({
-        employee,
+        employee: { $in: [targetEmployee, employee] },
         date: {
           $gte: startOfDay,
           $lte: endOfDay,
@@ -558,7 +600,7 @@ export async function PUT(request) {
 
         updatedAttendance = await Attendance.findOneAndUpdate(
           {
-            employee,
+            employee: { $in: [targetEmployee, employee] },
             date: { $gte: startOfDay, $lte: endOfDay },
           },
           {

@@ -273,9 +273,10 @@ function ESSDashboardContent() {
                 const now = new Date().toISOString();
                 const today = new Date().toISOString().split('T')[0];
                 
+                const targetEmpId = user.employeeRecordId || user.employeeDocId || user.id;
                 const payload = {
-                    employeeId: user.id,
-                    employee: user.id, // For fallback compatibility
+                    employeeId: targetEmpId,
+                    employee: targetEmpId, // For fallback compatibility
                     date: today,
                     attendanceMethod: 'Web',
                 };

@@ -1,23 +1,41 @@
 const fs = require('fs');
-const filePath = 'C:/Users/Admin/hrms1/src/app/(dashboard)/layout.jsx';
-let content = fs.readFileSync(filePath, 'utf8');
+const path = require('path');
 
-// Ensure Target icon is imported
-if (!content.includes('Target')) {
-    content = content.replace('import {', 'import { Target,');
-}
+const filePath = path.join(__dirname, 'src/app/(dashboard)/layout.jsx');
 
-// Add to orgAdminNavigation
-if (!content.includes('/talent/analytics')) {
+try {
+  if (!fs.existsSync(filePath)) {
+    console.error(`Layout file not found at: ${filePath}`);
+    process.exit(1);
+  }
+
+  let content = fs.readFileSync(filePath, 'utf8');
+
+  // Check if link already exists
+  if (content.includes('/talent/analytics')) {
+    console.log('Performance Analytics link is already present in layout.jsx');
+    process.exit(0);
+  }
+
+  // Ensure Target icon is imported from lucide-react
+  if (!content.includes('Target')) {
+    content = content.replace(/import\s*\{/, 'import { Target,');
+  }
+
+  // Match the Admin Dashboard entry regardless of newline format (\n or \r\n)
+  const pattern = /(\s*\{\s*name:\s*"Admin Dashboard",\s*href:\s*"\/dashboard\/org-admin",\s*icon:\s*LayoutDashboard\s*\},?\r?\n)/;
+  
+  if (pattern.test(content)) {
     content = content.replace(
-        '    { name: "Admin Dashboard", href: "/dashboard/org-admin", icon: LayoutDashboard },\n',
-        '    { name: "Admin Dashboard", href: "/dashboard/org-admin", icon: LayoutDashboard },\n    { name: "Performance Analytics", href: "/talent/analytics", icon: Target },\n'
+      pattern,
+      '$1    { name: "Performance Analytics", href: "/talent/analytics", icon: Target },\n'
     );
-    content = content.replace(
-        '    { name: "Admin Dashboard", href: "/dashboard/org-admin", icon: LayoutDashboard },\r\n',
-        '    { name: "Admin Dashboard", href: "/dashboard/org-admin", icon: LayoutDashboard },\r\n    { name: "Performance Analytics", href: "/talent/analytics", icon: Target },\r\n'
-    );
+    fs.writeFileSync(filePath, content, 'utf8');
+    console.log('Successfully added Performance Analytics to sidebar navigation');
+  } else {
+    console.warn('Could not locate "Admin Dashboard" entry in layout.jsx to anchor new item');
+  }
+} catch (err) {
+  console.error('Failed to update layout:', err.message);
+  process.exit(1);
 }
-
-fs.writeFileSync(filePath, content, 'utf8');
-console.log("Added Performance Analytics to Sidebar");
