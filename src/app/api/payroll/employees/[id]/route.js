@@ -82,7 +82,7 @@ export async function GET(request, { params }) {
   try {
     await dbConnect();
     const { id } = await params;
-    const employee = await Employee.findById(id)
+    let employee = await Employee.findById(id)
       .populate('jobDetails.reportingManager', 'personalDetails.firstName personalDetails.lastName employeeId')
       .populate('jobDetails.departmentId', 'departmentName')
       .populate('jobDetails.organizationId', 'name')
@@ -93,7 +93,34 @@ export async function GET(request, { params }) {
       .populate('attendanceApproval.shift2Supervisor', 'personalDetails.firstName personalDetails.lastName employeeId')
       .populate('jobDetails.employeeTypeId', 'employeeType')
       .populate('jobDetails.categoryId', 'employeeCategory')
-      .populate('jobDetails.defaultShift', 'name startTime endTime color')
+      .populate('jobDetails.defaultShift', 'name startTime endTime color');
+
+    if (!employee) {
+      try {
+        const user = await User.findById(id);
+        if (user) {
+          employee = await Employee.findOne({
+            $or: [
+              ...(user.employeeId ? [{ employeeId: user.employeeId }] : []),
+              ...(user.email ? [{ email: user.email }, { 'personalDetails.email': user.email }] : [])
+            ]
+          })
+            .populate('jobDetails.reportingManager', 'personalDetails.firstName personalDetails.lastName employeeId')
+            .populate('jobDetails.departmentId', 'departmentName')
+            .populate('jobDetails.organizationId', 'name')
+            .populate('jobDetails.businessUnitId', 'name')
+            .populate('jobDetails.teamId', 'name')
+            .populate('jobDetails.costCenterId', 'name code')
+            .populate('attendanceApproval.shift1Supervisor', 'personalDetails.firstName personalDetails.lastName employeeId')
+            .populate('attendanceApproval.shift2Supervisor', 'personalDetails.firstName personalDetails.lastName employeeId')
+            .populate('jobDetails.employeeTypeId', 'employeeType')
+            .populate('jobDetails.categoryId', 'employeeCategory')
+            .populate('jobDetails.defaultShift', 'name startTime endTime color');
+        }
+      } catch (lookupErr) {
+        console.warn('Fallback User lookup error:', lookupErr.message);
+      }
+    }
 
     if (!employee) {
       return NextResponse.json({ error: 'Employee not found' }, { status: 404 });

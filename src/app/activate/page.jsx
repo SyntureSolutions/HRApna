@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -106,7 +106,7 @@ function ActivateContent() {
               name="password"
               value={formData.password}
               onChange={handleChange}
-              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+              placeholder="••••••••"
               required
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition-all"
             />
@@ -124,7 +124,7 @@ function ActivateContent() {
               name="confirmPassword"
               value={formData.confirmPassword}
               onChange={handleChange}
-              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+              placeholder="••••••••"
               required
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition-all"
             />
@@ -147,9 +147,8 @@ export default function ActivatePage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 font-sans">
       <Toaster position="top-right" />
-      <div className="mb-8 flex items-center gap-3">
-        <img src="/WorkAxis-logo.png" alt="Logo" className="h-8 w-auto" />
-        <span className="text-xl font-bold text-slate-900">WorkAxis</span>
+      <div className="mb-8 flex items-center justify-center">
+        <img src="/Workaxis-app-logo.png" alt="WorkAxis" className="h-10 w-auto object-contain" />
       </div>
       <Suspense fallback={<div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>}>
         <ActivateContent />
@@ -157,4 +156,3 @@ export default function ActivatePage() {
     </div>
   );
 }
-

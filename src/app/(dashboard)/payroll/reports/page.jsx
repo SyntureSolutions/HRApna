@@ -240,7 +240,77 @@ export default function PayrollReportsPage() {
     XLSX.writeFile(wb, "Legacy_Payroll_Template.xlsx");
   };
 
-  // Helper to trigger CSV downloads
+    // Excel (.xlsx) download helper for ESIC ECR
+  const downloadESICXlsx = (data, filename) => {
+    if (!data || data.length === 0) {
+      toast.error("No data available to export.");
+      return;
+    }
+    const excelRows = data.map((row) => ({
+      "IP Number": String(row.ipNumber || ""),
+      "IP Name": row.ipName || "",
+      "No of Days for which wages paid/payable during the month": Number(row.noOfDays || 0),
+      "Total Monthly Wages": Number(row.totalWages || 0),
+      "Reason Code for Zero workings days": Number(row.reasonCode || 0),
+      "Last Working Day": row.lastWorkingDay || ""
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(excelRows);
+    ws["!cols"] = [
+      { wch: 16 },
+      { wch: 25 },
+      { wch: 35 },
+      { wch: 20 },
+      { wch: 25 },
+      { wch: 18 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "ESIC_Contribution");
+    XLSX.writeFile(wb, `${filename}.xlsx`);
+    toast.success("ESIC Excel (.xlsx) downloaded successfully!");
+  };
+
+  // Excel (.xlsx) download helper for PF ECR
+  const downloadECRXlsx = (data, filename) => {
+    if (!data || data.length === 0) {
+      toast.error("No data available to export.");
+      return;
+    }
+    const excelRows = data.map((row) => ({
+      "UAN": String(row.uan || ""),
+      "Member Name": row.memberName || "",
+      "Gross Wages": Number(row.grossWages || 0),
+      "EPF Wages": Number(row.epfWages || 0),
+      "EPS Wages": Number(row.epsWages || 0),
+      "EDLI Wages": Number(row.edliWages || 0),
+      "EPF Contribution (12%)": Number(row.epfContribution || 0),
+      "EPS Contribution (8.33%)": Number(row.epsContribution || 0),
+      "EPF/EPS Difference (3.67%)": Number(row.epfEpsDifference || 0),
+      "NCP Days": Number(row.ncpDays || 0),
+      "Refund of Advances": Number(row.refundOfAdvances || 0)
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(excelRows);
+    ws["!cols"] = [
+      { wch: 16 },
+      { wch: 25 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 20 },
+      { wch: 20 },
+      { wch: 22 },
+      { wch: 12 },
+      { wch: 18 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "PF_ECR");
+    XLSX.writeFile(wb, `${filename}.xlsx`);
+    toast.success("PF ECR Excel (.xlsx) downloaded successfully!");
+  };
+
+    // Helper to trigger CSV downloads
   const downloadESICTxt = (data, filename) => {
     if (!data || data.length === 0) {
       toast.error("No data available to export.");
@@ -1700,9 +1770,18 @@ export default function PayrollReportsPage() {
               <div className="flex gap-2">
                 <button
                   onClick={() =>
+                    downloadECRXlsx(ecrData, `PF_ECR_${month}_${year}`)
+                  }
+                  className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-emerald-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
+                >
+                  <FileSpreadsheet size={18} />
+                  Excel (.xlsx)
+                </button>
+                <button
+                  onClick={() =>
                     downloadCSV(ecrData, `PF_ECR_${month}_${year}`)
                   }
-                  className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer shadow-sm"
+                  className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-xl px-4 py-2.5 font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer shadow-sm"
                 >
                   <Download size={18} />
                   CSV
@@ -1711,7 +1790,7 @@ export default function PayrollReportsPage() {
                   onClick={() =>
                     downloadECRTxt(ecrData, `PF_ECR_${month}_${year}`)
                   }
-                  className="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-emerald-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
+                  className="bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-indigo-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
                 >
                   <ArrowDownToLine size={18} />
                   Download EPFO .txt
@@ -1820,9 +1899,18 @@ export default function PayrollReportsPage() {
               <div className="flex gap-2">
                 <button
                   onClick={() =>
+                    downloadESICXlsx(esicEcrData, `ESIC_Monthly_Contribution_${month}_${year}`)
+                  }
+                  className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-emerald-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
+                >
+                  <FileSpreadsheet size={18} />
+                  Download ESIC (.xlsx)
+                </button>
+                <button
+                  onClick={() =>
                     downloadCSV(esicEcrData, `ESIC_ECR_${month}_${year}`)
                   }
-                  className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer shadow-sm"
+                  className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-xl px-4 py-2.5 font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer shadow-sm"
                 >
                   <Download size={18} />
                   CSV
@@ -1831,10 +1919,10 @@ export default function PayrollReportsPage() {
                   onClick={() =>
                     downloadESICTxt(esicEcrData, `ESIC_ECR_${month}_${year}`)
                   }
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl px-5 py-2.5 font-bold flex items-center gap-2 shadow-md shadow-blue-100 hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer"
+                  className="bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 rounded-xl px-4 py-2.5 font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer"
                 >
                   <ArrowDownToLine size={18} />
-                  Download ESIC .txt
+                  .txt
                 </button>
               </div>
             </div>

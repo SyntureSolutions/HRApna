@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { withAuth } from "@/lib/auth/withAuth";
 import dbConnect from "@/lib/db/connect";
 import Payslip from "@/lib/db/models/payroll/Payslip";
 import Employee from "@/lib/db/models/payroll/Employee";
+import User from "@/lib/db/models/User";
 import { logActivity } from "@/lib/logger";
 
 // GET all payslips
@@ -28,8 +30,46 @@ const getHandler = async function(request, context) {
     if (month) filter.month = parseInt(month);
     if (year) filter.year = parseInt(year);
     if (status) filter.status = status;
-    if (employeeId) filter.employee = employeeId;
-    if (employee) filter.employee = employee;
+    
+    const targetEmp = employee || employeeId;
+    if (targetEmp) {
+      let matchedEmpIds = [];
+      if (mongoose.Types.ObjectId.isValid(targetEmp)) {
+        matchedEmpIds.push(new mongoose.Types.ObjectId(targetEmp));
+        try {
+          const userRec = await User.findById(targetEmp).select("employeeId email");
+          if (userRec) {
+            const empByUser = await Employee.findOne({
+              $or: [
+                ...(userRec.employeeId ? [{ employeeId: userRec.employeeId }] : []),
+                ...(userRec.email ? [{ email: userRec.email }, { 'personalDetails.email': userRec.email }] : [])
+              ]
+            }).select("_id");
+            if (empByUser) matchedEmpIds.push(empByUser._id);
+          }
+        } catch (e) {
+          console.error("Error looking up user for payslip filter:", e);
+        }
+      }
+      try {
+        const directEmp = await Employee.findOne({
+          $or: [
+            { employeeId: targetEmp },
+            { email: targetEmp },
+            { 'personalDetails.email': targetEmp }
+          ]
+        }).select("_id");
+        if (directEmp) matchedEmpIds.push(directEmp._id);
+      } catch (e) {
+        console.error("Error looking up employee for payslip filter:", e);
+      }
+
+      if (matchedEmpIds.length > 0) {
+        filter.employee = { $in: matchedEmpIds };
+      } else {
+        filter.employee = targetEmp;
+      }
+    }
 
     const payslips = await Payslip.find(filter)
       .populate("employee", "employeeId personalDetails jobDetails salaryDetails")

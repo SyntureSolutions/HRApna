@@ -516,32 +516,34 @@ export default function DashboardLayout({ children }) {
         className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"
           } fixed inset-y-0 left-0 z-50 w-80 bg-[#7B61FF] shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-screen`}
       >
-        <div className="flex-shrink-0 p-6 bg-[#7B61FF]">
-          <div className="flex items-center space-x-3 justify-center">
-              <Link
-              href={
-                role === 'admin' ? '/payroll/employees' :
-                  role === 'hr' ? '/payroll/employees' :
-                    role === 'employee' ? '/ess' :
-                      role === 'supervisor' ? '/payroll/attendance' :
-                        role === 'attendance_only' ? '/attendance' :
-                          '/payroll/employees'
-              }
-              className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
-            >
-              <div className="w-9 h-9 flex items-center justify-center shrink-0">
-                <svg viewBox="0 0 40 40" className="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="8" y="16" width="6" height="18" rx="3" transform="rotate(-15 8 16)" fill="#ffffff" />
-                  <rect x="18" y="8" width="6" height="26" rx="3" transform="rotate(-15 18 8)" fill="rgba(255,255,255,0.7)" />
-                  <rect x="28" y="4" width="6" height="32" rx="3" transform="rotate(-15 28 4)" fill="rgba(255,255,255,0.4)" />
-                </svg>
+        <div className="flex-shrink-0 px-6 py-5 bg-[#7B61FF] flex items-center justify-center">
+          <Link
+            href={
+              role === 'admin' ? '/payroll/employees' :
+                role === 'hr' ? '/payroll/employees' :
+                  role === 'employee' ? '/ess' :
+                    role === 'supervisor' ? '/payroll/attendance' :
+                      role === 'attendance_only' ? '/attendance' :
+                        '/payroll/employees'
+            }
+            className="w-full flex items-center justify-center hover:opacity-95 transition-opacity"
+          >
+            <div className="flex items-center gap-3 px-3 py-1.5 transition-transform hover:scale-105">
+              <img
+                src="/icon.png"
+                alt="WorkAxis"
+                className="h-10 w-10 object-contain drop-shadow"
+              />
+              <div className="flex flex-col text-left">
+                <span className="text-2xl font-black tracking-tight text-white leading-none">
+                  WorkAxis
+                </span>
+                <span className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-1">
+                  HR & Payroll
+                </span>
               </div>
-              <div className="flex flex-col justify-center">
-                <span className="text-2xl font-black text-white tracking-tight leading-none">WorkAxis</span>
-                <span className="text-[10px] font-medium text-white/80 tracking-wider mt-0.5">HRMS & Payroll</span>
-              </div>
-            </Link>
-          </div>
+            </div>
+          </Link>
         </div>
 
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto no-scrollbar">

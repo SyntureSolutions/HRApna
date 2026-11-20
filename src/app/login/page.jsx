@@ -21,6 +21,7 @@ import {
   Mail,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast, Toaster } from "react-hot-toast";
 
 const LoginPage = () => {
@@ -172,37 +173,36 @@ const LoginPage = () => {
         
         {/* Header Row: Brand Logo + Language Switcher */}
         <div className="w-full max-w-md mx-auto pt-2">
-          {/* Brand / Logo */}
-          <div className="flex items-center gap-2.5 mb-8">
-            <div className="w-9 h-9 flex items-center justify-center shrink-0">
-              <img src="/WorkAxis-logo.png" alt="WorkAxis Logo" className="w-8 h-8 object-contain" />
-            </div>
-            <span className="text-xl font-black bg-gradient-to-r from-slate-900 to-indigo-950 bg-clip-text text-transparent tracking-tight">WorkAxis</span>
-          </div>
+          <div className="flex items-center justify-between mb-8">
+            {/* Brand / Logo */}
+            <Link href="/" className="hover:opacity-90 transition-opacity">
+              <img src="/Workaxis-app-logo.png" alt="WorkAxis" className="h-9 w-auto object-contain" />
+            </Link>
 
-          {/* Language Switcher */}
-          <div className="relative group flex justify-end mb-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-white hover:border-indigo-300 transition-all cursor-pointer">
-              <Globe className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
-              <span>{t(locale)}</span>
-              <ChevronDown className="w-3.5 h-3.5" />
-            </div>
-            <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-200 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 py-1">
-              {[
-                { id: 'en', label: t('english') },
-                { id: 'hi', label: t('hindi') },
-                { id: 'mr', label: t('marathi') },
-                { id: 'kn', label: t('kannada') },
-                { id: 'ta', label: t('tamil') }
-              ].map(lang => (
-                <button
-                  key={lang.id}
-                  onClick={() => changeLanguage(lang.id)}
-                  className={`w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors ${locale === lang.id ? 'text-indigo-600 font-semibold bg-indigo-50/50' : 'text-slate-600'}`}
-                >
-                  {lang.label}
-                </button>
-              ))}
+            {/* Language Switcher */}
+            <div className="relative group">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-white hover:border-indigo-300 transition-all cursor-pointer">
+                <Globe className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
+                <span>{t(locale)}</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </div>
+              <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-200 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 py-1">
+                {[
+                  { id: 'en', label: t('english') },
+                  { id: 'hi', label: t('hindi') },
+                  { id: 'mr', label: t('marathi') },
+                  { id: 'kn', label: t('kannada') },
+                  { id: 'ta', label: t('tamil') }
+                ].map(lang => (
+                  <button
+                    key={lang.id}
+                    onClick={() => changeLanguage(lang.id)}
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors ${locale === lang.id ? 'text-indigo-600 font-semibold bg-indigo-50/50' : 'text-slate-600'}`}
+                  >
+                    {lang.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>

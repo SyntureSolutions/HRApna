@@ -45,17 +45,13 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           
           {/* Logo & Brand */}
-          <div className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2">
             <img
-              src="/WorkAxis-logo-HRMS.png"
-              alt="WorkAxis Logo"
-              className="h-8 w-auto object-contain shrink-0"
+              src="/Workaxis-app-logo.png"
+              alt="WorkAxis"
+              className="h-9 w-auto object-contain shrink-0"
             />
-            <div className="flex flex-col justify-center">
-              <span className="text-xl font-bold tracking-tight text-slate-900 leading-none">WorkAxis</span>
-              <span className="text-[10px] font-bold text-indigo-600 tracking-wider mt-0.5">Synture Solutions</span>
-            </div>
-          </div>
+          </Link>
 
           {/* Desktop Navigation Links */}
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
@@ -281,8 +277,7 @@ export default function LandingPage() {
                   {/* Floating Card Header */}
                   <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2">
-                      <img src="/WorkAxis-logo-HRMS.png" alt="Logo" className="h-4 w-auto" />
-                      <span className="text-xs font-bold text-slate-800">WorkAxis</span>
+                      <img src="/Workaxis-app-logo.png" alt="WorkAxis" className="h-4 w-auto object-contain" />
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-400">
                       <Search className="w-3.5 h-3.5" />
@@ -540,7 +535,7 @@ export default function LandingPage() {
                     {/* Mockup Header */}
                     <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-white">
                       <div className="flex items-center gap-2.5">
-                        <img src="/WorkAxis-logo-HRMS.png" alt="WorkAxis Logo" className="h-5 w-auto" />
+                        <img src="/Workaxis-app-logo.png" alt="WorkAxis Logo" className="h-5 w-auto" />
                         <span className="text-sm font-extrabold text-slate-900 tracking-tight">WorkAxis</span>
                       </div>
                       <div className="flex items-center gap-3 text-xs text-slate-500 font-medium">
@@ -715,7 +710,7 @@ export default function LandingPage() {
                     {/* Mockup Header */}
                     <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-white">
                       <div className="flex items-center gap-2.5">
-                        <img src="/WorkAxis-logo-HRMS.png" alt="WorkAxis Logo" className="h-5 w-auto" />
+                        <img src="/Workaxis-app-logo.png" alt="WorkAxis Logo" className="h-5 w-auto" />
                         <span className="text-sm font-extrabold text-slate-900 tracking-tight">WorkAxis</span>
                       </div>
                     </div>
@@ -903,7 +898,7 @@ export default function LandingPage() {
                     <div className="bg-white rounded-lg p-3 sm:p-4 text-slate-800 font-sans shadow-inner">
                       <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                         <div className="flex items-center gap-1.5">
-                          <img src="/WorkAxis-logo-HRMS.png" alt="Logo" className="h-3.5 w-auto" />
+                          <img src="/Workaxis-app-logo.png" alt="Logo" className="h-3.5 w-auto" />
                           <span className="text-xs font-bold text-slate-900">WorkAxis HR</span>
                         </div>
                         <span className="text-[10px] bg-emerald-50 text-emerald-600 px-1.5 py-0.5 rounded font-semibold">Active</span>
@@ -983,10 +978,9 @@ export default function LandingPage() {
               viewport={{ once: false, margin: "-10px" }}
               className="flex items-center gap-3"
             >
-              <div className="bg-white p-2 rounded-xl shadow-[0_0_15px_rgba(255,255,255,0.1)]">
-                <img src="/WorkAxis-logo-HRMS.png" alt="WorkAxis Logo" className="h-7 w-auto" />
+              <div className="bg-white px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(255,255,255,0.1)]">
+                <img src="/Workaxis-app-logo.png" alt="WorkAxis" className="h-8 w-auto object-contain" />
               </div>
-              <span className="text-3xl font-extrabold text-white tracking-tight">WorkAxis</span>
             </motion.div>
           </div>
 

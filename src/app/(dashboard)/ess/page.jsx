@@ -204,13 +204,14 @@ function ESSDashboardContent() {
 
     useEffect(() => {
         if (user?.id) {
-            fetchDashboardData(user.id);
-            fetchUserRoster(user.id);
-            fetchRequests(user.id);
-            fetchProjects(user.id);
-            fetchTimesheet(user.id, weekStartDate);
-            fetchTodayPunchStatus(user.id);
-            fetchEmployeeShift(user.id);
+            const empTargetId = user.employeeRecordId || user.employeeDocId || user.id;
+            fetchDashboardData(empTargetId);
+            fetchUserRoster(empTargetId);
+            fetchRequests(empTargetId);
+            fetchProjects(empTargetId);
+            fetchTimesheet(empTargetId, weekStartDate);
+            fetchTodayPunchStatus(empTargetId);
+            fetchEmployeeShift(empTargetId);
         } else if (!sessionLoading && !user) {
             setLoading(false);
         }
@@ -463,7 +464,7 @@ function ESSDashboardContent() {
             setLoading(true);
             const [empRes, slipsRes, invRes, taxDocsRes] = await Promise.all([
                 fetch(`/api/payroll/employees/${employeeId}`),
-                fetch(`/api/payroll/payslip?employeeId=${employeeId}&status=Final`),
+                fetch(`/api/payroll/payslip?employeeId=${employeeId}&limit=100`),
                 fetch(`/api/payroll/investments?employeeId=${employeeId}&financialYear=2026-27`),
                 fetch(`/api/payroll/taxes/documents?employeeId=${employeeId}`)
             ]);
@@ -830,7 +831,7 @@ function ESSDashboardContent() {
                                     className="text-xs bg-transparent border-none focus:ring-0 pr-8"
                                 >
                                     <option value="2026-27">2026-27</option>
-                                    <option value="2026-27">2026-27</option>
+                                    <option value="2025-26">2025-26</option>
                                     <option value="2024-25">2024-25</option>
                                 </select>
                             </div>

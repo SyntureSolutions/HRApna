@@ -91,7 +91,7 @@ export default function MyPayslipPage() {
     try {
       setLoading(true);
       const queryParams = new URLSearchParams({
-        employee: user.id,
+        employee: user.employeeRecordId || user.employeeId || user.id,
         ...(filters.year && { year: filters.year }),
         ...(filters.month && { month: filters.month }),
         ...(filters.status && { status: filters.status }),

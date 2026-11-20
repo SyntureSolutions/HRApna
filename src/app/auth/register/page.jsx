@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -101,13 +101,12 @@ const RegisterPage = () => {
         {/* Header Row: Brand Logo + Language Switcher */}
         <div className="w-full max-w-md mx-auto pt-2">
           <div className="flex flex-row items-center justify-between gap-4">
-            <div className="flex flex-row items-center gap-2.5 cursor-pointer" onClick={() => router.push("/login")}>
+            <div className="flex flex-row items-center cursor-pointer" onClick={() => router.push("/login")}>
               <img
-                src="/WorkAxis-logo.png"
-                alt="WorkAxis Logo"
+                src="/Workaxis-app-logo.png"
+                alt="WorkAxis"
                 className="h-8 w-auto object-contain shrink-0"
               />
-              <span className="text-lg font-semibold text-slate-900 tracking-tight relative -top-[0.5px]">WorkAxis</span>
             </div>
 
             {/* Language Switcher */}
@@ -401,4 +400,3 @@ const RegisterPage = () => {
 };
 
 export default RegisterPage;
-
