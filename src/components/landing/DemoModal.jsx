@@ -93,7 +93,7 @@ export default function DemoModal() {
                 <IconClose className="h-5 w-5" />
               </button>
               <h2 id="demo-modal-title" className="text-xl font-bold text-wa-ink pr-8">Book your free demo</h2>
-              <p className="mt-1 mb-5 text-sm text-slate-500">Tell us a little about your team and we'll set up a walkthrough.</p>
+              <p className="mt-1 mb-5 text-sm text-slate-500">Tell us a little about your team and we'll set up a walkthrough</p>
               <LeadForm key={formKey} source={source} idPrefix="modal" onDone={() => setOpen(false)} />
             </div>
           </motion.div>
