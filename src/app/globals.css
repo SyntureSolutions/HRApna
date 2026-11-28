@@ -5,10 +5,31 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-
+  /* WorkAxis landing palette */
+  --color-wa-deep: #1A0033;
+  --color-wa-night: #2B0B57;
+  --color-wa-primary: #7F00FF;
+  --color-wa-violet: #6D28D9;
+  --color-wa-accent: #B875FF;
+  --color-wa-soft: #F5EEFF;
+  --color-wa-mist: #FAF7FF;
+  --color-wa-ink: #0F172A;
 
   --animate-marquee: marquee 20s linear infinite;
+  --animate-marquee-slow: marquee 40s linear infinite;
   --animate-border-shine: border-shine 2s linear infinite;
+  --animate-wa-gradient: wa-gradient 12s ease-in-out infinite;
+  --animate-wa-progress: wa-progress linear forwards;
+}
+
+@keyframes wa-gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes wa-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 @keyframes marquee {
@@ -23,6 +44,21 @@
 
 .animate-border-shine {
   animation: border-shine 2s linear infinite;
+}
+
+/* Public marketing pages: hide every scrollbar (page + inner panels); scrolling still works */
+html:has(.wa-marketing),
+.wa-marketing,
+.wa-marketing * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html:has(.wa-marketing)::-webkit-scrollbar,
+body:has(.wa-marketing)::-webkit-scrollbar,
+.wa-marketing *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */

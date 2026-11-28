@@ -10,7 +10,11 @@ const PUBLIC_ROUTES = [
   "/self-onboard",           // Employee self-registration & onboarding
   "/activate",               // Account activation via email link
   "/unauthorized",
+  "/hr-software",            // Public module marketing pages
+  "/robots.txt",
+  "/sitemap.xml",
   "/api/register",
+  "/api/leads",                   // Landing-page demo requests
   "/api/v1/login",
   "/api/organization/register",   // Public org registration endpoint
   "/api/onboarding",              // Candidate data submission (token-auth, not cookie)

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" fill="none" role="img" aria-labelledby="t">
+  <title id="t">WorkAxis modules connected around one central platform</title>
+  <defs>
+    <radialGradient id="core" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#B875FF"/>
+      <stop offset="1" stop-color="#7F00FF"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#B875FF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#B875FF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sh" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <circle cx="260" cy="260" r="230" fill="url(#glow)"/>
+  <!-- orbits -->
+  <circle cx="260" cy="260" r="200" stroke="#fff" stroke-opacity="0.14" stroke-width="1.5"/>
+  <circle cx="260" cy="260" r="130" stroke="#fff" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="4 8"/>
+
+  <!-- spokes -->
+  <g stroke="#B875FF" stroke-opacity="0.5" stroke-width="1.5">
+    <path d="M260 260L260 60M260 260L401 119M260 260L460 260M260 260L401 401M260 260L260 460M260 260L119 401M260 260L60 260M260 260L119 119"/>
+  </g>
+
+  <!-- core -->
+  <g filter="url(#sh)">
+    <circle cx="260" cy="260" r="62" fill="url(#core)"/>
+    <circle cx="260" cy="260" r="62" stroke="#fff" stroke-opacity="0.35" stroke-width="2"/>
+    <!-- grid glyph -->
+    <g fill="#fff">
+      <rect x="236" y="236" width="20" height="20" rx="5"/>
+      <rect x="264" y="236" width="20" height="20" rx="5" opacity="0.7"/>
+      <rect x="236" y="264" width="20" height="20" rx="5" opacity="0.7"/>
+      <rect x="264" y="264" width="20" height="20" rx="5"/>
+    </g>
+  </g>
+
+  <!-- module nodes (outer orbit) -->
+  <g filter="url(#sh)" stroke="#7F00FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- top: payroll wallet -->
+    <circle cx="260" cy="60" r="30" fill="#fff" stroke="none"/>
+    <rect x="245" y="50" width="30" height="21" rx="4"/>
+    <path d="M275 57h-7a3.5 3.5 0 0 0 0 7h7"/>
+    <!-- top-right: attendance clock -->
+    <circle cx="401" cy="119" r="30" fill="#fff" stroke="none"/>
+    <circle cx="401" cy="119" r="13"/>
+    <path d="M401 111v8l6 4"/>
+    <!-- right: leave calendar -->
+    <circle cx="460" cy="260" r="30" fill="#fff" stroke="none"/>
+    <rect x="447" y="249" width="26" height="23" rx="4"/>
+    <path d="M447 257h26M454 245v6M466 245v6"/>
+    <!-- bottom-right: shield compliance -->
+    <circle cx="401" cy="401" r="30" fill="#fff" stroke="none"/>
+    <path d="M401 386l12 5v9c0 7-5 12-12 14-7-2-12-7-12-14v-9z"/>
+    <path d="M396 401l4 4 7-7"/>
+    <!-- bottom: people -->
+    <circle cx="260" cy="460" r="30" fill="#fff" stroke="none"/>
+    <circle cx="254" cy="453" r="5"/>
+    <path d="M245 470a9 9 0 0 1 18 0"/>
+    <circle cx="268" cy="455" r="4"/>
+    <path d="M266 462a7 7 0 0 1 9 7"/>
+    <!-- bottom-left: target performance -->
+    <circle cx="119" cy="401" r="30" fill="#fff" stroke="none"/>
+    <circle cx="119" cy="401" r="13"/>
+    <circle cx="119" cy="401" r="6"/>
+    <!-- left: receipt -->
+    <circle cx="60" cy="260" r="30" fill="#fff" stroke="none"/>
+    <path d="M50 246h20v28l-3-2-3 2-4-2-3 2-4-2-3 2z"/>
+    <path d="M55 254h10M55 261h10"/>
+    <!-- top-left: headset helpdesk -->
+    <circle cx="119" cy="119" r="30" fill="#fff" stroke="none"/>
+    <path d="M107 122v-3a12 12 0 0 1 24 0v3"/>
+    <rect x="105" y="121" width="6" height="9" rx="2"/>
+    <rect x="127" y="121" width="6" height="9" rx="2"/>
+  </g>
+
+  <!-- inner orbit dots -->
+  <g fill="#B875FF">
+    <circle cx="352" cy="168" r="6"/>
+    <circle cx="168" cy="352" r="6"/>
+    <circle cx="390" cy="280" r="4" opacity="0.7"/>
+    <circle cx="140" cy="230" r="4" opacity="0.7"/>
+  </g>
+  <!-- sparkles -->
+  <g fill="#fff" opacity="0.8">
+    <path d="M470 70l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+    <path d="M40 440l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" opacity="0.6"/>
+  </g>
+</svg>
