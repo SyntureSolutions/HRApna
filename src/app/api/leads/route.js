@@ -59,8 +59,10 @@ export async function POST(req) {
 
     if (isLeadEmailConfigured()) {
       try {
-        await sendLeadNotification(lead);
-        await Lead.updateOne({ _id: lead._id }, { $set: { notified: true } });
+        const result = await sendLeadNotification(lead);
+        if (result?.teamNotified) {
+          await Lead.updateOne({ _id: lead._id }, { $set: { notified: true } });
+        }
       } catch (mailErr) {
         console.error("[leads] Notification email failed:", mailErr.message);
       }
