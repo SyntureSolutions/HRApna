@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = [
   "/activate",               // Account activation via email link
   "/unauthorized",
   "/hr-software",            // Public module marketing pages
+  "/privacy-policy",         // Public privacy policy for Play Store & web
   "/robots.txt",
   "/sitemap.xml",
   "/api/register",
