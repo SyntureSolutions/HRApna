@@ -8,8 +8,8 @@ import { moduleHref } from "@/components/landing/modules";
 import { Icon, IconArrowRight, IconChevronRight } from "@/components/landing/icons";
 
 export const metadata = {
-  title: "HR Software Modules | WorkAxis HRMS",
-  description: "Explore every WorkAxis module: Core HR, payroll and statutory compliance, attendance, leave, shifts, performance and more.",
+  title: "HR Software Modules | HR Apna HRMS",
+  description: "Explore every HR Apna module: Core HR, payroll and statutory compliance, attendance, leave, shifts, performance and more.",
   alternates: { canonical: "/hr-software" },
 };
 
@@ -30,13 +30,13 @@ export default function HrSoftwarePage() {
             <Reveal className="max-w-3xl">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-wa-accent">1 platform · {total} modules</p>
               <h1 className="mt-4 text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.1]">HR software for the entire employee lifecycle</h1>
-              <p className="mt-5 text-base sm:text-lg text-white/75 max-w-2xl">From hiring and onboarding to payroll, attendance and exit, every WorkAxis module shares the same employee data, so nothing is entered twice.</p>
+              <p className="mt-5 text-base sm:text-lg text-white/75 max-w-2xl">From hiring and onboarding to payroll, attendance and exit, every HR Apna module shares the same employee data, so nothing is entered twice.</p>
               <DemoButton source="hr-software-hero" className="group mt-8 h-12 px-6 rounded-lg bg-white text-wa-deep font-semibold inline-flex items-center gap-2 shadow-xl hover:bg-wa-soft transition-colors">
                 Book a Free Demo <IconArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </DemoButton>
             </Reveal>
             <Reveal delay={0.15} className="hidden lg:block">
-              <img src="/images/illustrations/module-hub.svg" alt="WorkAxis modules connected around one platform" width={520} height={520} className="mx-auto w-full max-w-[26rem] h-auto" />
+              <img src="/images/illustrations/module-hub.svg" alt="HR Apna modules connected around one platform" width={520} height={520} className="mx-auto w-full max-w-[26rem] h-auto" />
             </Reveal>
           </div>
         </div>

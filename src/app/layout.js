@@ -15,19 +15,19 @@ const roboto = Roboto({
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://workaxis.in'),
-  title: 'WorkAxis | Enterprise HRMS',
-  description: 'WorkAxis - Efficient HR and Operations Management. Streamline your payroll, attendance, and HR operations.',
+  title: 'HR Apna | Enterprise HRMS',
+  description: 'HR Apna - Efficient HR and Operations Management. Streamline your payroll, attendance, and HR operations.',
   openGraph: {
-    title: 'WorkAxis | Enterprise HRMS',
-    description: 'WorkAxis - Efficient HR and Operations Management.',
+    title: 'HR Apna | Enterprise HRMS',
+    description: 'HR Apna - Efficient HR and Operations Management.',
     url: 'https://workaxis.in',
-    siteName: 'WorkAxis',
+    siteName: 'HR Apna',
     images: [
       {
-        url: '/Workaxis-app-logo.png',
+        url: '/brand/hrapna-logo.png',
         width: 1200,
         height: 630,
-        alt: 'WorkAxis HRMS',
+        alt: 'HR Apna HRMS',
       },
     ],
     locale: 'en_US',
@@ -35,18 +35,18 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'WorkAxis | Enterprise HRMS',
-    description: 'WorkAxis - Efficient HR and Operations Management.',
-    images: ['/Workaxis-app-logo.png'],
+    title: 'HR Apna | Enterprise HRMS',
+    description: 'HR Apna - Efficient HR and Operations Management.',
+    images: ['/brand/hrapna-logo.png'],
   },
   icons: {
     icon: [
-      { url: '/favicon.ico?v=20', sizes: 'any' },
-      { url: '/favicon.png?v=20', type: 'image/png' },
-      { url: '/icon.png?v=20', type: 'image/png' }
+      { url: '/favicon.ico?v=22', sizes: 'any' },
+      { url: '/favicon.png?v=22', type: 'image/png' },
+      { url: '/icon.png?v=22', type: 'image/png' }
     ],
-    shortcut: '/favicon.ico?v=20',
-    apple: '/icon.png?v=20'
+    shortcut: '/favicon.ico?v=22',
+    apple: '/icon.png?v=22'
   },
 };
 

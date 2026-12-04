@@ -13,7 +13,7 @@ export async function generateMetadata({ params }) {
   const m = getModuleBySlug((await params).module);
   if (!m) return {};
   return {
-    title: `${m.name} Software | WorkAxis HRMS`,
+    title: `${m.name} Software | HR Apna HRMS`,
     description: m.intro,
     alternates: { canonical: `/hr-software/${m.slug}` },
   };

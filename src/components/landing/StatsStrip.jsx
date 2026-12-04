@@ -38,7 +38,7 @@ function CountUp({ value, prefix = "", suffix = "" }) {
 /** Proof strip: product facts that count up, plus an endless module ticker. */
 export default function StatsStrip() {
   return (
-    <section aria-label="WorkAxis at a glance" className="bg-white border-b border-slate-100">
+    <section aria-label="HR Apna at a glance" className="bg-white border-b border-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
         <p className="text-center text-sm font-semibold text-slate-500">
           One platform for the <span className="text-wa-primary">entire employee lifecycle</span>

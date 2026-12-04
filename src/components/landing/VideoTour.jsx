@@ -33,8 +33,8 @@ export default function VideoTour() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <Reveal className="text-center max-w-2xl mx-auto">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-wa-primary">Product tour</p>
-          <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-wa-ink">See WorkAxis in action</h2>
-          <p className="mt-4 text-base sm:text-lg text-slate-600">A complete walkthrough of everyday HR and payroll in WorkAxis.</p>
+          <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-wa-ink">See HR Apna in action</h2>
+          <p className="mt-4 text-base sm:text-lg text-slate-600">A complete walkthrough of everyday HR and payroll in HR Apna.</p>
         </Reveal>
 
         <div className="mt-12 grid lg:grid-cols-[1.6fr_1fr] gap-6 lg:gap-8 items-center">
@@ -42,7 +42,7 @@ export default function VideoTour() {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              aria-label="Play the WorkAxis product tour video"
+              aria-label="Play the HR Apna product tour video"
               className="group relative block w-full aspect-video overflow-hidden rounded-2xl bg-wa-deep shadow-[0_40px_80px_-40px_rgba(26,0,51,0.55)] ring-1 ring-slate-200"
             >
               <img src={`https://i.ytimg.com/vi/${YOUTUBE_ID}/maxresdefault.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-85 scale-[1.12] transition-transform duration-700 group-hover:scale-[1.16]" />
@@ -55,7 +55,7 @@ export default function VideoTour() {
               </span>
               <span className="absolute left-5 bottom-4 text-left text-white">
                 <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-wa-accent">Watch</span>
-                <span className="block text-lg font-bold">WorkAxis HRMS walkthrough</span>
+                <span className="block text-lg font-bold">HR Apna HRMS walkthrough</span>
               </span>
             </button>
           </Reveal>
@@ -90,7 +90,7 @@ export default function VideoTour() {
               <div className="aspect-video overflow-hidden rounded-xl bg-black">
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&rel=0&modestbranding=1`}
-                  title="WorkAxis HRMS product tour"
+                  title="HR Apna HRMS product tour"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   className="h-full w-full border-0"

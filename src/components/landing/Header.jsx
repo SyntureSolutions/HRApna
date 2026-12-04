@@ -14,7 +14,7 @@ import { Icon, IconChevronDown, IconChevronLeft, IconChevronRight, IconMenu, Ico
 const NAV = [
   { key: "products", label: "HR Software" },
   { key: "solutions", label: "Solutions" },
-  { key: "pricing", label: "Pricing", target: { section: "pricing" } },
+  { key: "pricing", label: "Pricing", target: { href: "/pricing" } },
   { key: "resources", label: "Resources" },
 ];
 
@@ -110,7 +110,7 @@ function ProductsPanel({ onPick, onClose }) {
           </span>
         </div>
         <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.16em] text-wa-accent">Product tour</p>
-        <p className="mt-1 font-semibold leading-snug">Watch the complete WorkAxis walkthrough</p>
+        <p className="mt-1 font-semibold leading-snug">Watch the complete HR Apna walkthrough</p>
         <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-white/90 group-hover:text-white">
           Watch now <IconArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </span>
@@ -227,7 +227,7 @@ function MobileMenu({ open, onClose, onPick, user, portalHref }) {
                   <IconChevronLeft className="h-5 w-5" /> Back
                 </button>
               ) : (
-                <Image src="/images/workaxis_nav_brand_transparent.png" alt="WorkAxis" width={128} height={33} className="h-8 w-auto" />
+                <Image src="/brand/hrapna-logo.png" alt="HR Apna" width={1195} height={400} className="h-9 w-auto" />
               )}
               <button type="button" onClick={onClose} aria-label="Close menu" className="h-10 w-10 inline-flex items-center justify-center rounded-full hover:bg-slate-100">
                 <IconClose className="h-5 w-5" />
@@ -313,6 +313,7 @@ function MobileMenu({ open, onClose, onPick, user, portalHref }) {
 export default function Header() {
   const { user } = useSession();
   const pathname = usePathname();
+  const router = useRouter();
   const portalHref = usePortalHref(user);
   const [scrolled, setScrolled] = useState(false);
   const [openMenu, setOpenMenu] = useState(null);
@@ -355,6 +356,7 @@ export default function Header() {
   const pick = (target) => {
     setOpenMenu(null);
     setMobileOpen(false);
+    if (target.href) return router.push(target.href);
     // let the menu close before scrolling so the layout is stable
     setTimeout(() => goTo(target), 10);
   };
@@ -375,10 +377,10 @@ export default function Header() {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }
               }}
-              aria-label="WorkAxis home"
+              aria-label="HR Apna home"
               className="shrink-0"
             >
-              <Image src="/images/workaxis_nav_brand_transparent.png" alt="WorkAxis" width={156} height={40} priority className="h-9 w-auto" />
+              <Image src="/brand/hrapna-logo.png" alt="HR Apna" width={1195} height={400} priority className="h-11 w-auto" />
             </Link>
 
             <nav aria-label="Main" className="hidden lg:flex items-center gap-1">

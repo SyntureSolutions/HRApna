@@ -70,7 +70,7 @@ export default function DemoModal() {
             <div className="hidden md:flex flex-col justify-between bg-gradient-to-br from-wa-deep via-wa-night to-wa-violet p-8 text-white">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wa-accent">Free demo</p>
-                <h3 className="mt-3 text-2xl font-bold leading-snug">See WorkAxis with your own policies</h3>
+                <h3 className="mt-3 text-2xl font-bold leading-snug">See HR Apna with your own policies</h3>
                 <ul className="mt-6 space-y-3 text-sm text-white/85">
                   {["A walkthrough shaped around your team size", "Your payroll, leave and shift rules mapped live", "Clear pricing for your headcount"].map((t) => (
                     <li key={t} className="flex gap-2.5">

@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  /* WorkAxis landing palette */
+  /* HR Apna landing palette */
   --color-wa-deep: #1A0033;
   --color-wa-night: #2B0B57;
   --color-wa-primary: #7F00FF;
@@ -20,11 +20,17 @@
   --animate-border-shine: border-shine 2s linear infinite;
   --animate-wa-gradient: wa-gradient 12s ease-in-out infinite;
   --animate-wa-progress: wa-progress linear forwards;
+  --animate-wa-float: wa-float 5s ease-in-out infinite;
 }
 
 @keyframes wa-gradient {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
+}
+
+@keyframes wa-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
 }
 
 @keyframes wa-progress {

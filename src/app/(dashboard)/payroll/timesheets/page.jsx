@@ -1,7 +1,7 @@
 ﻿import TimesheetHR from '@/components/tasks/TimesheetHR';
 
 export const metadata = {
-    title: 'Timesheet Management | WorkAxis',
+    title: 'Timesheet Management | HR Apna',
     description: 'Manage projects, approve timesheets, and track missing submissions',
 };
 

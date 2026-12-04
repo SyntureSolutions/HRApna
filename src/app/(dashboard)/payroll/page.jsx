@@ -2,7 +2,7 @@
 import { Users, FileText, Calculator, BarChart3, Gift } from 'lucide-react';
 
 export const metadata = {
-  title: 'Payroll Management | WorkAxis',
+  title: 'Payroll Management | HR Apna',
   description: 'Manage employee payroll and compliance',
 };
 

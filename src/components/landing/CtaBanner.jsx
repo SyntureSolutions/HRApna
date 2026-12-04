@@ -15,7 +15,7 @@ export default function CtaBanner() {
         <div className="relative grid lg:grid-cols-[1.15fr_0.85fr] gap-10 items-center">
           <div className="text-center lg:text-left max-w-2xl mx-auto lg:mx-0">
             <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-tight">Close next month's payroll without the spreadsheet</h2>
-            <p className="mt-4 text-base sm:text-lg text-white/80">Get a walkthrough built around your policies, or start exploring WorkAxis on your own today.</p>
+            <p className="mt-4 text-base sm:text-lg text-white/80">Get a walkthrough built around your policies, or start exploring HR Apna on your own today.</p>
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
               <button type="button" onClick={() => openDemo("final-cta")} className="group w-full sm:w-auto h-12 px-7 rounded-lg bg-white text-wa-deep font-semibold inline-flex items-center justify-center gap-2 shadow-xl hover:bg-wa-soft transition-colors">
                 Book a Free Demo <IconArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

@@ -46,7 +46,7 @@ export default function Hero() {
           </motion.h1>
 
           <motion.p {...rise(0.16)} className="mt-5 max-w-xl text-base sm:text-lg text-white/75 leading-relaxed">
-            WorkAxis brings attendance, leave, payroll, compliance and employee self-service into one workspace, so month-end stops being a scramble.
+            HR Apna brings attendance, leave, payroll, compliance and employee self-service into one workspace, so month-end stops being a scramble.
           </motion.p>
 
           <motion.ul {...rise(0.24)} className="mt-7 space-y-3">
@@ -88,7 +88,7 @@ export default function Hero() {
         >
           <div aria-hidden="true" className="absolute -inset-3 rounded-[28px] bg-gradient-to-br from-wa-accent/40 to-wa-primary/10 blur-xl" />
           <div className="relative rounded-2xl bg-white p-6 sm:p-7 text-wa-ink shadow-2xl">
-            <h2 className="text-xl sm:text-[22px] font-bold">Try WorkAxis for free</h2>
+            <h2 className="text-xl sm:text-[22px] font-bold">Try HR Apna for free</h2>
             <p className="mt-1 mb-5 text-sm text-slate-500">Book a personalised demo for your team. No credit card needed.</p>
             <LeadForm source="hero" idPrefix="hero" />
           </div>

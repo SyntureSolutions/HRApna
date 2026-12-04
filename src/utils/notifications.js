@@ -324,7 +324,7 @@ export async function sendOnboardingConfirmationEmail({
   designation,
   department,
   dateOfJoining,
-  orgName = "WorkAxis",
+  orgName = "HR Apna",
   salaryBreakdown = {}
 }) {
   const transporter = createTransporter();
@@ -466,7 +466,7 @@ export async function sendOnboardingConfirmationEmail({
 
         <div class="footer">
           <p style="margin: 0;">© ${new Date().getFullYear()} ${orgName}. All rights reserved.</p>
-          <p style="margin: 4px 0 0 0;">This is an official automated notification from WorkAxis HRMS.</p>
+          <p style="margin: 4px 0 0 0;">This is an official automated notification from HR Apna HRMS.</p>
         </div>
       </div>
     </body>
@@ -474,7 +474,7 @@ export async function sendOnboardingConfirmationEmail({
   `;
 
   const mailOptions = {
-    from: process.env.SMTP_FROM || `"WorkAxis HRMS" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"HR Apna HRMS" <${process.env.SMTP_USER}>`,
     to: email,
     subject,
     html: htmlContent,

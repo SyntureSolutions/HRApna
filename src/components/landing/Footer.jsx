@@ -26,7 +26,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-10">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_2.7fr]">
           <div>
-            <Image src="/images/workaxis_nav_brand_white.png" alt="WorkAxis" width={156} height={40} className="h-9 w-auto" />
+            <Image src="/brand/hrapna-logo-white.png" alt="HR Apna" width={1195} height={400} className="h-11 w-auto" />
             <p className="mt-4 max-w-xs text-sm text-slate-400 leading-relaxed">
               HR, attendance and payroll software for Indian businesses. A product by Synture Solutions.
             </p>
@@ -54,7 +54,7 @@ export default function Footer() {
             <Col title="Resources">
               <li><button type="button" onClick={() => goTo({ section: "tour" })} className={linkCls}>Product tour</button></li>
               <li><button type="button" onClick={() => goTo({ section: "faq" })} className={linkCls}>FAQs</button></li>
-              <li><button type="button" onClick={() => goTo({ section: "pricing" })} className={linkCls}>Pricing</button></li>
+              <li><Link href="/pricing" className={linkCls}>Pricing</Link></li>
             </Col>
             <Col title="Get started">
               <li><button type="button" onClick={() => openDemo("footer-links")} className={linkCls}>Talk to sales</button></li>
@@ -67,7 +67,7 @@ export default function Footer() {
         <div className="mt-14 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>&copy; {new Date().getFullYear()} Synture Solutions. All rights reserved.</p>
           <a href={`https://youtu.be/${YOUTUBE_ID}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors">
-            <IconVideo className="h-5 w-5" /> Watch WorkAxis on YouTube
+            <IconVideo className="h-5 w-5" /> Watch HR Apna on YouTube
           </a>
         </div>
       </div>

@@ -55,3 +55,9 @@ scratch/
 scratch_*
 .gemini/
 artifacts/
+
+# One-off scripts at the project root (keep reusable ones in scripts/)
+/*.js
+
+# Windows folder settings
+desktop.ini

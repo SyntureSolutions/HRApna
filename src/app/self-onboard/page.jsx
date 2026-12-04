@@ -401,8 +401,8 @@ export default function SelfOnboardingPage() {
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 flex items-center justify-center shrink-0">
               <img
-                src="/WorkAxis-logo.png"
-                alt="WorkAxis Logo"
+                src="/brand/hrapna-icon.png"
+                alt="HR Apna Logo"
                 className="w-8 h-8 object-contain"
                 onError={(e) => {
                   e.target.onerror = null;
@@ -411,7 +411,7 @@ export default function SelfOnboardingPage() {
               />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900 text-base leading-tight">WorkAxis Employee Portal</h2>
+              <h2 className="font-bold text-slate-900 text-base leading-tight">HR Apna Employee Portal</h2>
               <p className="text-[10px] text-slate-500 font-medium">Self-Registration & Onboarding</p>
             </div>
           </div>

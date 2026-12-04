@@ -15,7 +15,7 @@ function HeroVisual({ m }) {
     return (
       <div className="relative">
         <div aria-hidden="true" className="absolute -inset-3 rounded-[28px] bg-gradient-to-br from-wa-accent/40 to-wa-primary/10 blur-xl" />
-        <div className="relative sm:h-[22rem]" role="img" aria-label={`${m.name} screen in WorkAxis`}>
+        <div className="relative sm:h-[22rem]" role="img" aria-label={`${m.name} screen in HR Apna`}>
           <ModuleMock moduleKey={m.key} />
         </div>
       </div>
@@ -31,7 +31,7 @@ function HeroVisual({ m }) {
             <Icon name={m.icon} className="h-6 w-6" />
           </span>
           <div>
-            <p className="text-xs font-semibold text-slate-400">WorkAxis</p>
+            <p className="text-xs font-semibold text-slate-400">HR Apna</p>
             <p className="font-bold">{m.name}</p>
           </div>
         </div>

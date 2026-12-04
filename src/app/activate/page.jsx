@@ -148,7 +148,7 @@ export default function ActivatePage() {
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 font-sans">
       <Toaster position="top-right" />
       <div className="mb-8 flex items-center justify-center">
-        <img src="/Workaxis-app-logo.png" alt="WorkAxis" className="h-10 w-auto object-contain" />
+        <img src="/brand/hrapna-logo.png" alt="HR Apna" className="h-10 w-auto object-contain" />
       </div>
       <Suspense fallback={<div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>}>
         <ActivateContent />

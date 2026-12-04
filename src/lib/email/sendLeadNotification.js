@@ -41,10 +41,10 @@ export async function sendLeadNotification(lead) {
     .join("");
 
   await transporter.sendMail({
-    from: process.env.SMTP_FROM || `"WorkAxis" <${process.env.SMTP_USER}>`,
+    from: process.env.SMTP_FROM || `"HR Apna" <${process.env.SMTP_USER}>`,
     to,
     replyTo: lead.email,
-    subject: `New WorkAxis demo request: ${lead.fullName} (${lead.employeeCount} employees)`,
+    subject: `New HR Apna demo request: ${lead.fullName} (${lead.employeeCount} employees)`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto">
         <div style="background:#1A0033;padding:20px 24px;border-radius:12px 12px 0 0">

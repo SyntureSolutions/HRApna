@@ -531,12 +531,12 @@ export default function DashboardLayout({ children }) {
             <div className="flex items-center gap-3 px-3 py-1.5 transition-transform hover:scale-105">
               <img
                 src="/icon.png"
-                alt="WorkAxis"
+                alt="HR Apna"
                 className="h-10 w-10 object-contain drop-shadow"
               />
               <div className="flex flex-col text-left">
                 <span className="text-2xl font-black tracking-tight text-white leading-none">
-                  WorkAxis
+                  HR Apna
                 </span>
                 <span className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-1">
                   HR & Payroll

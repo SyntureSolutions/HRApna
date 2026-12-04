@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = [
   "/activate",               // Account activation via email link
   "/unauthorized",
   "/hr-software",            // Public module marketing pages
+  "/pricing",                // Public pricing page
   "/robots.txt",
   "/sitemap.xml",
   "/api/register",

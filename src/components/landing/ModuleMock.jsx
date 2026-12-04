@@ -24,7 +24,7 @@ function Frame({ icon, title, children }) {
           <i className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
         </span>
         <span className="ml-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-          <Icon name={icon} className="h-3.5 w-3.5 text-wa-primary" /> WorkAxis · {title}
+          <Icon name={icon} className="h-3.5 w-3.5 text-wa-primary" /> HR Apna · {title}
         </span>
       </div>
       <div className="flex-1 p-4 sm:p-5 text-wa-ink overflow-hidden">{children}</div>

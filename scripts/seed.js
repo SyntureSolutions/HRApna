@@ -1,3 +1,4 @@
+require('dotenv').config();
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const path = require('path');
@@ -73,7 +74,8 @@ const Team = mongoose.models.Team || mongoose.model('Team', TeamSchema);
 const CostCenter = mongoose.models.CostCenter || mongoose.model('CostCenter', CostCenterSchema);
 const Employee = mongoose.models.Employee || mongoose.model('Employee', EmployeeSchema);
 
-const MONGODB_URI = "mongodb+srv://gaikwadsameer422_db_user:vYkPEmN1wMSaEKd9@cluster0.fqf0bni.mongodb.net/?appName=Cluster0";
+const MONGODB_URI = process.env.MONGODB_URI;
+if (!MONGODB_URI) throw new Error('MONGODB_URI is not set (add it to .env)');
 
 async function seed() {
     try {

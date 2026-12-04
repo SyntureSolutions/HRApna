@@ -169,7 +169,7 @@ export default function LeadForm({ source = "landing", idPrefix = "lead", onDone
           </button>
 
           <p className="text-[12px] leading-relaxed text-slate-500 text-center">
-            We'll only use these details to contact you about WorkAxis. Prefer to explore on your own?{" "}
+            We'll only use these details to contact you about HR Apna. Prefer to explore on your own?{" "}
             <Link href="/auth/register" className="font-semibold text-wa-primary hover:text-wa-violet">
               Start a free trial
             </Link>

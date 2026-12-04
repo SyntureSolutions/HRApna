@@ -8,8 +8,8 @@ export const YOUTUBE_ID = "P3AFeNKkCPM";
 
 export const ANNOUNCEMENTS = [
   { label: "New", text: "Employee self-onboarding is now live", cta: "Learn more", href: "/hr-software/employee-onboarding" },
-  { label: "Pricing", text: "Plans start at ₹50 per employee / month", cta: "View plans", target: { section: "pricing" } },
-  { label: "Product tour", text: "See WorkAxis in action in our product walkthrough", cta: "Watch now", target: { section: "tour" } },
+  { label: "Pricing", text: "Plans start at ₹50 per employee / month", cta: "View plans", href: "/pricing" },
+  { label: "Product tour", text: "See HR Apna in action in our product walkthrough", cta: "Watch now", target: { section: "tour" } },
 ];
 
 /* ── Modules (mega-menu + showcase + footer) ─────────────────── */
@@ -201,7 +201,7 @@ export const AUDIENCES = [
 export const SCENARIOS = [
   {
     problem: "Month-end means three days of matching attendance sheets against leave emails before payroll can start.",
-    answer: "Attendance and approved leave already sit inside WorkAxis, so the payroll run starts from reconciled data.",
+    answer: "Attendance and approved leave already sit inside HR Apna, so the payroll run starts from reconciled data.",
   },
   {
     problem: "Every payslip question lands in the HR inbox, usually on the busiest day of the month.",
@@ -253,14 +253,102 @@ export const PLANS = [
 
 export const PRICING_ASSURANCES = ["No setup fee", "Pay only for active employees", "Upgrade or change plans anytime"];
 
+/**
+ * Full feature matrix for the "Compare plans" dialog. `plans` lists which PLANS keys include the row;
+ * keep it in step with the feature lists on the plan cards above.
+ */
+const ALL = ["basic", "professional", "custom"];
+const PRO_UP = ["professional", "custom"];
+const ENT = ["custom"];
+export const PLAN_COMPARISON = [
+  {
+    group: "Core HR",
+    rows: [
+      { feature: "Employee profiles, bank & salary details", plans: ALL },
+      { feature: "Bulk employee upload from Excel", plans: ALL },
+      { feature: "Employee documents", plans: ALL },
+      { feature: "Self-onboarding with HR review", plans: ALL },
+      { feature: "Employee directory & org chart", plans: PRO_UP },
+      { feature: "Recruitment: jobs, candidates & offer letters", plans: ENT },
+      { feature: "Exit management & full-and-final settlement", plans: ENT },
+      { feature: "Asset register & assignment", plans: ENT },
+    ],
+  },
+  {
+    group: "Payroll & Compliance",
+    rows: [
+      { feature: "Batch payroll runs (preview, process, lock)", plans: ALL },
+      { feature: "PF, ESIC, Professional Tax & TDS calculation", plans: ALL },
+      { feature: "Payslip generation & download", plans: ALL },
+      { feature: "Loans & salary advances", plans: ALL },
+      { feature: "Pay register, YTD & accounting JV reports", plans: ALL },
+      { feature: "PF ECR, ESIC & PT reports", plans: ALL },
+      { feature: "Old / new tax regime & investment declarations", plans: ALL },
+      { feature: "Form 16 & Form 24Q data", plans: ALL },
+      { feature: "Reimbursement claims paid through payroll", plans: PRO_UP },
+      { feature: "Custom payroll configuration", plans: ENT },
+    ],
+  },
+  {
+    group: "Time & Attendance",
+    rows: [
+      { feature: "Web & mobile punch-in", plans: PRO_UP },
+      { feature: "Office locations & field visit tracking", plans: PRO_UP },
+      { feature: "WFH & field-duty approvals", plans: PRO_UP },
+      { feature: "Attendance rules & correction requests", plans: PRO_UP },
+      { feature: "Leave policies, balances & approvals", plans: PRO_UP },
+      { feature: "Holiday calendars", plans: PRO_UP },
+      { feature: "Shifts, rosters, overtime & comp-off", plans: PRO_UP },
+      { feature: "Projects, tasks & timesheet approvals", plans: PRO_UP },
+    ],
+  },
+  {
+    group: "Engagement & Administration",
+    rows: [
+      { feature: "Employee self-service on web & mobile", plans: ALL },
+      { feature: "Performance goals & appraisals", plans: ENT },
+      { feature: "HR helpdesk & HR handbook", plans: ENT },
+      { feature: "Advanced roles & permissions", plans: ENT },
+      { feature: "Dedicated support", plans: ENT },
+    ],
+  },
+];
+
+export const PRICING_FAQS = [
+  {
+    q: "How is pricing calculated?",
+    a: "Plans are priced per employee per month: ₹50 for Basic and ₹70 for Professional, and you pay only for active employees. Enterprise pricing depends on your headcount and the modules and customization you need.",
+  },
+  {
+    q: "Is there a setup fee?",
+    a: "No. There is no setup fee on any plan.",
+  },
+  {
+    q: "Can I change my plan later?",
+    a: "Yes. You can upgrade or change plans at any time as your team and requirements grow.",
+  },
+  {
+    q: "Which plan do I need for attendance and leave?",
+    a: "Attendance, leave, holidays, shifts, timesheets and reimbursements are included from the Professional plan upward. Basic covers payroll, payslips, statutory deductions and tax documents.",
+  },
+  {
+    q: "What does Enterprise add?",
+    a: "Everything in Professional, plus recruitment, exit management and full-and-final settlement, asset management, the HR helpdesk, advanced roles and permissions, custom payroll configuration and dedicated support.",
+  },
+  {
+    q: "Can I try HR Apna before choosing a plan?",
+    a: "Yes. Start a free trial and explore the product yourself, or book a free demo and we'll walk you through it using your own policies.",
+  },
+];
+
 /* ── FAQ ─────────────────────────────────────────────────────── */
 export const FAQS = [
   {
-    q: "Who is WorkAxis built for?",
-    a: "WorkAxis is for Indian businesses from early-stage startups to multi-branch organizations, including teams with rotating shifts and field staff. HR, payroll, attendance and employee self-service live in one system.",
+    q: "Who is HR Apna built for?",
+    a: "HR Apna is for Indian businesses from early-stage startups to multi-branch organizations, including teams with rotating shifts and field staff. HR, payroll, attendance and employee self-service live in one system.",
   },
   {
-    q: "Which statutory compliances does WorkAxis handle?",
+    q: "Which statutory compliances does HR Apna handle?",
     a: "Payroll calculates PF, ESIC, Professional Tax and TDS under both the old and new tax regimes. You can generate PF, ESIC and PT reports, Form 16 and Form 24Q data from the same payroll run.",
   },
   {
@@ -276,7 +364,7 @@ export const FAQS = [
     a: "Yes. Employee records can be bulk-uploaded from Excel, and attendance can be imported from your existing sheets or devices. Employees can also complete their own profiles through self-onboarding.",
   },
   {
-    q: "Does WorkAxis support shifts and field employees?",
+    q: "Does HR Apna support shifts and field employees?",
     a: "Yes. You can create shifts and weekly rosters and track overtime and comp-off. Field employees can check in and log visits, with field-duty and WFH approvals for managers.",
   },
   {
@@ -285,7 +373,7 @@ export const FAQS = [
   },
   {
     q: "How do I get started?",
-    a: "Book a free demo and we'll show you WorkAxis using your own policies, or start a free trial and explore the product yourself.",
+    a: "Book a free demo and we'll show you HR Apna using your own policies, or start a free trial and explore the product yourself.",
   },
 ];
 
@@ -296,8 +384,8 @@ export const SOLUTION_GROUPS = [
 ];
 
 export const RESOURCE_LINKS = [
-  { name: "Product tour", desc: "Watch WorkAxis in action", icon: "video", target: { section: "tour" } },
+  { name: "Product tour", desc: "Watch HR Apna in action", icon: "video", target: { section: "tour" } },
   { name: "FAQs", desc: "Answers to common questions", icon: "question", target: { section: "faq" } },
-  { name: "Pricing", desc: "Plans for every team size", icon: "tag", target: { section: "pricing" } },
+  { name: "Pricing", desc: "Plans for every team size", icon: "tag", target: { href: "/pricing" } },
   { name: "Talk to sales", desc: "Get a personalised walkthrough", icon: "megaphone", demo: "resources-menu" },
 ];

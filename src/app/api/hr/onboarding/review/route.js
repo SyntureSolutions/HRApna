@@ -137,14 +137,14 @@ async function reviewOnboardingRequest(req) {
       }
 
       // 5. Lookup Organization Name for branding in email
-      let orgName = "WorkAxis";
+      let orgName = "HR Apna";
       try {
         if (employee.jobDetails?.organizationId) {
           const orgDoc = await mongoose.connection.db.collection("organizations").findOne({
             _id: new mongoose.Types.ObjectId(employee.jobDetails.organizationId.toString())
           });
           if (orgDoc) {
-            orgName = orgDoc.name || orgDoc.companyName || orgDoc.orgName || "WorkAxis";
+            orgName = orgDoc.name || orgDoc.companyName || orgDoc.orgName || "HR Apna";
           }
         }
       } catch (e) {

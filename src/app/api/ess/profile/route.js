@@ -70,7 +70,7 @@ async function getMyProfile(req) {
               employeeId: userDoc.employeeId || 'N/A',
               designation: userDoc.designation || userDoc.role || 'Employee',
               department: userDoc.department || 'General',
-              organizationName: 'WorkAxis',
+              organizationName: 'HR Apna',
               status: userDoc.status || 'Active',
             }
           });
@@ -90,7 +90,7 @@ async function getMyProfile(req) {
         }
       } catch (e) { /* org lookup optional */ }
     }
-    if (!orgName) orgName = "WorkAxis";
+    if (!orgName) orgName = "HR Apna";
 
     return NextResponse.json({
       success: true,

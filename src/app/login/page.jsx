@@ -176,7 +176,7 @@ const LoginPage = () => {
           <div className="flex items-center justify-between mb-8">
             {/* Brand / Logo */}
             <Link href="/" className="hover:opacity-90 transition-opacity">
-              <img src="/Workaxis-app-logo.png" alt="WorkAxis" className="h-9 w-auto object-contain" />
+              <img src="/brand/hrapna-logo.png" alt="HR Apna" className="h-9 w-auto object-contain" />
             </Link>
 
             {/* Language Switcher */}
@@ -333,7 +333,7 @@ const LoginPage = () => {
           </form>
           
           <div className="mt-8 pt-6 border-t border-slate-100 flex justify-between text-xs text-slate-400">
-            <span>Copyright © 2026 WorkAxis</span>
+            <span>Copyright © 2026 HR Apna</span>
             <span className="cursor-pointer hover:text-slate-600">{t("privacyPolicy")}</span>
           </div>
         </div>

@@ -30,7 +30,7 @@ export async function GET(request) {
 
     // Create a new workbook
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'WorkAxis';
+    workbook.creator = 'HR Apna';
     workbook.created = new Date();
 
     // Helper function to create sheet from JSON array

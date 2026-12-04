@@ -93,8 +93,8 @@ const RegisterPage = () => {
           <div className="flex flex-row items-center justify-between gap-4">
             <div className="flex flex-row items-center cursor-pointer" onClick={() => router.push("/login")}>
               <img
-                src="/Workaxis-app-logo.png"
-                alt="WorkAxis"
+                src="/brand/hrapna-logo.png"
+                alt="HR Apna"
                 className="h-8 w-auto object-contain shrink-0"
               />
             </div>

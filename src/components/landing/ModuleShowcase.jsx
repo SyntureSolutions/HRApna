@@ -51,7 +51,7 @@ function Details({ m, compact = false }) {
 
 function Shot({ m }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-wa-primary via-wa-violet to-wa-deep p-4 sm:p-6" role="img" aria-label={`${m.name} screen in WorkAxis`}>
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-wa-primary via-wa-violet to-wa-deep p-4 sm:p-6" role="img" aria-label={`${m.name} screen in HR Apna`}>
       <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full border border-white/15" />
       <div aria-hidden="true" className="absolute -right-6 -top-6 h-36 w-36 rounded-full border border-white/15" />
       <div aria-hidden="true" className="absolute -left-10 -bottom-12 h-40 w-40 rounded-full bg-wa-accent/30 blur-2xl" />

@@ -9,7 +9,7 @@ import { IconQuote, IconChevronLeft, IconChevronRight, IconCheck } from "./icons
 
 /**
  * Image + slider layout (the testimonial slot). Shows common HR problems and how
- * WorkAxis handles them. Swap in real customer quotes here once you have approval to use them.
+ * HR Apna handles them. Swap in real customer quotes here once you have approval to use them.
  */
 export default function Scenarios() {
   const [[idx, dir], setState] = useState([0, 1]);
@@ -47,7 +47,7 @@ export default function Scenarios() {
         <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className="pt-6 lg:pt-0">
           <Reveal>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-wa-primary">Sounds familiar?</p>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-wa-ink">The HR headaches WorkAxis was built to remove</h2>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-wa-ink">The HR headaches HR Apna was built to remove</h2>
           </Reveal>
 
           <div className="relative mt-8 min-h-[17rem] sm:min-h-[15rem]" aria-live="polite">
@@ -72,7 +72,7 @@ export default function Scenarios() {
                     <IconCheck className="h-3.5 w-3.5" strokeWidth={3} />
                   </span>
                   <span className="text-[15px] text-slate-600">
-                    <strong className="text-wa-ink">With WorkAxis: </strong>
+                    <strong className="text-wa-ink">With HR Apna: </strong>
                     {s.answer}
                   </span>
                 </figcaption>

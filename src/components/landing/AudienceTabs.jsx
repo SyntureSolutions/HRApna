@@ -98,7 +98,7 @@ export default function AudienceTabs() {
                   <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-wa-deep/95 via-wa-deep/35 to-wa-deep/5" />
                   <div className="relative self-start flex items-center gap-2.5 rounded-full bg-wa-deep/60 backdrop-blur px-3 py-1.5 ring-1 ring-white/20">
                     <Icon name={current.icon} className="h-4 w-4 text-wa-accent" />
-                    <span className="text-sm font-semibold">WorkAxis for {current.tab}</span>
+                    <span className="text-sm font-semibold">HR Apna for {current.tab}</span>
                   </div>
                   <div className="relative">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">Modules teams like this start with</p>
@@ -120,7 +120,7 @@ export default function AudienceTabs() {
                   <span className="h-9 w-9 rounded-lg bg-white/10 ring-1 ring-white/20 flex items-center justify-center">
                     <Icon name={current.icon} className="h-5 w-5 text-wa-accent" />
                   </span>
-                  <span className="text-sm font-semibold text-white/80">WorkAxis for {current.tab}</span>
+                  <span className="text-sm font-semibold text-white/80">HR Apna for {current.tab}</span>
                 </div>
                 <div className="relative">
                   <AudienceVisual audience={current.key} />

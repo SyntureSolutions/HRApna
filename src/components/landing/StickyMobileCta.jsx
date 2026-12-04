@@ -37,7 +37,7 @@ export default function StickyMobileCta() {
         >
           <div className="flex items-center gap-3">
             <p className="flex-1 text-sm font-semibold text-wa-ink leading-tight">
-              See WorkAxis with your policies
+              See HR Apna with your policies
               <span className="block text-xs font-normal text-slate-500">Free demo · no credit card</span>
             </p>
             <button type="button" onClick={() => openDemo("sticky-mobile")} className="h-11 px-5 rounded-lg bg-wa-primary text-white text-sm font-semibold shadow-md shadow-wa-primary/30">

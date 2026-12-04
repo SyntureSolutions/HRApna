@@ -2,7 +2,7 @@ import MarketingShell from "@/components/landing/MarketingShell";
 import Hero from "@/components/landing/Hero";
 import StatsStrip from "@/components/landing/StatsStrip";
 import ModuleShowcase from "@/components/landing/ModuleShowcase";
-import SelfService from "@/components/landing/SelfService";
+// import SelfService from "@/components/landing/SelfService"; // hidden for now; restore with the line in the page below
 import ValueGrid from "@/components/landing/ValueGrid";
 import AudienceTabs from "@/components/landing/AudienceTabs";
 import Scenarios from "@/components/landing/Scenarios";
@@ -13,9 +13,9 @@ import CtaBanner from "@/components/landing/CtaBanner";
 import { FAQS } from "@/components/landing/data";
 
 export const metadata = {
-  title: "WorkAxis | HR, Attendance & Payroll Software for Indian Businesses",
+  title: "HR Apna | HR, Attendance & Payroll Software for Indian Businesses",
   description:
-    "WorkAxis brings attendance, leave, payroll, PF/ESIC/PT/TDS compliance and employee self-service into one HR platform. Book a free demo.",
+    "HR Apna brings attendance, leave, payroll, PF/ESIC/PT/TDS compliance and employee self-service into one HR platform. Book a free demo.",
   alternates: { canonical: "/" },
 };
 
@@ -35,7 +35,7 @@ export default function LandingPage() {
       <Hero />
       <StatsStrip />
       <ModuleShowcase />
-      <SelfService />
+      {/* <SelfService /> */}
       <ValueGrid />
       <AudienceTabs />
       <Scenarios />

@@ -1,5 +1,5 @@
 /**
- * WorkAxis custom icon set for the landing page.
+ * HR Apna custom icon set for the landing page.
  * 24px grid, 1.75 rounded stroke, with a soft duotone fill layer (`<Tone>`).
  */
 
