@@ -14,13 +14,13 @@ const roboto = Roboto({
 });
 
 export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://workaxis.in'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://hrapna.com'),
   title: 'HR Apna | Enterprise HRMS',
   description: 'HR Apna - Efficient HR and Operations Management. Streamline your payroll, attendance, and HR operations.',
   openGraph: {
     title: 'HR Apna | Enterprise HRMS',
     description: 'HR Apna - Efficient HR and Operations Management.',
-    url: 'https://workaxis.in',
+    url: 'https://hrapna.com',
     siteName: 'HR Apna',
     images: [
       {

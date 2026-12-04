@@ -1,4 +1,4 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://workaxis.in";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://hrapna.com";
 
 export default function robots() {
   return {
