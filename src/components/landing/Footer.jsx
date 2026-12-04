@@ -65,7 +65,12 @@ export default function Footer() {
         </div>
 
         <div className="mt-14 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>&copy; {new Date().getFullYear()} Synture Solutions. All rights reserved.</p>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2">
+            <p>&copy; {new Date().getFullYear()} Synture Solutions. All rights reserved.</p>
+            <Link href="/privacy-policy" className="text-slate-400 hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+          </div>
           <a href={`https://youtu.be/${YOUTUBE_ID}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors">
             <IconVideo className="h-5 w-5" /> Watch HR Apna on YouTube
           </a>

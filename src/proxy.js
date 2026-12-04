@@ -12,6 +12,7 @@ const PUBLIC_ROUTES = [
   "/unauthorized",
   "/hr-software",            // Public module marketing pages
   "/pricing",                // Public pricing page
+  "/privacy-policy",         // Public privacy policy for Play Store & web
   "/robots.txt",
   "/sitemap.xml",
   "/api/register",

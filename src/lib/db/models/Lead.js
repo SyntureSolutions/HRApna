@@ -22,5 +22,5 @@ const leadSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Prevent overwrite on hot reload
-export default mongoose.models.Lead || mongoose.model("Lead", leadSchema);
+// Prevent overwrite on hot reload; keep separate from sales CRM `leads` collection
+export default mongoose.models.DemoLead || mongoose.model("DemoLead", leadSchema, "demo_leads");
