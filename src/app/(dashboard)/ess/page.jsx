@@ -751,7 +751,7 @@ function ESSDashboardContent() {
                                                     <p className="text-xs font-bold text-slate-900">{r.shiftId?.name}</p>
                                                     <p className="text-[10px] text-slate-500 font-medium">{r.shiftId?.startTime} - {r.shiftId?.endTime}</p>
                                                 </div>
-                                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: r.shiftId?.color || '#4f46e5' }} />
+                                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: r.shiftId?.color || '#7F00FF' }} />
                                             </div>
                                         ))
                                     ) : (

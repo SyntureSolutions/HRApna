@@ -396,7 +396,7 @@ export default function ESSTalentDashboard({ employeeId }) {
                         </div>
                     </div>
 
-                    <div className="bg-gradient-to-br from-[#FB9D00] to-orange-600 rounded-3xl p-8 text-white shadow-xl shadow-orange-100 group relative overflow-hidden">
+                    <div className="bg-gradient-to-br from-[#7F00FF] to-orange-600 rounded-3xl p-8 text-white shadow-xl shadow-orange-100 group relative overflow-hidden">
                         <div className="relative z-10">
                             <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center mb-6">
                                 <BookOpen className="w-6 h-6" />

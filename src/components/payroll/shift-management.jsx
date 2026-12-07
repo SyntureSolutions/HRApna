@@ -18,13 +18,13 @@ export default function ShiftManagement() {
         endTime: '18:00',
         breakDuration: 60,
         workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-        color: '#4f46e5',
+        color: '#7F00FF',
         description: '',
         isDefault: false
     });
 
     const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    const colorPresets = ['#4f46e5', '#ecc94b', '#48bb78', '#f56565', '#ed64a6', '#9f7aea', '#4299e1'];
+    const colorPresets = ['#7F00FF', '#ecc94b', '#48bb78', '#f56565', '#ed64a6', '#9f7aea', '#4299e1'];
 
     useEffect(() => {
         fetchShifts();
@@ -66,7 +66,7 @@ export default function ShiftManagement() {
                 endTime: '18:00',
                 breakDuration: 60,
                 workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-                color: '#4f46e5',
+                color: '#7F00FF',
                 description: '',
                 isDefault: false
             });

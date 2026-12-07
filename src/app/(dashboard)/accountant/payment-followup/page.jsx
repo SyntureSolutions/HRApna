@@ -71,7 +71,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
           <input
             type="text"
             placeholder="Enter rule name"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             required
@@ -81,7 +81,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Trigger Type *</label>
           <select
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.triggerType}
             onChange={(e) => setFormData({ ...formData, triggerType: e.target.value })}
             required
@@ -99,7 +99,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
           </label>
           <input
             type="number"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.triggerDays}
             onChange={(e) => setFormData({ ...formData, triggerDays: parseInt(e.target.value) || 0 })}
             required
@@ -111,7 +111,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Channel *</label>
           <select
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.channel}
             onChange={(e) => setFormData({ ...formData, channel: e.target.value })}
             required
@@ -126,7 +126,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Template</label>
           <select
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.template}
             onChange={(e) => setFormData({ ...formData, template: e.target.value })}
           >
@@ -143,7 +143,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
           <input
             type="number"
             placeholder="Enter minimum amount"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.minAmount}
             onChange={(e) => setFormData({ ...formData, minAmount: parseFloat(e.target.value) || 0 })}
             min="0"
@@ -165,7 +165,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
                     : formData.customerGroups.filter(g => g !== group);
                   setFormData({ ...formData, customerGroups: groups });
                 }}
-                className="rounded border-slate-200 text-[#FB9D00] focus:ring-[#FB9D00]"
+                className="rounded border-slate-200 text-[#7F00FF] focus:ring-[#7F00FF]"
               />
               <span className="text-sm text-slate-700">{group}</span>
             </label>
@@ -179,7 +179,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
             type="checkbox"
             checked={formData.isActive}
             onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-            className="rounded border-slate-200 text-[#FB9D00] focus:ring-[#FB9D00]"
+            className="rounded border-slate-200 text-[#7F00FF] focus:ring-[#7F00FF]"
           />
           <span className="text-sm font-medium text-slate-700">Active Rule</span>
         </label>
@@ -189,7 +189,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
             type="checkbox"
             checked={formData.escalation}
             onChange={(e) => setFormData({ ...formData, escalation: e.target.checked })}
-            className="rounded border-slate-200 text-[#FB9D00] focus:ring-[#FB9D00]"
+            className="rounded border-slate-200 text-[#7F00FF] focus:ring-[#7F00FF]"
           />
           <span className="text-sm font-medium text-slate-700">Enable Escalation</span>
         </label>
@@ -200,7 +200,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
           <label className="text-sm font-medium text-slate-700">Maximum Reminders</label>
           <input
             type="number"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.maxReminders}
             onChange={(e) => setFormData({ ...formData, maxReminders: parseInt(e.target.value) || 3 })}
             min="1"
@@ -219,7 +219,7 @@ function ReminderRuleForm({ onSave, onClose, editingRule = null }) {
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-[#FB9D00] text-white rounded-lg hover:bg-[#E68A00] transition-colors"
+          className="px-4 py-2 bg-[#7F00FF] text-white rounded-lg hover:bg-[#6A00D6] transition-colors"
         >
           {editingRule ? 'Update Rule' : 'Create Rule'}
         </button>
@@ -292,7 +292,7 @@ function CreditLimitForm({ customer, onSave, onClose }) {
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Adjustment Type *</label>
           <select
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.adjustmentType}
             onChange={(e) => setFormData({ ...formData, adjustmentType: e.target.value })}
             required
@@ -307,7 +307,7 @@ function CreditLimitForm({ customer, onSave, onClose }) {
           <label className="text-sm font-medium text-slate-700">New Credit Limit (₹) *</label>
           <input
             type="number"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.newLimit}
             onChange={(e) => setFormData({ ...formData, newLimit: parseFloat(e.target.value) || 0 })}
             required
@@ -318,7 +318,7 @@ function CreditLimitForm({ customer, onSave, onClose }) {
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Reason *</label>
           <select
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.reason}
             onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
             required
@@ -334,7 +334,7 @@ function CreditLimitForm({ customer, onSave, onClose }) {
           <label className="text-sm font-medium text-slate-700">Effective Date *</label>
           <input
             type="date"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.effectiveDate}
             onChange={(e) => setFormData({ ...formData, effectiveDate: e.target.value })}
             required
@@ -347,7 +347,7 @@ function CreditLimitForm({ customer, onSave, onClose }) {
         <textarea
           rows="3"
           placeholder="Additional notes about this adjustment..."
-          className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+          className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
           value={formData.notes}
           onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
         />
@@ -386,7 +386,7 @@ function CreditLimitForm({ customer, onSave, onClose }) {
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-[#FB9D00] text-white rounded-lg hover:bg-[#E68A00] transition-colors"
+          className="px-4 py-2 bg-[#7F00FF] text-white rounded-lg hover:bg-[#6A00D6] transition-colors"
         >
           Apply Adjustment
         </button>
@@ -705,7 +705,7 @@ export default function CreditControlPage() {
         <div className="max-w-7xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="w-11 h-11 bg-[#FB9D00] rounded-xl flex items-center justify-center shadow-sm">
+              <div className="w-11 h-11 bg-[#7F00FF] rounded-xl flex items-center justify-center shadow-sm">
                 <Shield className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -715,10 +715,10 @@ export default function CreditControlPage() {
             </div>
 
             <div className="flex items-center space-x-3">
-              <button className="p-2.5 text-slate-600 hover:text-[#FB9D00] hover:bg-[#FB9D00]/10 rounded-lg transition-colors">
+              <button className="p-2.5 text-slate-600 hover:text-[#7F00FF] hover:bg-[#7F00FF]/10 rounded-lg transition-colors">
                 <RefreshCw className="h-5 w-5" />
               </button>
-              {/* <button className="p-2.5 text-slate-600 hover:text-[#FB9D00] hover:bg-[#FB9D00]/10 rounded-lg transition-colors">
+              {/* <button className="p-2.5 text-slate-600 hover:text-[#7F00FF] hover:bg-[#7F00FF]/10 rounded-lg transition-colors">
                 <Settings className="h-5 w-5" />
               </button> */}
 
@@ -745,7 +745,7 @@ export default function CreditControlPage() {
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`flex items-center gap-2 px-3 py-4 border-b-2 font-medium text-sm transition-colors ${activeTab === tab.id
-                      ? 'border-[#FB9D00] text-[#FB9D00]'
+                      ? 'border-[#7F00FF] text-[#7F00FF]'
                       : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-200'
                       }`}
                   >
@@ -788,7 +788,7 @@ export default function CreditControlPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-slate-600 mb-1">Blocked Customers</p>
-                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                             {blockedCustomers}
                           </p>
                         </div>
@@ -806,7 +806,7 @@ export default function CreditControlPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-slate-600 mb-1">High Risk Customers</p>
-                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                             {highRiskCustomers}
                           </p>
                         </div>
@@ -824,7 +824,7 @@ export default function CreditControlPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-slate-600 mb-1">Total Overdue</p>
-                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                             ₹{totalOverdue.toLocaleString()}
                           </p>
                         </div>
@@ -842,7 +842,7 @@ export default function CreditControlPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-slate-600 mb-1">Pending Reminders</p>
-                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                             {pendingReminders}
                           </p>
                         </div>
@@ -856,7 +856,7 @@ export default function CreditControlPage() {
                   <div className="p-6 border-b border-slate-200">
                     <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-3">
                       <div className="w-8 h-8 bg-yellow-50 rounded-lg flex items-center justify-center border border-yellow-100">
-                        <Shield className="w-4 h-4 text-[#FB9D00]" />
+                        <Shield className="w-4 h-4 text-[#7F00FF]" />
                       </div>
                       Customer Risk Assessment
                     </h2>
@@ -901,7 +901,7 @@ export default function CreditControlPage() {
                               </button>
                               <button
                                 onClick={() => openDialog('creditAdjustment', customer)}
-                                className="px-3 py-1 bg-[#FB9D00]/10 text-[#FB9D00] rounded text-sm hover:bg-[#FB9D00]/20"
+                                className="px-3 py-1 bg-[#7F00FF]/10 text-[#7F00FF] rounded text-sm hover:bg-[#7F00FF]/20"
                               >
                                 Adjust Limit
                               </button>
@@ -929,13 +929,13 @@ export default function CreditControlPage() {
                       <input
                         type="text"
                         placeholder="Search customers..."
-                        className="pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+                        className="pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
                     </div>
                     <select
-                      className="px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+                      className="px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
                       value={filterStatus}
                       onChange={(e) => setFilterStatus(e.target.value)}
                     >
@@ -1038,7 +1038,7 @@ export default function CreditControlPage() {
                             <div className="flex space-x-2">
                               <button
                                 onClick={() => sendManualReminder(customer.id)}
-                                className="text-[#FB9D00] hover:text-[#E68A00] p-1"
+                                className="text-[#7F00FF] hover:text-[#6A00D6] p-1"
                               >
                                 <Mail className="h-4 w-4" />
                               </button>
@@ -1114,7 +1114,7 @@ export default function CreditControlPage() {
                     <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
                       <div className="p-6 border-b border-slate-200">
                         <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                          <Calendar className="w-5 h-5 text-[#FB9D00]" />
+                          <Calendar className="w-5 h-5 text-[#7F00FF]" />
                           Upcoming Reminders
                         </h2>
                       </div>
@@ -1137,7 +1137,7 @@ export default function CreditControlPage() {
                                 </div>
                                 <button
                                   onClick={() => sendManualReminder(customer.id)}
-                                  className="text-[#FB9D00] hover:text-[#E68A00] text-sm font-medium"
+                                  className="text-[#7F00FF] hover:text-[#6A00D6] text-sm font-medium"
                                 >
                                   Remind
                                 </button>
@@ -1168,7 +1168,7 @@ export default function CreditControlPage() {
                                 }
                               });
                             }}
-                            className="w-full bg-[#FB9D00] text-white py-2 rounded-lg hover:bg-[#E68A00] transition-colors text-sm"
+                            className="w-full bg-[#7F00FF] text-white py-2 rounded-lg hover:bg-[#6A00D6] transition-colors text-sm"
                           >
                             Send 3-Day Reminders
                           </button>
@@ -1230,7 +1230,7 @@ export default function CreditControlPage() {
                         }
                       });
                     }}
-                    className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+                    className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
                   >
                     <RefreshCw className="h-4 w-4" />
                     Auto-Adjust Limits
@@ -1318,7 +1318,7 @@ export default function CreditControlPage() {
                       setDialogType('reminderRule');
                       setIsDialogOpen(true);
                     }}
-                    className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#E68A00] transition-colors"
+                    className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
                   >
                     <Plus className="h-4 w-4" />
                     New Rule
@@ -1390,7 +1390,7 @@ export default function CreditControlPage() {
                                   setDialogType('reminderRule');
                                   setIsDialogOpen(true);
                                 }}
-                                className="text-[#FB9D00] hover:text-[#E68A00]"
+                                className="text-[#7F00FF] hover:text-[#6A00D6]"
                               >
                                 Edit
                               </button>

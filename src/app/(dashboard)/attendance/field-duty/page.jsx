@@ -12,7 +12,7 @@ import {
 // ─── Activity type config ────────────────────────────────────────────────────
 const ACTIVITY_TYPES = [
   { value: "duty_start", label: "🟢 Start Field Duty", color: "#10b981", bg: "#d1fae5" },
-  { value: "checkin", label: "📍 Hourly Check-in", color: "#6366f1", bg: "#e0e7ff" },
+  { value: "checkin", label: "📍 Hourly Check-in", color: "#8F2BFF", bg: "#EBDCFF" },
   { value: "visit_start", label: "🏢 Reached Client", color: "#f59e0b", bg: "#fef3c7" },
   { value: "visit_end", label: "✅ Left Client Site", color: "#3b82f6", bg: "#dbeafe" },
   { value: "duty_end", label: "🔴 End Field Duty", color: "#ef4444", bg: "#fee2e2" },
@@ -83,7 +83,7 @@ async function createGeotaggedImage(file, { latitude, longitude, clientName, loc
         ctx.fillRect(0, height - bannerHeight, width, bannerHeight);
 
         // Watermark Accent line
-        ctx.fillStyle = "#6366f1";
+        ctx.fillStyle = "#8F2BFF";
         ctx.fillRect(0, height - bannerHeight, width, 3);
 
         // Watermark Text
@@ -187,7 +187,7 @@ function LogItem({ log, index, onImageClick }) {
         {log.note && !log.discussionNotes && (
           <div style={{
             fontSize: 12, color: "#6b7280", marginTop: 4, padding: "4px 8px",
-            background: "#f8fafc", borderRadius: 6, borderLeft: "3px solid #6366f1"
+            background: "#f8fafc", borderRadius: 6, borderLeft: "3px solid #8F2BFF"
           }}>
             💬 {log.note}
           </div>
@@ -209,7 +209,7 @@ function LogItem({ log, index, onImageClick }) {
                 alt="Proof"
                 style={{ width: 22, height: 22, borderRadius: 4, objectFit: "cover" }}
               />
-              <Camera size={12} color="#6366f1" /> View Geotagged Photo
+              <Camera size={12} color="#8F2BFF" /> View Geotagged Photo
             </button>
           </div>
         )}
@@ -453,8 +453,8 @@ export default function FieldDutyPage() {
   };
 
   const getButtonConfig = () => {
-    if (status === "locating") return { text: "Getting GPS...", icon: <Loader2 size={20} className="spin" />, disabled: true, bg: "#6366f1" };
-    if (status === "submitting") return { text: "Saving & Uploading...", icon: <Loader2 size={20} className="spin" />, disabled: true, bg: "#6366f1" };
+    if (status === "locating") return { text: "Getting GPS...", icon: <Loader2 size={20} className="spin" />, disabled: true, bg: "#8F2BFF" };
+    if (status === "submitting") return { text: "Saving & Uploading...", icon: <Loader2 size={20} className="spin" />, disabled: true, bg: "#8F2BFF" };
     if (status === "success") return { text: "Location Recorded! ✓", icon: <CheckCircle2 size={20} />, disabled: true, bg: "#10b981" };
 
     const act = ACTIVITY_TYPES.find(a => a.value === selectedActivity) || ACTIVITY_TYPES[1];
@@ -466,7 +466,7 @@ export default function FieldDutyPage() {
   return (
     <div style={{
       minHeight: "100vh",
-      background: "linear-gradient(135deg, #1e1b4b 0%, #312e81 30%, #4338ca 60%, #6366f1 100%)",
+      background: "linear-gradient(135deg, #1e1b4b 0%, #420085 30%, #6A00D6 60%, #8F2BFF 100%)",
       padding: "0 0 80px 0",
       fontFamily: "'Inter', -apple-system, sans-serif"
     }}>
@@ -528,7 +528,7 @@ export default function FieldDutyPage() {
           borderBottom: "1px solid #f1f5f9", marginBottom: 16
         }}>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 28, fontWeight: 800, color: "#6366f1" }}>{todayLogs.length}</div>
+            <div style={{ fontSize: 28, fontWeight: 800, color: "#8F2BFF" }}>{todayLogs.length}</div>
             <div style={{ fontSize: 11, color: "#94a3b8" }}>Total Check-ins</div>
           </div>
           <div style={{ textAlign: "center" }}>
@@ -777,7 +777,7 @@ export default function FieldDutyPage() {
               onClick={() => setShowNoteBox(!showNoteBox)}
               style={{
                 display: "flex", alignItems: "center", gap: 6, background: "none",
-                border: "none", cursor: "pointer", color: "#6366f1",
+                border: "none", cursor: "pointer", color: "#8F2BFF",
                 fontSize: 13, fontWeight: 600, padding: 0
               }}
             >
@@ -878,7 +878,7 @@ export default function FieldDutyPage() {
             onClick={loadTodayLogs}
             style={{
               background: "none", border: "none", cursor: "pointer",
-              color: "#6366f1", display: "flex", alignItems: "center", gap: 4,
+              color: "#8F2BFF", display: "flex", alignItems: "center", gap: 4,
               fontSize: 12, fontWeight: 600
             }}
           >

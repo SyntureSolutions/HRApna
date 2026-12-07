@@ -263,7 +263,7 @@ export default function AdminTalentHub() {
                                                 </div>
                                                 <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                                                     <div
-                                                        className="bg-indigo-600 h-full rounded-full group-hover:bg-[#FB9D00] transition-all duration-700"
+                                                        className="bg-indigo-600 h-full rounded-full group-hover:bg-[#7F00FF] transition-all duration-700"
                                                         style={{ width: `${goal.progress}%` }}
                                                     ></div>
                                                 </div>

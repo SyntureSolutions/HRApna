@@ -74,7 +74,7 @@ return (
           <input
             type="text"
             placeholder="Enter rule name"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             required
@@ -85,7 +85,7 @@ return (
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Discount Type *</label>
           <select
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.type}
             onChange={(e) => setFormData({ ...formData, type: e.target.value })}
             required
@@ -105,7 +105,7 @@ return (
           <input
             type="number"
             placeholder={formData.type === 'percentage' ? 'Enter percentage' : 'Enter amount'}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.value}
             onChange={(e) => setFormData({ ...formData, value: parseFloat(e.target.value) || 0 })}
             required
@@ -120,7 +120,7 @@ return (
           <input
             type="number"
             placeholder="Enter priority (1-10)"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.priority}
             onChange={(e) => setFormData({ ...formData, priority: parseInt(e.target.value) || 1 })}
             required
@@ -135,7 +135,7 @@ return (
           <input
             type="number"
             placeholder="Enter minimum quantity"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.minQuantity}
             onChange={(e) => setFormData({ ...formData, minQuantity: parseInt(e.target.value) || 0 })}
             min="0"
@@ -148,7 +148,7 @@ return (
           <input
             type="number"
             placeholder="Enter minimum amount"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.minAmount}
             onChange={(e) => setFormData({ ...formData, minAmount: parseFloat(e.target.value) || 0 })}
             min="0"
@@ -161,7 +161,7 @@ return (
           <input
             type="number"
             placeholder="Enter maximum discount"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.maxDiscount}
             onChange={(e) => setFormData({ ...formData, maxDiscount: parseFloat(e.target.value) || 0 })}
             min="0"
@@ -173,7 +173,7 @@ return (
           <label className="text-sm font-medium text-slate-700">Valid From</label>
           <input
             type="date"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.validFrom}
             onChange={(e) => setFormData({ ...formData, validFrom: e.target.value })}
           />
@@ -184,7 +184,7 @@ return (
           <label className="text-sm font-medium text-slate-700">Valid Until</label>
           <input
             type="date"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={formData.validUntil}
             onChange={(e) => setFormData({ ...formData, validUntil: e.target.value })}
           />
@@ -206,7 +206,7 @@ return (
                     : formData.customerGroups.filter((g) => g !== group);
                   setFormData({ ...formData, customerGroups: groups });
                 }}
-                className="rounded border-slate-300 text-[#FC9C00] focus:ring-[#FC9C00]"
+                className="rounded border-slate-300 text-[#7F00FF] focus:ring-[#7F00FF]"
               />
               <span className="text-sm text-slate-700">{group}</span>
             </label>
@@ -229,7 +229,7 @@ return (
                     : formData.productCategories.filter((c) => c !== category);
                   setFormData({ ...formData, productCategories: categories });
                 }}
-                className="rounded border-slate-300 text-[#FC9C00] focus:ring-[#FC9C00]"
+                className="rounded border-slate-300 text-[#7F00FF] focus:ring-[#7F00FF]"
               />
               <span className="text-sm text-slate-700">{category}</span>
             </label>
@@ -244,7 +244,7 @@ return (
             type="checkbox"
             checked={formData.isActive}
             onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-            className="rounded border-slate-300 text-[#FC9C00] focus:ring-[#FC9C00]"
+            className="rounded border-slate-300 text-[#7F00FF] focus:ring-[#7F00FF]"
           />
           <span className="text-sm font-medium text-slate-700">Active Rule</span>
         </label>
@@ -254,7 +254,7 @@ return (
             type="checkbox"
             checked={formData.cumulative}
             onChange={(e) => setFormData({ ...formData, cumulative: e.target.checked })}
-            className="rounded border-slate-300 text-[#FC9C00] focus:ring-[#FC9C00]"
+            className="rounded border-slate-300 text-[#7F00FF] focus:ring-[#7F00FF]"
           />
           <span className="text-sm font-medium text-slate-700">Cumulative with other discounts</span>
         </label>
@@ -272,7 +272,7 @@ return (
       </button>
       <button
         type="submit"
-        className="px-4 py-2 bg-[#FC9C00] text-white rounded-lg hover:bg-[#E68A00] transition-colors font-medium"
+        className="px-4 py-2 bg-[#7F00FF] text-white rounded-lg hover:bg-[#6A00D6] transition-colors font-medium"
       >
         {editingRule ? 'Update Rule' : 'Create Rule'}
       </button>
@@ -423,7 +423,7 @@ function DiscountCalculator({ rules, products, customers, onApplyDiscount }) {
         <div>
           <label className="text-sm font-medium text-slate-700">Customer Type</label>
           <select
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
             value={calculationData.customerType}
             onChange={(e) => setCalculationData({ ...calculationData, customerType: e.target.value })}
           >
@@ -440,7 +440,7 @@ function DiscountCalculator({ rules, products, customers, onApplyDiscount }) {
             <button
               type="button"
               onClick={addItem}
-              className="flex items-center gap-1 text-[#FC9C00] hover:text-[#E68A00] text-sm"
+              className="flex items-center gap-1 text-[#7F00FF] hover:text-[#6A00D6] text-sm"
             >
               <Plus className="h-4 w-4" />
               Add Item
@@ -452,7 +452,7 @@ function DiscountCalculator({ rules, products, customers, onApplyDiscount }) {
               <div className="col-span-5">
                 <label className="text-xs text-slate-600">Product</label>
                 <select
-                  className="w-full px-2 py-1 border border-slate-300 rounded focus:ring-1 focus:ring-[#FC9C00] focus:border-[#FC9C00] text-sm"
+                  className="w-full px-2 py-1 border border-slate-300 rounded focus:ring-1 focus:ring-[#7F00FF] focus:border-[#7F00FF] text-sm"
                   value={item.productId}
                   onChange={(e) => updateItem(index, 'productId', e.target.value)}
                 >
@@ -470,7 +470,7 @@ function DiscountCalculator({ rules, products, customers, onApplyDiscount }) {
                 <input
                   type="number"
                   min="1"
-                  className="w-full px-2 py-1 border border-slate-300 rounded focus:ring-1 focus:ring-[#FC9C00] focus:border-[#FC9C00] text-sm"
+                  className="w-full px-2 py-1 border border-slate-300 rounded focus:ring-1 focus:ring-[#7F00FF] focus:border-[#7F00FF] text-sm"
                   value={item.quantity}
                   onChange={(e) => updateItem(index, 'quantity', parseInt(e.target.value) || 1)}
                 />
@@ -480,7 +480,7 @@ function DiscountCalculator({ rules, products, customers, onApplyDiscount }) {
                 <label className="text-xs text-slate-600">Price</label>
                 <input
                   type="number"
-                  className="w-full px-2 py-1 border border-slate-300 rounded focus:ring-1 focus:ring-[#FC9C00] focus:border-[#FC9C00] text-sm"
+                  className="w-full px-2 py-1 border border-slate-300 rounded focus:ring-1 focus:ring-[#7F00FF] focus:border-[#7F00FF] text-sm"
                   value={item.unitPrice}
                   onChange={(e) => updateItem(index, 'unitPrice', parseFloat(e.target.value) || 0)}
                 />
@@ -503,7 +503,7 @@ function DiscountCalculator({ rules, products, customers, onApplyDiscount }) {
 
         <button
           onClick={calculateDiscounts}
-          className="w-full bg-[#FC9C00] text-white py-2 rounded-lg hover:bg-[#E68A00] transition-colors"
+          className="w-full bg-[#7F00FF] text-white py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
         >
           Calculate Discounts
         </button>
@@ -530,7 +530,7 @@ function DiscountCalculator({ rules, products, customers, onApplyDiscount }) {
 
               <div className="flex justify-between text-lg font-semibold border-t pt-2">
                 <span className="text-slate-900">Final Amount:</span>
-                <span className="text-[#FC9C00]">₹{calculationData.finalAmount.toLocaleString()}</span>
+                <span className="text-[#7F00FF]">₹{calculationData.finalAmount.toLocaleString()}</span>
               </div>
 
               <div className="flex justify-between text-sm">
@@ -687,7 +687,7 @@ export default function DiscountManagementPage() {
         <div className="max-w-7xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="w-11 h-11 bg-[#FC9C00] rounded-xl flex items-center justify-center shadow-sm">
+              <div className="w-11 h-11 bg-[#7F00FF] rounded-xl flex items-center justify-center shadow-sm">
                 <Calculator className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -697,14 +697,14 @@ export default function DiscountManagementPage() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button className="p-2.5 text-slate-600 hover:text-[#FC9C00] hover:bg-[#FC9C00]/10 rounded-lg transition-colors">
+              <button className="p-2.5 text-slate-600 hover:text-[#7F00FF] hover:bg-[#7F00FF]/10 rounded-lg transition-colors">
                 <RefreshCw className="h-5 w-5" />
               </button>
-              {/* <button className="p-2.5 text-slate-600 hover:text-[#FC9C00] hover:bg-[#FC9C00]/10 rounded-lg transition-colors">
+              {/* <button className="p-2.5 text-slate-600 hover:text-[#7F00FF] hover:bg-[#7F00FF]/10 rounded-lg transition-colors">
                 <Settings className="h-5 w-5" />
               </button> */}
               <Link href="/export/discounts">
-                <button className="flex items-center gap-2 bg-[#FC9C00] text-white px-4 py-2 rounded-lg hover:bg-[#E68A00] transition-colors">
+                <button className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors">
                   <Download className="h-4 w-4" />
                   Export
                 </button>
@@ -714,7 +714,7 @@ export default function DiscountManagementPage() {
                   setEditingRule(null);
                   setIsDialogOpen(true);
                 }}
-                className="flex items-center gap-2 bg-[#FC9C00] text-white px-4 py-2 rounded-lg hover:bg-[#E68A00] transition-colors"
+                className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 New Discount Rule
@@ -742,7 +742,7 @@ export default function DiscountManagementPage() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`flex items-center gap-2 px-4 py-4 border-b-2 font-medium text-sm transition-colors ${
                       activeTab === tab.id
-                        ? 'border-[#FC9C00] text-[#FC9C00]'
+                        ? 'border-[#7F00FF] text-[#7F00FF]'
                         : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -762,7 +762,7 @@ export default function DiscountManagementPage() {
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
                   <div className="p-6 border-b border-slate-200">
                     <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-3">
-                      <div className="w-11 h-11 bg-[#FB9D00] hover:bg-[#e68d00] rounded-xl flex items-center justify-center shadow-sm transition-colors">
+                      <div className="w-11 h-11 bg-[#7F00FF] hover:bg-[#6A00D6] rounded-xl flex items-center justify-center shadow-sm transition-colors">
                         <DollarSign className="w-4 h-4 text-white" />
                       </div>
                       Key Performance Indicators
@@ -784,7 +784,7 @@ export default function DiscountManagementPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-slate-600 mb-1">Total Discount Given</p>
-                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FC9C00] transition-colors">
+                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                             ₹{totalDiscountGiven.toLocaleString()}
                           </p>
                         </div>
@@ -802,7 +802,7 @@ export default function DiscountManagementPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-slate-600 mb-1">Total Applications</p>
-                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FC9C00] transition-colors">
+                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                             {totalApplications}
                           </p>
                         </div>
@@ -820,7 +820,7 @@ export default function DiscountManagementPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-slate-600 mb-1">Active Rules</p>
-                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FC9C00] transition-colors">
+                          <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                             {activeRules}
                           </p>
                         </div>
@@ -880,7 +880,7 @@ export default function DiscountManagementPage() {
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
                   <div className="p-6 border-b border-slate-200">
                     <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-3">
-                      <div className="w-11 h-11 bg-[#FB9D00] hover:bg-[#e68d00] rounded-xl flex items-center justify-center shadow-sm transition-colors">
+                      <div className="w-11 h-11 bg-[#7F00FF] hover:bg-[#6A00D6] rounded-xl flex items-center justify-center shadow-sm transition-colors">
                         <Settings className="w-4 h-4 text-white" />
                       </div>
                       Discount Rules
@@ -895,14 +895,14 @@ export default function DiscountManagementPage() {
                           <input
                             type="text"
                             placeholder="Search rules..."
-                            className="pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+                            className="pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                           />
                           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
                         </div>
                         <select
-                          className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FC9C00] focus:border-[#FC9C00]"
+                          className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
                           value={filterStatus}
                           onChange={(e) => setFilterStatus(e.target.value)}
                         >
@@ -949,7 +949,7 @@ export default function DiscountManagementPage() {
                                 </div>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FC9C00]/10 text-[#FC9C00]/80">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#7F00FF]/10 text-[#7F00FF]/80">
                                   {rule.type === 'percentage' ? `${rule.value}%` : `₹${rule.value}`}
                                 </span>
                               </td>
@@ -988,7 +988,7 @@ export default function DiscountManagementPage() {
                                 <div className="flex space-x-2">
                                   <button
                                     onClick={() => handleEditRule(rule)}
-                                    className="text-[#FC9C00] hover:text-[#E68A00]"
+                                    className="text-[#7F00FF] hover:text-[#6A00D6]"
                                   >
                                     Edit
                                   </button>
@@ -1041,7 +1041,7 @@ export default function DiscountManagementPage() {
                                   {rule.minQuantity > 0 && ` • Min ${rule.minQuantity} items`}
                                 </p>
                               </div>
-                              <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-[#FC9C00]/10 text-[#FC9C00]/80">
+                              <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-[#7F00FF]/10 text-[#7F00FF]/80">
                                 P{rule.priority}
                               </span>
                             </div>
@@ -1093,7 +1093,7 @@ export default function DiscountManagementPage() {
                           </div>
                           <div className="w-full bg-slate-200 rounded-full h-2">
                             <div 
-                              className="bg-[#FC9C00] h-2 rounded-full" 
+                              className="bg-[#7F00FF] h-2 rounded-full" 
                               style={{ 
                                 width: `${(rule.applications / Math.max(...discountRules.map(r => r.applications))) * 100}%` 
                               }}

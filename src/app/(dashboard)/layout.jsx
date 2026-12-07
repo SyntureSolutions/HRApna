@@ -511,12 +511,12 @@ export default function DashboardLayout({ children }) {
 
 
   return (
-    <div className="min-h-screen bg-[#f4f7fe]">
+    <div className="min-h-screen bg-wa-mist">
       <div
         className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          } fixed inset-y-0 left-0 z-50 w-80 bg-[#7B61FF] shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-screen`}
+          } fixed inset-y-0 left-0 z-50 w-80 bg-gradient-to-b from-wa-night to-wa-deep shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-screen`}
       >
-        <div className="flex-shrink-0 px-6 py-5 bg-[#7B61FF] flex items-center justify-center">
+        <div className="flex-shrink-0 px-6 py-5 flex items-center justify-center">
           <Link
             href={
               role === 'admin' ? '/payroll/employees' :
@@ -529,16 +529,19 @@ export default function DashboardLayout({ children }) {
             className="w-full flex items-center justify-center hover:opacity-95 transition-opacity"
           >
             <div className="flex items-center gap-3 px-3 py-1.5 transition-transform hover:scale-105">
-              <img
-                src="/icon.png"
-                alt="HR Apna"
-                className="h-10 w-10 object-contain drop-shadow"
-              />
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-md">
+                <img
+                  src="/icon.png"
+                  alt="HR Apna"
+                  className="h-11 w-11 object-contain"
+                />
+              </span>
               <div className="flex flex-col text-left">
-                <span className="text-2xl font-black tracking-tight text-white leading-none">
-                  HR Apna
+                <span className="text-3xl font-black tracking-tight text-white leading-none">
+                  HR{" "}
+                  <span className="bg-gradient-to-r from-[#8B4DFF] via-[#6F6BF5] to-[#4F9BF0] bg-clip-text text-transparent">Apna</span>
                 </span>
-                <span className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-1">
+                <span className="text-[11px] font-semibold text-white/70 uppercase tracking-widest mt-1.5">
                   HR & Payroll
                 </span>
               </div>
@@ -554,7 +557,7 @@ export default function DashboardLayout({ children }) {
                   <button
                     onClick={() => toggleMenu(item.name)}
                     className={`flex items-center w-full px-4 py-3 rounded-[14px] text-sm font-semibold transition-all duration-200 group ${isParentActive(item)
-                      ? "bg-white/20 text-white shadow-sm backdrop-blur-sm"
+                      ? "bg-wa-primary text-white shadow-lg shadow-wa-primary/30"
                       : "text-white/80 hover:bg-white/10 hover:text-white"
                       }`}
                     aria-expanded={openMenu === item.name}
@@ -584,7 +587,7 @@ export default function DashboardLayout({ children }) {
                           href={child.href}
                           onClick={() => setSidebarOpen(false)}
                           className={`flex items-center px-4 py-2.5 rounded-[12px] text-sm font-semibold transition-all duration-200 group ${isActive(child.href)
-                            ? "bg-white/20 text-white shadow-sm"
+                            ? "bg-white/15 text-white shadow-sm"
                             : "text-white/70 hover:bg-white/10 hover:text-white"
                             }`}
                         >
@@ -607,7 +610,7 @@ export default function DashboardLayout({ children }) {
                   href={item.href}
                   onClick={() => setSidebarOpen(false)}
                   className={`flex items-center px-4 py-3 rounded-[14px] text-sm font-semibold transition-all duration-300 group ${isActive(item.href)
-                    ? "bg-white/20 text-white shadow-sm backdrop-blur-sm"
+                    ? "bg-wa-primary text-white shadow-lg shadow-wa-primary/30"
                     : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                 >
@@ -626,7 +629,7 @@ export default function DashboardLayout({ children }) {
           ))}
         </nav>
 
-        <div className="flex-shrink-0 p-4 bg-[#7B61FF] border-t border-white/10">
+        <div className="flex-shrink-0 p-4 border-t border-white/10">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => { logout(); router.push("/login"); }}>
               <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
@@ -645,7 +648,7 @@ export default function DashboardLayout({ children }) {
         {/* Global Toasters */}
         {/* Removed duplicate SonnerToaster as it's already in src/app/layout.js */}
         
-        <header className="sticky top-0 z-40 bg-[#f4f7fe] pt-4 px-6 pb-2">
+        <header className="sticky top-0 z-40 bg-wa-mist pt-4 px-6 pb-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <button
@@ -663,7 +666,7 @@ export default function DashboardLayout({ children }) {
                 <input 
                   type="text" 
                   placeholder="Search..." 
-                  className="pl-10 pr-4 py-2.5 w-64 rounded-full bg-white text-sm font-medium outline-none text-slate-600 placeholder:text-slate-400 shadow-sm border border-slate-100 focus:ring-2 focus:ring-[#7B61FF]/20"
+                  className="pl-10 pr-4 py-2.5 w-64 rounded-full bg-white text-sm font-medium outline-none text-slate-600 placeholder:text-slate-400 shadow-sm border border-slate-100 focus:ring-2 focus:ring-wa-primary/20"
                 />
               </div>
                 <DropdownMenu>
@@ -696,7 +699,7 @@ export default function DashboardLayout({ children }) {
               <div className="flex items-center space-x-3 pl-4 border-l border-slate-200">
                 <DropdownMenu>
                   <DropdownMenuTrigger className="flex items-center space-x-3 outline-none group cursor-pointer hover:opacity-80 transition-opacity">
-                    <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-[#7B61FF] font-bold shadow-sm">
+                    <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-wa-primary font-bold shadow-sm">
                       <User className="w-5 h-5" />
                     </div>
                     <div className="text-left hidden sm:block">
@@ -732,7 +735,7 @@ export default function DashboardLayout({ children }) {
               </div>
             </div>
         </header>
-        <main className="bg-[#f4f7fe] min-h-[calc(100vh-80px)] p-6">{children}</main>
+        <main className="bg-wa-mist min-h-[calc(100vh-80px)] p-6">{children}</main>
       </div>
 
       {sidebarOpen && (

@@ -124,7 +124,7 @@ export default function MyPayslipPage() {
       labels: [t("takeHome"), t("deductions")],
       datasets: [{
         data: [latestPayslip.netSalary, latestPayslip.totalDeductions],
-        backgroundColor: ['#4f46e5', '#f43f5e'],
+        backgroundColor: ['#7F00FF', '#f43f5e'],
         hoverOffset: 10,
         borderWidth: 0,
         spacing: 5,

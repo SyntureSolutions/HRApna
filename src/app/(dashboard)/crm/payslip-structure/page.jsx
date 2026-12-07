@@ -157,8 +157,8 @@ const PayslipTemplate = () => {
       { name: "Working Days", enabled: true },
     ],
     styling: {
-      primaryColor: "#6366f1",
-      secondaryColor: "#eef2ff",
+      primaryColor: "#8F2BFF",
+      secondaryColor: "#F5EEFF",
       fontFamily: "Inter",
       showWatermark: true,
       showOrganizationLogo: true,

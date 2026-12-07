@@ -189,7 +189,7 @@ function NewCustomerForm({ onClose }) {
         </button>
         <button
           type="submit"
-         className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+         className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
         >
           Create Customer
         </button>
@@ -306,7 +306,7 @@ function ReturnGoodsForm({ customers, onSubmit, onClose }) {
         </button>
         <button
           type="submit"
-         className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+         className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
          > Process Return
         </button>
       </div>
@@ -467,7 +467,7 @@ function PDCEntryForm({ customers, onSubmit, onClose }) {
           className={`px-4 py-2 text-white rounded-lg transition-colors ${
             creditCheck && !creditCheck.isValid
               ? 'bg-slate-400 cursor-not-allowed'
-              : 'bg-[#FB9D00]  hover:bg-[#e68d00] '
+              : 'bg-[#7F00FF]  hover:bg-[#6A00D6] '
           }`}
         >
                
@@ -613,7 +613,7 @@ function ReceiptEntryForm({ customers, onSubmit, onClose, validateReceipt }) {
         </button>
         <button
           type="submit"
-         className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+         className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
         >
           Add Receipt
         </button>
@@ -738,7 +738,7 @@ function TDSReceiptForm({ customers, onSubmit, onClose }) {
         </button>
         <button
           type="submit"
-         className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+         className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
         >
           Add TDS Receipt
         </button>
@@ -851,7 +851,7 @@ function CollectionEntryForm({ customers, onSubmit, onClose }) {
         </button>
         <button
           type="submit"
-         className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+         className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
         >
           Add Collection
         </button>
@@ -1532,7 +1532,7 @@ export default function CreditManagementPage() {
         <div className="max-w-7xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-             <div className="w-11 h-11 bg-[#FB9D00] rounded-xl flex items-center justify-center shadow-sm">
+             <div className="w-11 h-11 bg-[#7F00FF] rounded-xl flex items-center justify-center shadow-sm">
   <CreditCard className="w-6 h-6 text-white" />
 </div>
 
@@ -1550,7 +1550,7 @@ export default function CreditManagementPage() {
                 <Settings className="h-5 w-5" />
               </button> */}
               <Link href="/export/credit-report">
-                <button className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors">
+                <button className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors">
   <Download className="h-4 w-4" />
   Export
 </button>
@@ -1558,7 +1558,7 @@ export default function CreditManagementPage() {
               </Link>
               <button
                 onClick={() => openDialog('newCustomer')}
-               className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+               className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 Add New Customer
@@ -1934,14 +1934,14 @@ export default function CreditManagementPage() {
                     <div className="flex items-center justify-end gap-2 mb-6">
                       <button
                         onClick={() => openDialog('tdsReceipt')}
-                        className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+                        className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
                       >
                         <Plus className="h-4 w-4" />
                         Add TDS Receipt
                       </button>
                       <button
                         onClick={() => openDialog('receipt')}
-                       className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+                       className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
                       >
                         <Plus className="h-4 w-4" />
                         Add Receipt
@@ -2100,7 +2100,7 @@ export default function CreditManagementPage() {
                     <div className="flex items-center justify-end mb-6">
                       <button
                         onClick={() => openDialog('pdc')}
-                       className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+                       className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
                       >
                         <Plus className="h-4 w-4" />
                         Add PDC
@@ -2208,7 +2208,7 @@ export default function CreditManagementPage() {
                     <div className="flex items-center justify-end mb-6">
                       <button
                         onClick={() => openDialog('collection')}
-                      className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+                      className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
                       >
                         <Plus className="h-4 w-4" />
                         Add Collection
@@ -2352,7 +2352,7 @@ export default function CreditManagementPage() {
                     <div className="flex items-center justify-end mb-6">
                       <button
                         onClick={() => openDialog('return')}
-                       className="flex items-center gap-2 bg-[#FB9D00] text-white px-4 py-2 rounded-lg hover:bg-[#e68d00] transition-colors"
+                       className="flex items-center gap-2 bg-[#7F00FF] text-white px-4 py-2 rounded-lg hover:bg-[#6A00D6] transition-colors"
                       >
                         <Plus className="h-4 w-4" />
                         Process Return

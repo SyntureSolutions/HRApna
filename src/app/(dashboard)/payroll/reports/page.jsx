@@ -604,7 +604,7 @@ export default function PayrollReportsPage() {
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8 bg-slate-50/50 min-h-screen text-slate-800">
       {/* Top Header Card */}
-      <div className="bg-gradient-to-br from-[#4f46e5] via-[#6366f1] to-[#8b5cf6] rounded-3xl p-8 shadow-xl shadow-indigo-100/50 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6 border border-indigo-200/25">
+      <div className="bg-gradient-to-br from-[#7F00FF] via-[#8F2BFF] to-[#8b5cf6] rounded-3xl p-8 shadow-xl shadow-indigo-100/50 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6 border border-indigo-200/25">
         <div className="absolute right-0 bottom-0 top-0 opacity-10 pointer-events-none">
           <FileSpreadsheet
             size={300}

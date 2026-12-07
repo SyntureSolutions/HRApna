@@ -54,7 +54,7 @@ function AgingBucket({ title, amount, count, color, percentage, trend }) {
       </div>
       <div>
         <p className="text-sm font-medium text-slate-600 mb-1">{title}</p>
-        <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+        <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
           ₹{amount.toLocaleString()}
         </p>
         <p className="text-xs text-slate-500 mt-1">{count} invoices • {percentage}%</p>
@@ -151,7 +151,7 @@ function CreditDaysMonitor({ customers, timeRange }) {
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-600 mb-1">Average Credit Days</p>
-                <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                   {creditDaysData.overallAverage.toFixed(1)}
                 </p>
               </div>
@@ -169,7 +169,7 @@ function CreditDaysMonitor({ customers, timeRange }) {
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-600 mb-1">Industry Benchmark</p>
-                <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                   {creditDaysData.industryBenchmark}
                 </p>
               </div>
@@ -187,7 +187,7 @@ function CreditDaysMonitor({ customers, timeRange }) {
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-600 mb-1">Best Performer</p>
-                <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors truncate">
+                <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors truncate">
                   {creditDaysData.bestPerformer?.name || '-'}
                 </p>
               </div>
@@ -205,7 +205,7 @@ function CreditDaysMonitor({ customers, timeRange }) {
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-600 mb-1">Needs Improvement</p>
-                <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors truncate">
+                <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors truncate">
                   {creditDaysData.worstPerformer?.name || '-'}
                 </p>
               </div>
@@ -678,7 +678,7 @@ export default function PerformanceIndexPage() {
         <div className="max-w-7xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="w-11 h-11 bg-[#FB9D00] rounded-xl flex items-center justify-center shadow-sm">
+              <div className="w-11 h-11 bg-[#7F00FF] rounded-xl flex items-center justify-center shadow-sm">
                 <BarChart3 className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -688,10 +688,10 @@ export default function PerformanceIndexPage() {
             </div>
 
             <div className="flex items-center space-x-3">
-              <button className="p-2.5 text-slate-600 hover:text-[#FB9D00] hover:bg-[#FB9D00]/10 rounded-lg transition-colors">
+              <button className="p-2.5 text-slate-600 hover:text-[#7F00FF] hover:bg-[#7F00FF]/10 rounded-lg transition-colors">
                 <RefreshCw className="h-5 w-5" />
               </button>
-              {/* <button className="p-2.5 text-slate-600 hover:text-[#FB9D00] hover:bg-[#FB9D00]/10 rounded-lg transition-colors">
+              {/* <button className="p-2.5 text-slate-600 hover:text-[#7F00FF] hover:bg-[#7F00FF]/10 rounded-lg transition-colors">
                 <Settings className="h-5 w-5" />
               </button> */}
 
@@ -727,7 +727,7 @@ export default function PerformanceIndexPage() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-600 mb-1">Total Outstanding</p>
-                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                     ₹{totalOutstanding.toLocaleString()}
                   </p>
                 </div>
@@ -745,7 +745,7 @@ export default function PerformanceIndexPage() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-600 mb-1">Average Credit Days</p>
-                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                     {averageAging.toFixed(1)} days
                   </p>
                 </div>
@@ -763,7 +763,7 @@ export default function PerformanceIndexPage() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-600 mb-1">High Risk Accounts</p>
-                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                     {highRiskCustomers}
                   </p>
                 </div>
@@ -781,7 +781,7 @@ export default function PerformanceIndexPage() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-600 mb-1">Total Customers</p>
-                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                     {totalCustomers}
                   </p>
                 </div>
@@ -807,7 +807,7 @@ export default function PerformanceIndexPage() {
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`flex items-center gap-2 px-3 py-4 border-b-2 font-medium text-sm transition-colors ${activeTab === tab.id
-                      ? 'border-[#FB9D00] text-[#FB9D00]'
+                      ? 'border-[#7F00FF] text-[#7F00FF]'
                       : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-200'
                       }`}
                   >
@@ -829,7 +829,7 @@ export default function PerformanceIndexPage() {
                   <div className="p-6 border-b border-slate-200">
                     <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-3">
                       <div className="w-8 h-8 bg-yellow-50 rounded-lg flex items-center justify-center border border-yellow-100">
-                        <Calendar className="w-4 h-4 text-[#FB9D00]" />
+                        <Calendar className="w-4 h-4 text-[#7F00FF]" />
                       </div>
                       Aging Buckets
                     </h2>
@@ -983,13 +983,13 @@ export default function PerformanceIndexPage() {
                       <input
                         type="text"
                         placeholder="Search customers..."
-                        className="pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+                        className="pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
                     </div>
                     <select
-                      className="px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+                      className="px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
                       value={filterRisk}
                       onChange={(e) => setFilterRisk(e.target.value)}
                     >
@@ -1067,7 +1067,7 @@ export default function PerformanceIndexPage() {
                             <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                               <button
                                 onClick={() => setSelectedCustomer(customer)}
-                                className="flex items-center gap-1 text-[#FB9D00] hover:text-[#E68A00]"
+                                className="flex items-center gap-1 text-[#7F00FF] hover:text-[#6A00D6]"
                               >
                                 <Eye className="h-4 w-4" />
                                 View
@@ -1320,7 +1320,7 @@ export default function PerformanceIndexPage() {
             <div className="p-6 border-b border-slate-200">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-[#FB9D00]" />
+                  <Users className="h-5 w-5 text-[#7F00FF]" />
                   <h2 className="text-xl font-semibold text-slate-900">
                     {selectedCustomer.name} - Aging Analysis
                   </h2>

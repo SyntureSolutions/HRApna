@@ -126,7 +126,7 @@ export default function AcknowledgedCopies() {
         <div className="max-w-7xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="w-11 h-11 bg-[#FB9D00] rounded-xl flex items-center justify-center shadow-sm">
+              <div className="w-11 h-11 bg-[#7F00FF] rounded-xl flex items-center justify-center shadow-sm">
                 <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -136,10 +136,10 @@ export default function AcknowledgedCopies() {
             </div>
 
             <div className="flex items-center space-x-3">
-              <button className="p-2.5 text-slate-600 hover:text-[#FB9D00] hover:bg-[#FB9D00]/10 rounded-lg transition-colors">
+              <button className="p-2.5 text-slate-600 hover:text-[#7F00FF] hover:bg-[#7F00FF]/10 rounded-lg transition-colors">
                 <RefreshCw className="h-5 w-5" />
               </button>
-              {/* <button className="p-2.5 text-slate-600 hover:text-[#FB9D00] hover:bg-[#FB9D00]/10 rounded-lg transition-colors">
+              {/* <button className="p-2.5 text-slate-600 hover:text-[#7F00FF] hover:bg-[#7F00FF]/10 rounded-lg transition-colors">
                 <Settings className="h-5 w-5" />
               </button> */}
 
@@ -170,7 +170,7 @@ export default function AcknowledgedCopies() {
               <select
                 value={reportType}
                 onChange={(e) => setReportType(e.target.value)}
-                className="border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+                className="border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
               >
                 <option value="all">All Documents</option>
                 <option value="signed">Signed Only</option>
@@ -181,19 +181,19 @@ export default function AcknowledgedCopies() {
                 type="date"
                 value={dateRange.start}
                 onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
-                className="border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+                className="border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
               />
 
               <input
                 type="date"
                 value={dateRange.end}
                 onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
-                className="border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#FB9D00] focus:border-[#FB9D00]"
+                className="border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#7F00FF] focus:border-[#7F00FF]"
               />
 
               <button
                 onClick={generateReport}
-                className="flex items-center gap-2 px-4 py-2 bg-[#FB9D00] text-white rounded-lg hover:bg-[#E68A00] font-medium transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-[#7F00FF] text-white rounded-lg hover:bg-[#6A00D6] font-medium transition-colors"
               >
                 <Download className="h-4 w-4" />
                 Generate Report
@@ -218,7 +218,7 @@ export default function AcknowledgedCopies() {
                       }
                     }}
                     checked={selectedDocuments.length === documents.length && documents.length > 0}
-                    className="rounded border-slate-200 text-[#FB9D00] focus:ring-[#FB9D00]"
+                    className="rounded border-slate-200 text-[#7F00FF] focus:ring-[#7F00FF]"
                   />
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
@@ -249,7 +249,7 @@ export default function AcknowledgedCopies() {
                       type="checkbox"
                       checked={selectedDocuments.includes(document.id)}
                       onChange={() => toggleDocumentSelection(document.id)}
-                      className="rounded border-slate-200 text-[#FB9D00] focus:ring-[#FB9D00]"
+                      className="rounded border-slate-200 text-[#7F00FF] focus:ring-[#7F00FF]"
                     />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -284,7 +284,7 @@ export default function AcknowledgedCopies() {
                     {!document.signed ? (
                       <button
                         onClick={() => attachSignedCopies(document.id)}
-                        className="text-[#FB9D00] hover:text-[#E68A00] mr-4 text-sm font-medium"
+                        className="text-[#7F00FF] hover:text-[#6A00D6] mr-4 text-sm font-medium"
                       >
                         Attach Signed Copy
                       </button>
@@ -312,8 +312,8 @@ export default function AcknowledgedCopies() {
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
           <div className="p-6 border-b border-slate-200">
             <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-3">
-              <div className="w-8 h-8 bg-[#FB9D00]/10 rounded-lg flex items-center justify-center border border-[#FB9D00]/20">
-                <Zap className="w-4 h-4 text-[#FB9D00]" />
+              <div className="w-8 h-8 bg-[#7F00FF]/10 rounded-lg flex items-center justify-center border border-[#7F00FF]/20">
+                <Zap className="w-4 h-4 text-[#7F00FF]" />
               </div>
               Document Statistics
             </h2>
@@ -332,7 +332,7 @@ export default function AcknowledgedCopies() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-600 mb-1">Total Documents</p>
-                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                     {totalDocuments}
                   </p>
                 </div>
@@ -350,7 +350,7 @@ export default function AcknowledgedCopies() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-600 mb-1">Signed Copies</p>
-                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                     {signedDocuments}
                   </p>
                 </div>
@@ -368,7 +368,7 @@ export default function AcknowledgedCopies() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-600 mb-1">Pending</p>
-                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#FB9D00] transition-colors">
+                  <p className="text-2xl font-bold text-slate-900 group-hover:text-[#7F00FF] transition-colors">
                     {pendingDocuments}
                   </p>
                 </div>

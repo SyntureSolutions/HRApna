@@ -12,7 +12,7 @@ import {
 const ACTIVITY_CONFIG = {
   duty_start: { label: "Duty Start", color: "#10b981", bg: "#d1fae5", emoji: "🟢" },
   duty_end: { label: "Duty End", color: "#ef4444", bg: "#fee2e2", emoji: "🔴" },
-  checkin: { label: "Check-in", color: "#6366f1", bg: "#e0e7ff", emoji: "📍" },
+  checkin: { label: "Check-in", color: "#8F2BFF", bg: "#EBDCFF", emoji: "📍" },
   visit_start: { label: "Reached Client", color: "#f59e0b", bg: "#fef3c7", emoji: "🏢" },
   visit_end: { label: "Left Client", color: "#3b82f6", bg: "#dbeafe", emoji: "✅" },
   periodic_ping: { label: "Auto Ping", color: "#8b5cf6", bg: "#ede9fe", emoji: "🛰️" },
@@ -106,7 +106,7 @@ function LocationRow({ log, index, isLast, onPhotoClick }) {
         {/* Location Name & Full Address */}
         <div style={{ marginTop: 6 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: "#1e293b" }}>
-            <MapPin size={13} color="#6366f1" style={{ marginRight: 4, verticalAlign: "middle" }} />
+            <MapPin size={13} color="#8F2BFF" style={{ marginRight: 4, verticalAlign: "middle" }} />
             {log.locationName || "Location Recorded"}
           </div>
           {log.fullAddress && (
@@ -137,7 +137,7 @@ function LocationRow({ log, index, isLast, onPhotoClick }) {
           <div style={{
             marginTop: 6, fontSize: 12, color: "#6b7280",
             background: "#f8fafc", padding: "6px 10px", borderRadius: 8,
-            borderLeft: "3px solid #6366f1"
+            borderLeft: "3px solid #8F2BFF"
           }}>
             💬 {log.note}
           </div>
@@ -339,7 +339,7 @@ export default function FieldTrackingDashboard() {
   return (
     <div style={{
       minHeight: "100vh",
-      background: "radial-gradient(ellipse at top right, #eef2ff 0%, #ffffff 50%, #f8fafc 100%)",
+      background: "radial-gradient(ellipse at top right, #F5EEFF 0%, #ffffff 50%, #f8fafc 100%)",
       padding: "24px 24px 60px",
       fontFamily: "'Inter', -apple-system, sans-serif"
     }}>
@@ -354,10 +354,10 @@ export default function FieldTrackingDashboard() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
             <div style={{
-              width: 44, height: 44, borderRadius: 12, background: "#eef2ff",
+              width: 44, height: 44, borderRadius: 12, background: "#F5EEFF",
               display: "flex", alignItems: "center", justifyContent: "center"
             }}>
-              <MapPin size={22} color="#6366f1" />
+              <MapPin size={22} color="#8F2BFF" />
             </div>
             <div>
               <h1 style={{ fontSize: 22, fontWeight: 800, color: "#1e293b", margin: 0 }}>
@@ -371,7 +371,7 @@ export default function FieldTrackingDashboard() {
 
           {/* Date Picker */}
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Calendar size={16} color="#6366f1" />
+            <Calendar size={16} color="#8F2BFF" />
             <input
               type="date"
               value={selectedDate}
@@ -400,11 +400,11 @@ export default function FieldTrackingDashboard() {
         }}>
           <div style={{ padding: "16px", borderBottom: "1px solid #f1f5f9" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-              <Users size={14} color="#6366f1" />
+              <Users size={14} color="#8F2BFF" />
               <span style={{ fontSize: 12, fontWeight: 700, color: "#374151" }}>
                 FIELD EMPLOYEES ({employees.length})
               </span>
-              {loadingEmployees && <Loader2 size={12} color="#6366f1" className="spin" />}
+              {loadingEmployees && <Loader2 size={12} color="#8F2BFF" className="spin" />}
             </div>
             <div style={{ position: "relative" }}>
               <Search size={13} color="#94a3b8" style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)" }} />
@@ -441,15 +441,15 @@ export default function FieldTrackingDashboard() {
                     onClick={() => setSelectedEmployee(emp)}
                     style={{
                       width: "100%", padding: "12px 16px",
-                      background: isSelected ? "#eef2ff" : "transparent",
-                      border: "none", borderLeft: `3px solid ${isSelected ? "#6366f1" : "transparent"}`,
+                      background: isSelected ? "#F5EEFF" : "transparent",
+                      border: "none", borderLeft: `3px solid ${isSelected ? "#8F2BFF" : "transparent"}`,
                       cursor: "pointer", textAlign: "left", transition: "all 0.15s"
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <div style={{
                         width: 34, height: 34, borderRadius: "50%",
-                        background: isSelected ? "#6366f1" : "#e2e8f0",
+                        background: isSelected ? "#8F2BFF" : "#e2e8f0",
                         display: "flex", alignItems: "center", justifyContent: "center",
                         color: isSelected ? "white" : "#64748b",
                         fontSize: 12, fontWeight: 700, flexShrink: 0
@@ -457,7 +457,7 @@ export default function FieldTrackingDashboard() {
                         {fullName.charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: isSelected ? "#6366f1" : "#1e293b" }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: isSelected ? "#8F2BFF" : "#1e293b" }}>
                           {fullName}
                         </div>
                         <div style={{ fontSize: 11, color: "#94a3b8" }}>
@@ -511,7 +511,7 @@ export default function FieldTrackingDashboard() {
                     style={{
                       display: "flex", alignItems: "center", gap: 6, padding: "8px 14px",
                       borderRadius: 8, border: "1px solid #e2e8f0", background: "white",
-                      fontSize: 12, fontWeight: 600, color: "#6366f1", cursor: "pointer"
+                      fontSize: 12, fontWeight: 600, color: "#8F2BFF", cursor: "pointer"
                     }}
                   >
                     <RefreshCw size={13} className={loading ? "spin" : ""} /> Refresh
@@ -521,7 +521,7 @@ export default function FieldTrackingDashboard() {
                     disabled={!logs.length}
                     style={{
                       display: "flex", alignItems: "center", gap: 6, padding: "8px 14px",
-                      borderRadius: 8, border: "none", background: logs.length ? "#6366f1" : "#e2e8f0",
+                      borderRadius: 8, border: "none", background: logs.length ? "#8F2BFF" : "#e2e8f0",
                       fontSize: 12, fontWeight: 600, color: logs.length ? "white" : "#94a3b8",
                       cursor: logs.length ? "pointer" : "not-allowed"
                     }}
@@ -533,7 +533,7 @@ export default function FieldTrackingDashboard() {
 
               {/* Stats Row */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 16 }}>
-                <StatCard icon={<MapPin />} label="Total Check-ins" value={logs.length} color="#6366f1" />
+                <StatCard icon={<MapPin />} label="Total Check-ins" value={logs.length} color="#8F2BFF" />
                 <StatCard icon={<Clock />} label="Duty Start" value={dutyStart ? formatTime(dutyStart.recordedAt) : "—"} color="#10b981" />
                 <StatCard icon={<Clock />} label="Duty End" value={dutyEnd ? formatTime(dutyEnd.recordedAt) : "—"} color="#ef4444" />
                 <StatCard icon={<TrendingUp />} label="Client Visits" value={clientVisits} color="#f59e0b" />
@@ -708,7 +708,7 @@ export default function FieldTrackingDashboard() {
                     rel="noopener noreferrer"
                     style={{
                       display: "inline-flex", alignItems: "center", gap: 4,
-                      padding: "6px 12px", borderRadius: 8, background: "#6366f1",
+                      padding: "6px 12px", borderRadius: 8, background: "#8F2BFF",
                       color: "white", fontSize: 11, fontWeight: 700, textDecoration: "none"
                     }}
                   >
