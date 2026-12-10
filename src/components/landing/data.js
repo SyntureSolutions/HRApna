@@ -107,6 +107,20 @@ export const SHOWCASE_MODULES = [
 
 export const ALSO_INCLUDED = ["Recruitment", "Performance", "Payslips", "Tax & Form 16", "Helpdesk", "Assets", "Exit", "Timesheets", "Engagement surveys"];
 
+/* ── Clients using HR Apna (keep exact sequence) ─────────────── */
+export const CLIENTS = [
+  { name: "Ishwa Holidays", logo: "/clients/ishwa-holidays.png" },
+  { name: "Proflow Technology", logo: "/clients/proflow-technology.webp" },
+  { name: "The Visa Manager", logo: "/clients/the-visa-manager.png" },
+  { name: "Toyzwala", logo: null },
+  { name: "Ishwa Fashion", logo: "/clients/ishwa-fashion.avif" },
+  { name: "B2B Bali", logo: "/clients/b2b-bali.avif" },
+  { name: "Techryz", logo: "/clients/techryz.png" },
+  { name: "Aguatech Engineers", logo: "/clients/aguatech-engineers.png" },
+  { name: "HVAC", logo: "/clients/hvac.webp" },
+  { name: "SS Enterprise", logo: null },
+];
+
 /* ── Proof strip (facts about the product, not customer claims) ─ */
 export const STATS = [
   { value: 15, suffix: "+", label: "HR & payroll modules" },

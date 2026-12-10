@@ -72,7 +72,7 @@ export function proxy(req) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon") ||
-    pathname.match(/\.(svg|png|jpg|jpeg|gif|ico|webp|woff|woff2|ttf|css|js)$/)
+    pathname.match(/\.(svg|png|jpg|jpeg|gif|ico|webp|avif|woff|woff2|ttf|css|js)$/i)
   ) {
     return NextResponse.next();
   }

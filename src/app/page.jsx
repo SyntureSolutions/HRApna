@@ -1,5 +1,6 @@
 import MarketingShell from "@/components/landing/MarketingShell";
 import Hero from "@/components/landing/Hero";
+import TrustedClients from "@/components/landing/TrustedClients";
 import StatsStrip from "@/components/landing/StatsStrip";
 import ModuleShowcase from "@/components/landing/ModuleShowcase";
 // import SelfService from "@/components/landing/SelfService"; // hidden for now; restore with the line in the page below
@@ -33,6 +34,7 @@ export default function LandingPage() {
   return (
     <MarketingShell>
       <Hero />
+      <TrustedClients />
       <StatsStrip />
       <ModuleShowcase />
       {/* <SelfService /> */}
