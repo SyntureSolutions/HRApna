@@ -58,15 +58,16 @@ export class JournalVoucherGenerator {
       const pf = getDeduction(p, 'provident fund') || getDeduction(p, 'pf');
       const pt = getDeduction(p, 'professional tax') || getDeduction(p, 'pt');
       const tds = getDeduction(p, 'income tax') || getDeduction(p, 'tds');
-      const esic = getDeduction(p, 'esic');
+      const esic = p.esicDetails?.employeeContribution || getDeduction(p, 'esic');
       const lwf = getDeduction(p, 'lwf') || getDeduction(p, 'labour welfare');
-      
+
       totalPF += pf;
       totalPT += pt;
       totalTDS += tds;
       totalESIC += esic;
-      
-      const appliedLwf = lwf > 0 ? lwf : ((p.netSalary > 0) ? 12 : 0); // standard MLWF fallback
+
+      // Only the MLWF actually deducted on the payslip (no ₹12 fallback)
+      const appliedLwf = lwf;
       totalLWF += appliedLwf;
       
       let knownDeductions = pf + pt + tds + esic + appliedLwf;

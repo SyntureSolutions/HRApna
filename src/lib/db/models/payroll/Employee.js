@@ -397,6 +397,7 @@ const employeeSchema = new mongoose.Schema(
       payMode: { type: String, default: "Bank Transfer" },
       pfNumber: { type: String, default: "" },
       uanNumber: { type: String, default: "" },
+      esiNumber: { type: String, default: "" }, // ESIC IP Number (10 digits)
     },
 
     // Employee's Personal Payslip Structure
@@ -460,8 +461,8 @@ const employeeSchema = new mongoose.Schema(
     },
     payrollPreferences: {
       taxRegime: { type: String, enum: ["Old", "New"], default: "Old" },
-      lwfApplicable: { type: String, enum: ["yes", "no"], default: "yes" },
-      esicApplicable: { type: String, enum: ["yes", "no"], default: "yes" },
+      lwfApplicable: { type: String, enum: ["yes", "no"], default: "no" },
+      esicApplicable: { type: String, enum: ["yes", "no"], default: "no" },
     },
     attendanceApproval: {
       type: attendanceApprovalSchema,
@@ -537,7 +538,10 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
     actualParams = statutoryConfig;
     statutoryConfig = null;
   }
-  const { workingDaysInMonth = 26, presentDays = null, lopDays = 0, month = null } = actualParams || {};
+  // extraEarnings: wage items for the month (e.g. overtime) that count towards gross, ESIC and PT.
+  // rules: company PF / ESIC / MLWF rules from Payroll Settings (StatutoryCalculator.rulesFromConfig)
+  const { workingDaysInMonth = 26, presentDays = null, lopDays = 0, month = null, extraEarnings = [], rules: rulesParam = null } = actualParams || {};
+  const rules = rulesParam || StatutoryCalculator.rulesFromConfig(null);
 
   const structure = this.payslipStructure;
   if (!structure) {
@@ -570,6 +574,19 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
       };
     });
 
+  (extraEarnings || [])
+    .filter(x => x && x.amount > 0)
+    .forEach(x => {
+      calculatedEarnings.push({
+        name: x.name,
+        enabled: true,
+        calculationType: 'fixed',
+        calculatedAmount: Math.round(x.amount),
+        autoCalculated: true,
+        isOvertime: !!x.isOvertime,
+      });
+    });
+
   // Calculate Gross Salary (Actual Basic + Earnings)
   const grossSalary = basicSalary + calculatedEarnings.reduce((sum, e) => sum + e.calculatedAmount, 0);
 
@@ -582,11 +599,17 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
     .filter(d => d.enabled)
     .filter(d => {
       // Suppress manual entries that will be auto-calculated later
-      const n = (d.name || '').toLowerCase();
-      // If we are auto-calculating, ignore these generic manual ones to prevent double-deduction.
-      if (this.pfApplicable === 'yes' && (n.includes('provident fund') || n === 'pf')) return false;
-      if (this.esicApplicable === 'yes' && n === 'esic') return false;
-      if (n.includes('professional tax') || n === 'pt') return false; 
+      const n = (d.name || '').toLowerCase().trim();
+      // Statutory and employer-side items are only ever auto-calculated below.
+      // Old manual rows in the salary structure (e.g. "Employee State Insurance (ESIC)",
+      // "ESIC - Employer 3.25%", "Income Tax 10%", "MLWF") must never be deducted again.
+      if (n.includes('employer')) return false;
+      if (n === 'pf' || n.includes('provident fund') || /\bepf\b/.test(n)) return false;
+      if (/\besic?\b/.test(n) || n.includes('state insurance')) return false;
+      if (n === 'pt' || n.includes('professional tax') || n.includes('ptrc')) return false;
+      if (/\bm?lwf\b/.test(n) || n.includes('labour welfare') || n.includes('labor welfare')) return false;
+      if (/\btds\b/.test(n) || n.includes('income tax')) return false;
+      if (n.includes('gratuity')) return false;
       return true;
     })
     .map(deduction => {
@@ -606,32 +629,56 @@ employeeSchema.methods.calculateSalaryComponents = function (statutoryConfig = n
   // ========== AUTO-CALCULATED STATUTORY DEDUCTIONS (India Compliance) ==========
 
   // 1. PF (Provident Fund) - 12% of Basic, capped at 15,000 ceiling per month *prorated*
-  if (this.pfApplicable === 'yes') {
-    // Ceiling is 15000 for a full month. If prorated, the ceiling may or may not be prorated. 
-    // Standard practice: PF is 12% of Prorated Basic (capped at 15000 standard).
-    // Or if Basic is less than 15000, 12% of actual Basic. If actual basic > 15k, max is 1800.
-    const pfWage = Math.min(basicSalary, 15000);
-    const pfEmployee = Math.round(pfWage * 0.12);
-    const pfEmployer = Math.round(pfWage * 0.13); // Includes admin charges usually
+  if (rules.pfEnabled && this.pfApplicable === 'yes') {
+    // PF wages = earned Basic + DA. Ceiling and rates come from Payroll Settings
+    // (e.g. ceiling 15,000 or 25,000, or "actual" = no ceiling).
+    const daAmount = calculatedEarnings
+      .filter(e => { const n = (e.name || '').toLowerCase().trim(); return n === 'da' || n.includes('dearness'); })
+      .reduce((sum, e) => sum + e.calculatedAmount, 0);
+    const fullPfWages = Math.round(basicSalary + daAmount);
+    const pfWages = rules.pfCalcMode === 'actual' ? fullPfWages : Math.min(fullPfWages, rules.pfWageLimit);
+    const epsWages = Math.min(pfWages, rules.epsWageLimit);
+
+    const pfEmployee = Math.round(pfWages * rules.pfEmployeeRate / 100);
+    const pfEmployer = Math.round(pfWages * rules.pfEmployerRate / 100);
+    const epsContribution = Math.min(pfEmployer, Math.round(epsWages * rules.epsRate / 100));
 
     calculatedDeductions.push({
       name: 'Provident Fund (PF)',
       calculatedAmount: pfEmployee,
       autoCalculated: true,
-      employerContribution: pfEmployer
+      employerContribution: pfEmployer,
+      pfWages,
+      epsWages,
+      epsContribution,
+      edliContribution: Math.round(Math.min(pfWages, rules.epsWageLimit) * rules.edliRate / 100),
+      adminCharges: Math.round(pfWages * rules.pfAdminRate / 100),
     });
   }
 
-  // 2. ESIC - 0.75% of Gross, only if Gross <= 21,000
-  if (this.esicApplicable === 'yes' && grossSalary <= 21000) {
-    const esicEmployee = Math.ceil(grossSalary * 0.0075);
-    const esicEmployer = Math.ceil(grossSalary * 0.0325);
+  // 2. ESIC - on gross (basic + allowances + overtime) when within the ESIC limit (default 21,000)
+  const overtimeInGross = calculatedEarnings.filter(e => e.isOvertime).reduce((s, e) => s + e.calculatedAmount, 0);
+  const esicWages = Math.round(grossSalary - (rules.esicIncludeOvertime ? 0 : overtimeInGross));
+  if (rules.esicEnabled && this.esicApplicable === 'yes' && esicWages <= rules.esicWageLimit) {
+    const esicEmployee = Math.ceil(esicWages * rules.esicEmployeeRate / 100);
+    const esicEmployer = Math.ceil(esicWages * rules.esicEmployerRate / 100);
 
     calculatedDeductions.push({
       name: 'ESIC',
       calculatedAmount: esicEmployee,
       autoCalculated: true,
-      employerContribution: esicEmployer
+      employerContribution: esicEmployer,
+      esicWages,
+    });
+  }
+
+  // 2b. MLWF - only when switched on in Payroll Settings, and only in the chosen months (e.g. June & December)
+  if (rules.lwfEnabled && month && rules.lwfMonths.includes(Number(month))) {
+    calculatedDeductions.push({
+      name: 'MLWF',
+      calculatedAmount: Math.round(rules.lwfEmployee),
+      autoCalculated: true,
+      employerContribution: Math.round(rules.lwfEmployer),
     });
   }
 

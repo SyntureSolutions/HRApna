@@ -18,7 +18,7 @@ export async function GET(request) {
       month,
       year,
       isPTApplicable: true,
-      status: { $in: ["Approved", "Disbursed", "Processed"] } 
+      status: { $in: ["Draft", "Final", "Approved", "Disbursed", "Processed", "Generated"] }
     };
 
     const payslips = await Payslip.find(query)

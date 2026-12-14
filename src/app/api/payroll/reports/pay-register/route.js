@@ -80,11 +80,13 @@ export async function GET(req) {
       totalSpecialAllowance += r.SPECIAL_ALLOW_AMT || 0;
       
       // Deductions
-      totalPf += r.TOTAL_DEDUCTIONS_AMT - r.PROFESSIONAL_TAX_AMT - r.TAX_DEDUCTION_AMT - (r.NET_PAY_AMT < 21000 ? Math.ceil(r.GROSS_INCOME_AMT * 0.0075) : 0); // Pf approximation
+      // Use the actual amounts deducted on each payslip (no guessing / hardcoded MLWF)
+      totalPf += r.PROVIDENT_FUND_AMT || 0;
       totalPt += r.PROFESSIONAL_TAX_AMT || 0;
-      totalLwf += r.NET_PAY_AMT ? 12 : 0;
+      totalLwf += r.MLWF_AMT || 0;
       totalIncomeTax += r.TAX_DEDUCTION_AMT || 0;
-      totalEsi += r.NET_PAY_AMT < 21000 ? Math.ceil(r.GROSS_INCOME_AMT * 0.0075) : 0;
+      totalEsi += r.ESIC_AMT || 0;
+      totalOtherDeduction += r.OTHER_DEDUCTIONS_AMT || 0;
     });
 
     const grossEarnings = totalBasic + totalHra + totalEdu + totalPersonal + totalStipend + totalFuel +

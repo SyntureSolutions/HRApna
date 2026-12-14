@@ -412,6 +412,7 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
       aadharNumber: "",
       pfNumber: "",
       uanNumber: "",
+      esiNumber: "",
     },
     variablePayStructure: [],
     payslipStructure: {
@@ -2922,6 +2923,19 @@ export default function EmployeeForm({ employeeData, isEdit = false }) {
                           onChange={handleChange}
                           placeholder="100000000000"
                           maxLength={12}
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="block text-sm font-semibold text-slate-700">
+                          ESIC (IP) Number
+                        </label>
+                        <input
+                          name="salaryDetails.esiNumber"
+                          value={formData.salaryDetails.esiNumber || ""}
+                          onChange={handleChange}
+                          placeholder="3100000000"
+                          maxLength={10}
                           className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
                         />
                       </div>

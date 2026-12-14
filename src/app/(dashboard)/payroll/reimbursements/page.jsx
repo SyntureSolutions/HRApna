@@ -12,6 +12,7 @@ export default function ReimbursementApprovals() {
     const [reimbursements, setReimbursements] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [actionLoading, setActionLoading] = useState(null);
+    const [statusTab, setStatusTab] = useState('Pending');
 
     useEffect(() => {
         fetchReimbursements();
@@ -20,7 +21,8 @@ export default function ReimbursementApprovals() {
     const fetchReimbursements = async () => {
         try {
             setLoading(true);
-            const res = await fetch('/api/payroll/reimbursements?status=Pending');
+            // Load every claim; the status tabs filter on the page
+            const res = await fetch('/api/payroll/reimbursements');
             const data = await res.json();
             if (data.success) {
                 setReimbursements(data.reimbursements);
@@ -62,15 +64,36 @@ export default function ReimbursementApprovals() {
         }
     };
 
-    const filtered = reimbursements.filter(r => 
-        r.employee?.personalDetails?.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        r.employee?.personalDetails?.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        r.employee?.employeeId?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const STATUS_TABS = [
+        { key: 'Pending', label: 'Pending' },
+        { key: 'Approved', label: 'Approved (to be paid)' },
+        { key: 'Processed', label: 'Paid in Payroll' },
+        { key: 'Rejected', label: 'Rejected' },
+        { key: 'All', label: 'All' },
+    ];
+    const countFor = (key) => key === 'All' ? reimbursements.length : reimbursements.filter(r => r.status === key).length;
+
+    const STATUS_BADGE = {
+        Pending: 'bg-amber-50 text-amber-700 border-amber-200',
+        Approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        Processed: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        Rejected: 'bg-rose-50 text-rose-700 border-rose-200',
+    };
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    const term = searchTerm.toLowerCase();
+    const filtered = reimbursements
+        .filter(r => statusTab === 'All' || r.status === statusTab)
+        .filter(r =>
+            !term ||
+            r.employee?.personalDetails?.firstName?.toLowerCase().includes(term) ||
+            r.employee?.personalDetails?.lastName?.toLowerCase().includes(term) ||
+            r.employee?.employeeId?.toLowerCase().includes(term)
+        );
 
     // Grouping Logic by Week
     const groupedByWeek = filtered.reduce((acc, curr) => {
-        const date = new Date(curr.date || curr.createdAt);
+        const date = new Date(curr.expenseDate || curr.createdAt);
         const weekStart = startOfWeek(date, { weekStartsOn: 1 }); // Monday start
         const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
         const weekKey = `${format(weekStart, 'MMM dd, yyyy')} - ${format(weekEnd, 'MMM dd, yyyy')}`;
@@ -113,6 +136,24 @@ export default function ReimbursementApprovals() {
                 </div>
             </div>
 
+            {/* Status tabs */}
+            <div className="flex flex-wrap gap-2 mb-6">
+                {STATUS_TABS.map(t => (
+                    <button
+                        key={t.key}
+                        onClick={() => setStatusTab(t.key)}
+                        className={`px-4 py-2 rounded-xl text-sm font-bold border transition-all ${statusTab === t.key
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+                    >
+                        {t.label}
+                        <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${statusTab === t.key ? 'bg-white/20' : 'bg-slate-100'}`}>
+                            {countFor(t.key)}
+                        </span>
+                    </button>
+                ))}
+            </div>
+
             {loading ? (
                 <div className="flex justify-center items-center py-20">
                     <Loader2 className="w-10 h-10 animate-spin text-indigo-600" />
@@ -122,8 +163,14 @@ export default function ReimbursementApprovals() {
                     <div className="w-24 h-24 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-6">
                         <CheckCircle2 className="w-12 h-12 text-indigo-300" />
                     </div>
-                    <h2 className="text-2xl font-bold text-slate-800 mb-2">You're all caught up!</h2>
-                    <p className="text-slate-500 font-medium max-w-sm mx-auto">There are no pending reimbursement requests for any week. Great job keeping the queue clean.</p>
+                    {statusTab === 'Pending' ? (
+                        <>
+                            <h2 className="text-2xl font-bold text-slate-800 mb-2">You're all caught up!</h2>
+                            <p className="text-slate-500 font-medium max-w-sm mx-auto">There are no pending reimbursement requests. See the other tabs for approved, paid and rejected claims.</p>
+                        </>
+                    ) : (
+                        <h2 className="text-2xl font-bold text-slate-800 mb-2">No claims in this list</h2>
+                    )}
                 </div>
             ) : (
                 <div className="space-y-8">
@@ -157,12 +204,21 @@ export default function ReimbursementApprovals() {
                                                 </div>
                                                 <div>
                                                     <h3 className="font-bold text-slate-900 truncate">
-                                                        {r.employee?.personalDetails?.firstName} {r.employee?.personalDetails?.lastName}
+                                                        {r.employee?.personalDetails
+                                                            ? `${r.employee.personalDetails.firstName || ''} ${r.employee.personalDetails.lastName || ''}`
+                                                            : 'Unknown employee'}
                                                     </h3>
-                                                    <p className="text-xs text-slate-500 font-medium">Emp ID: {r.employee?.employeeId}</p>
+                                                    <p className="text-xs text-slate-500 font-medium">
+                                                        {r.employee?.employeeId
+                                                            ? `Emp ID: ${r.employee.employeeId}`
+                                                            : 'Employee record not linked – cannot be paid in payroll'}
+                                                    </p>
                                                 </div>
-                                                <span className="ml-2 px-3 py-1 bg-amber-50 text-amber-600 text-xs font-black uppercase tracking-wider rounded-full border border-amber-200">
-                                                    {r.type}
+                                                <span className="ml-2 px-3 py-1 bg-slate-50 text-slate-600 text-xs font-black uppercase tracking-wider rounded-full border border-slate-200">
+                                                    {r.expenseCategory || 'Other'}
+                                                </span>
+                                                <span className={`px-3 py-1 text-xs font-black uppercase tracking-wider rounded-full border ${STATUS_BADGE[r.status] || ''}`}>
+                                                    {r.status === 'Processed' ? 'Paid' : r.status}
                                                 </span>
                                             </div>
                                             
@@ -170,23 +226,44 @@ export default function ReimbursementApprovals() {
                                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                                     <div>
                                                         <p className="text-xs text-slate-400 font-medium mb-1">Date incurred</p>
-                                                        <p className="text-sm font-semibold text-slate-700">{format(new Date(r.date || r.createdAt), 'dd MMM yyyy')}</p>
+                                                        <p className="text-sm font-semibold text-slate-700">{format(new Date(r.expenseDate || r.createdAt), 'dd MMM yyyy')}</p>
                                                     </div>
                                                     <div>
                                                         <p className="text-xs text-slate-400 font-medium mb-1">Amount</p>
-                                                        <p className="text-sm font-black text-emerald-600">₹{r.amount.toLocaleString()}</p>
+                                                        <p className="text-sm font-black text-emerald-600">₹{(r.amount || 0).toLocaleString()}</p>
                                                     </div>
                                                     <div className="col-span-2">
                                                         <p className="text-xs text-slate-400 font-medium mb-1">Description / Remarks</p>
-                                                        <p className="text-sm font-medium text-slate-700 line-clamp-1">{r.remarks || "No details provided"}</p>
+                                                        <p className="text-sm font-medium text-slate-700 line-clamp-1">{r.description || "No details provided"}</p>
                                                     </div>
                                                 </div>
+                                                {r.status !== 'Pending' && (
+                                                    <div className="mt-3 pt-3 border-t border-slate-100 text-xs font-medium text-slate-500 flex flex-wrap gap-x-6 gap-y-1">
+                                                        {r.approvedAt && (
+                                                            <span>
+                                                                {r.status === 'Rejected' ? 'Rejected' : 'Approved'} on {format(new Date(r.approvedAt), 'dd MMM yyyy')}
+                                                                {r.approvedBy?.name ? ` by ${r.approvedBy.name}` : ''}
+                                                            </span>
+                                                        )}
+                                                        {r.status === 'Processed' && r.processedInMonth && (
+                                                            <span className="text-indigo-600 font-semibold">
+                                                                Paid in {MONTHS[r.processedInMonth - 1]} {r.processedInYear} payroll
+                                                            </span>
+                                                        )}
+                                                        {r.status === 'Approved' && (
+                                                            <span className="text-emerald-600 font-semibold">Will be added to the next payroll run</span>
+                                                        )}
+                                                        {r.status === 'Rejected' && r.rejectionReason && (
+                                                            <span className="text-rose-600">Reason: {r.rejectionReason}</span>
+                                                        )}
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
 
                                         <div className="flex items-center gap-3 w-full lg:w-auto shrink-0 border-t lg:border-t-0 border-slate-100 pt-4 lg:pt-0">
-                                            {r.attachmentUrl ? (
-                                                <a href={r.attachmentUrl} target="_blank" rel="noopener noreferrer" 
+                                            {r.receiptUrl ? (
+                                                <a href={r.receiptUrl} target="_blank" rel="noopener noreferrer"
                                                    className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-indigo-600 rounded-xl font-medium transition-all shadow-sm">
                                                     <Eye className="w-4 h-4" /> View Bill
                                                 </a>
@@ -195,7 +272,8 @@ export default function ReimbursementApprovals() {
                                                     <FileText className="w-4 h-4" /> No Receipt
                                                 </span>
                                             )}
-                                            
+
+                                            {r.status === 'Pending' && (<>
                                             <button
                                                 onClick={() => handleAction(r._id, 'Approved')}
                                                 disabled={actionLoading === r._id}
@@ -213,6 +291,7 @@ export default function ReimbursementApprovals() {
                                                 <X className="w-4 h-4" />
                                                 Reject
                                             </button>
+                                            </>)}
                                         </div>
                                     </div>
                                 ))}

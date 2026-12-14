@@ -2,87 +2,19 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import Payslip from "@/lib/db/models/payroll/Payslip";
 
-// Sample fallback data for demonstration when no payroll has been run for the period
-const SAMPLE_PF_ECR_DATA = [
-  {
-    uan: "101489234011",
-    memberName: "Shubham Nagre",
-    grossWages: 15000,
-    epfWages: 15000,
-    epsWages: 15000,
-    edliWages: 15000,
-    epfContribution: 1800,
-    epsContribution: 1250,
-    epfEpsDifference: 550,
-    ncpDays: 0,
-    refundOfAdvances: 0
-  },
-  {
-    uan: "101489234012",
-    memberName: "Amit Kadam",
-    grossWages: 28000,
-    epfWages: 15000,
-    epsWages: 15000,
-    edliWages: 15000,
-    epfContribution: 1800,
-    epsContribution: 1250,
-    epfEpsDifference: 550,
-    ncpDays: 0,
-    refundOfAdvances: 0
-  },
-  {
-    uan: "101489234013",
-    memberName: "Sarthak Gaikwad",
-    grossWages: 22000,
-    epfWages: 15000,
-    epsWages: 15000,
-    edliWages: 15000,
-    epfContribution: 1800,
-    epsContribution: 1250,
-    epfEpsDifference: 550,
-    ncpDays: 1,
-    refundOfAdvances: 0
-  },
-  {
-    uan: "101489234014",
-    memberName: "Chinmay Belpatre",
-    grossWages: 18500,
-    epfWages: 15000,
-    epsWages: 15000,
-    edliWages: 15000,
-    epfContribution: 1800,
-    epsContribution: 1250,
-    epfEpsDifference: 550,
-    ncpDays: 0,
-    refundOfAdvances: 0
-  },
-  {
-    uan: "101489234015",
-    memberName: "Shivansh Kashid",
-    grossWages: 16000,
-    epfWages: 15000,
-    epsWages: 15000,
-    edliWages: 15000,
-    epfContribution: 1800,
-    epsContribution: 1250,
-    epfEpsDifference: 550,
-    ncpDays: 0,
-    refundOfAdvances: 0
-  },
-  {
-    uan: "101489234016",
-    memberName: "Priya Sharma",
-    grossWages: 24000,
-    epfWages: 15000,
-    epsWages: 15000,
-    edliWages: 15000,
-    epfContribution: 1800,
-    epsContribution: 1250,
-    epfEpsDifference: 550,
-    ncpDays: 0,
-    refundOfAdvances: 0
-  }
-];
+// Payroll runs save payslips as "Draft"; include them so reports reflect the latest run.
+const REPORT_STATUSES = ["Draft", "Final", "Approved", "Disbursed", "Processed", "Generated"];
+// Fallbacks for old payslips that did not save their wages
+const PF_WAGE_CEILING = 15000;
+const EPS_EDLI_CEILING = 25000;
+
+const findPFAmount = (payslip) => {
+  const row = (payslip.deductions || []).find(d => {
+    const t = (d.type || d.name || "").toLowerCase();
+    return t === "pf" || t.includes("provident fund") || /\bpf\b/.test(t);
+  });
+  return row?.amount || 0;
+};
 
 export async function GET(request) {
   try {
@@ -96,73 +28,63 @@ export async function GET(request) {
       return NextResponse.json({ error: "Month and year are required" }, { status: 400 });
     }
 
-    // Include Final, Approved, Generated, Disbursed, and Processed
-    let query = {
-      month,
-      year,
-      status: { $in: ["Final", "Approved", "Disbursed", "Processed", "Generated"] }
-    };
-    if (organizationId) {
-      query.organizationId = organizationId;
-    }
+    const query = { month, year, status: { $in: REPORT_STATUSES } };
+    if (organizationId) query.organizationId = organizationId;
 
     const payslips = await Payslip.find(query)
       .populate("employee", "employeeId personalDetails.firstName personalDetails.lastName salaryDetails.uanNumber statutoryDetails.uanNumber")
       .lean();
 
-    let ecrData = [];
-    if (payslips.length > 0) {
-      ecrData = payslips.map((payslip, idx) => {
+    // Only employees from whom PF was actually deducted
+    const ecrData = payslips
+      .map(payslip => {
+        const employeeContribution = findPFAmount(payslip) || payslip.pfDetails?.employeeContribution || 0;
+        if (employeeContribution <= 0) return null;
+
         const emp = payslip.employee || {};
         const personal = emp.personalDetails || {};
-        const name = `${personal.firstName || ""} ${personal.lastName || ""}`.trim() || payslip.organizationName || `Employee ${idx + 1}`;
-        const uan = payslip.pfDetails?.uanNumber || emp.salaryDetails?.uanNumber || emp.statutoryDetails?.uanNumber || `1014892340${String(idx + 1).padStart(2, "0")}`;
+        const name = `${personal.firstName || ""} ${personal.lastName || ""}`.trim() || emp.employeeId || "";
+        const uan = payslip.pfDetails?.uanNumber || emp.salaryDetails?.uanNumber || emp.statutoryDetails?.uanNumber || "";
 
-        const basic = payslip.basicSalary || 15000;
-        const epfWages = Math.min(basic, 15000);
-        const epsWages = epfWages;
-        const edliWages = epfWages;
-
-        const pfDeduction = payslip.deductions?.find(d => 
-          d.name === 'Provident Fund (PF)' || 
-          d.type === 'Provident Fund (Employee)' || 
-          d.type === 'Provident Fund (PF)' ||
-          d.type?.includes('PF')
-        )?.amount || payslip.pfDetails?.employeeContribution || Math.round(epfWages * 0.12);
-
-        const employeeContribution = pfDeduction || Math.round(epfWages * 0.12);
-        const epsContribution = Math.round(epsWages * 0.0833);
-        const employerEpfDiff = Math.max(0, employeeContribution - epsContribution);
-        const ncpDays = payslip.lopDays || payslip.unpaidLeaveDays || 0;
+        const basic = payslip.basicSalary || 0;
+        // Prefer the wages saved by the payroll run (ceiling from Payroll Settings, e.g. 25,000).
+        // Older payslips: back-calculate from the 12% deduction.
+        const epfWages = payslip.pfDetails?.pfWages || Math.round(employeeContribution / 0.12) || Math.min(basic, PF_WAGE_CEILING);
+        const epsWages = payslip.pfDetails?.epsWages || Math.min(epfWages, EPS_EDLI_CEILING);
+        const edliWages = payslip.pfDetails?.epsWages || Math.min(epfWages, EPS_EDLI_CEILING);
+        const epsContribution = payslip.pfDetails?.pensionContribution || Math.round(epsWages * 0.0833);
+        const employerShare = payslip.pfDetails?.employerContribution || employeeContribution;
+        const employerEpfDiff = Math.max(0, employerShare - epsContribution);
 
         return {
           uan,
+          employeeCode: emp.employeeId || "",
           memberName: name,
-          grossWages: payslip.grossSalary || basic,
+          grossWages: payslip.grossSalary || 0,
           epfWages,
           epsWages,
           edliWages,
           epfContribution: employeeContribution,
           epsContribution,
           epfEpsDifference: employerEpfDiff,
-          ncpDays,
-          refundOfAdvances: 0
+          ncpDays: payslip.lopDays || payslip.unpaidLeaveDays || 0,
+          refundOfAdvances: 0,
+          missingUAN: !uan,
         };
-      });
-    }
+      })
+      .filter(Boolean);
 
-    // If no real records exist for this month/year, provide realistic sample data for UI demonstration and export testing
-    if (ecrData.length === 0) {
-      return NextResponse.json({
-        success: true,
-        data: SAMPLE_PF_ECR_DATA,
-        isSample: true,
-        message: "Displaying sample PF ECR data for demonstration."
-      });
-    }
+    const hasDraft = payslips.some(p => p.status === "Draft");
 
-    return NextResponse.json({ success: true, data: ecrData, isSample: false });
-
+    return NextResponse.json({
+      success: true,
+      data: ecrData,
+      isSample: false,
+      hasDraft,
+      message: ecrData.length === 0
+        ? "No payroll run (with PF deduction) found for this month."
+        : hasDraft ? "Draft payroll – not finalised yet." : "",
+    });
   } catch (error) {
     console.error("Error generating PF ECR:", error);
     return NextResponse.json({ error: "Failed to generate PF ECR data" }, { status: 500 });

@@ -27,7 +27,7 @@ export default function MyReimbursementsPage() {
                 <p className="text-slate-500 mt-2">Manage your expense claims, upload receipts, and track approval status.</p>
             </div>
             
-            <ESSReimbursement employeeId={user?.id} />
+            <ESSReimbursement employeeId={user?.employeeRecordId || user?.id} />
         </div>
     );
 }

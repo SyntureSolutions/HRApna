@@ -2,65 +2,17 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db/connect";
 import Payslip from "@/lib/db/models/payroll/Payslip";
 
-// Sample fallback data for demonstration when no payroll has been run for the period
-// Note: ESIC coverage is for employees with gross monthly wages up to ₹21,000.
-// Employee contribution: 0.75% of wages.
-const SAMPLE_ESIC_ECR_DATA = [
-  {
-    ipNumber: "3129482011",
-    ipName: "Shubham Nagre",
-    noOfDays: 31,
-    totalWages: 15000,
-    employeeContribution: 113,
-    reasonCode: "0",
-    lastWorkingDay: ""
-  },
-  {
-    ipNumber: "3129482012",
-    ipName: "Chinmay Belpatre",
-    noOfDays: 31,
-    totalWages: 18500,
-    employeeContribution: 139,
-    reasonCode: "0",
-    lastWorkingDay: ""
-  },
-  {
-    ipNumber: "3129482013",
-    ipName: "Shivansh Kashid",
-    noOfDays: 30,
-    totalWages: 16000,
-    employeeContribution: 120,
-    reasonCode: "0",
-    lastWorkingDay: ""
-  },
-  {
-    ipNumber: "3129482014",
-    ipName: "Rajesh Patil",
-    noOfDays: 28,
-    totalWages: 14200,
-    employeeContribution: 107,
-    reasonCode: "0",
-    lastWorkingDay: ""
-  },
-  {
-    ipNumber: "3129482015",
-    ipName: "Snehal Deshmukh",
-    noOfDays: 31,
-    totalWages: 19000,
-    employeeContribution: 143,
-    reasonCode: "0",
-    lastWorkingDay: ""
-  },
-  {
-    ipNumber: "3129482016",
-    ipName: "Aniket Jadhav",
-    noOfDays: 0,
-    totalWages: 0,
-    employeeContribution: 0,
-    reasonCode: "1", // Reason code for 0 wages (e.g. Leave without pay or Resigned)
-    lastWorkingDay: "15/07/2026"
-  }
-];
+// Payroll runs save payslips as "Draft"; include them so reports reflect the latest run.
+const REPORT_STATUSES = ["Draft", "Final", "Approved", "Disbursed", "Processed", "Generated"];
+
+const findESICAmount = (payslip) => {
+  const row = (payslip.deductions || []).find(d => {
+    const t = (d.type || d.name || "").toLowerCase();
+    if (t.includes("employer")) return false;
+    return /\besic?\b/.test(t) || t.includes("state insurance");
+  });
+  return row?.amount || 0;
+};
 
 export async function GET(request) {
   try {
@@ -74,69 +26,74 @@ export async function GET(request) {
       return NextResponse.json({ error: "Month and year are required" }, { status: 400 });
     }
 
-    // Include Final, Approved, Generated, Disbursed, and Processed
-    let query = {
-      month,
-      year,
-      status: { $in: ["Final", "Approved", "Disbursed", "Processed", "Generated"] }
-    };
-    if (organizationId) {
-      query.organizationId = organizationId;
-    }
+    const query = { month, year, status: { $in: REPORT_STATUSES } };
+    if (organizationId) query.organizationId = organizationId;
 
     const payslips = await Payslip.find(query)
-      .populate("employee", "employeeId personalDetails.firstName personalDetails.lastName salaryDetails.esicNumber statutoryDetails.esicNumber")
+      .populate("employee", "employeeId personalDetails.firstName personalDetails.lastName salaryDetails.esiNumber salaryDetails.ipNumber salaryDetails.esicNumber statutoryDetails.esicNumber")
       .lean();
 
-    let ecrData = [];
-    if (payslips.length > 0) {
-      // ESIC applies to employees with gross wage <= 21,000 or with isESICApplicable
-      const esicPayslips = payslips.filter(p => p.isESICApplicable || (p.grossSalary && p.grossSalary <= 21000));
-      const targetList = esicPayslips.length > 0 ? esicPayslips : payslips;
+    // Only employees from whom ESIC was actually deducted
+    const ecrData = payslips
+      .map(payslip => {
+        const employeeContribution = findESICAmount(payslip) || payslip.esicDetails?.employeeContribution || 0;
+        if (employeeContribution <= 0) return null;
 
-      ecrData = targetList.map((payslip, idx) => {
         const emp = payslip.employee || {};
         const personal = emp.personalDetails || {};
-        const name = `${personal.firstName || ""} ${personal.lastName || ""}`.trim() || payslip.organizationName || `Employee ${idx + 1}`;
-        const ipNumber = payslip.esicDetails?.esicNumber || emp.salaryDetails?.esicNumber || emp.statutoryDetails?.esicNumber || `31294820${String(idx + 1).padStart(2, "0")}`;
+        const name = `${personal.firstName || ""} ${personal.lastName || ""}`.trim() || emp.employeeId || "";
+        const ipNumber =
+          payslip.esicDetails?.ipNumber ||
+          emp.salaryDetails?.esiNumber ||
+          emp.salaryDetails?.ipNumber ||
+          emp.salaryDetails?.esicNumber ||
+          emp.statutoryDetails?.esicNumber ||
+          "";
 
-        const esicWages = payslip.grossSalary || payslip.basicSalary || 15000;
-        const employeeContribution = payslip.deductions?.find(d => 
-          d.name === 'Employee State Insurance (ESIC)' || 
-          d.type === 'ESIC' || 
-          d.type?.includes('ESIC')
-        )?.amount || payslip.esicDetails?.employeeContribution || Math.round(esicWages * 0.0075);
-
-        const noOfDays = payslip.presentDays !== undefined ? payslip.presentDays : (payslip.workingDays || 30);
-        let reasonCode = "0";
-        if (noOfDays === 0) {
-          reasonCode = "1";
-        }
+        const totalWages = payslip.esicDetails?.esicWages || payslip.grossSalary || 0;
+        const employerContribution = payslip.esicDetails?.employerContribution || Math.ceil(totalWages * 0.0325);
+        const noOfDays = payslip.presentDays ?? payslip.workingDays ?? 0;
 
         return {
           ipNumber,
+          employeeCode: emp.employeeId || "",
           ipName: name,
           noOfDays,
-          totalWages: esicWages,
+          totalWages,
           employeeContribution,
-          reasonCode,
-          lastWorkingDay: noOfDays === 0 ? "15/07/2026" : ""
+          employerContribution,
+          totalContribution: employeeContribution + employerContribution,
+          // ESIC portal: reason code 0 = normal; 1 = on leave (0 days)
+          reasonCode: noOfDays === 0 ? "1" : "0",
+          lastWorkingDay: "",
+          missingIP: !ipNumber,
         };
-      });
-    }
+      })
+      .filter(Boolean);
 
-    // If no real records exist for this period, provide realistic sample data for UI demonstration and export
-    if (ecrData.length === 0) {
-      return NextResponse.json({
-        success: true,
-        data: SAMPLE_ESIC_ECR_DATA,
-        isSample: true,
-        message: "Displaying sample ESIC ECR data for demonstration."
-      });
-    }
+    const summary = ecrData.reduce(
+      (s, r) => ({
+        employees: s.employees + 1,
+        totalWages: s.totalWages + r.totalWages,
+        employeeContribution: s.employeeContribution + r.employeeContribution,
+        employerContribution: s.employerContribution + r.employerContribution,
+        totalContribution: s.totalContribution + r.totalContribution,
+      }),
+      { employees: 0, totalWages: 0, employeeContribution: 0, employerContribution: 0, totalContribution: 0 }
+    );
 
-    return NextResponse.json({ success: true, data: ecrData, isSample: false });
+    const hasDraft = payslips.some(p => p.status === "Draft");
 
+    return NextResponse.json({
+      success: true,
+      data: ecrData,
+      summary,
+      isSample: false,
+      hasDraft,
+      message: ecrData.length === 0
+        ? "No payroll run (with ESIC deduction) found for this month."
+        : hasDraft ? "Draft payroll – not finalised yet." : "",
+    });
   } catch (error) {
     console.error("Error generating ESIC ECR:", error);
     return NextResponse.json({ error: "Failed to generate ESIC ECR data" }, { status: 500 });

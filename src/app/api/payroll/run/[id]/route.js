@@ -4,6 +4,7 @@ import PayrollRun from '@/lib/db/models/payroll/PayrollRun';
 import Payslip from '@/lib/db/models/payroll/Payslip';
 import RetroAdjustment from '@/lib/db/models/payroll/RetroAdjustment';
 import Employee from '@/lib/db/models/payroll/Employee';
+import Reimbursement from '@/lib/db/models/payroll/Reimbursement';
 import { logActivity } from '@/lib/logger';
 import { withHR } from '@/lib/auth/withAuth';
 
@@ -109,18 +110,29 @@ async function deleteHandler(request, { params }) {
             return NextResponse.json({ error: "Cannot rollback a Locked payroll run." }, { status: 400 });
         }
 
-        // Rollback: Delete all payslips generated in this run
+        // Rollback only THIS company's draft payslips for the month (never other companies')
         await Payslip.deleteMany({
             month: run.month,
             year: run.year,
-            status: 'Draft'
+            status: 'Draft',
+            $or: [{ payrollRunId: run._id }, { organizationId: run.organizationId }]
             // Note: Only delete Drafts to avoid deleting manually finalized/legacy slips
         });
 
-        // Reset Retros to 'Pending'
+        const orgEmployeeIds = (await Employee.find(
+            { 'jobDetails.organizationId': run.organizationId }, { _id: 1 }
+        ).lean()).map(e => e._id);
+
+        // Reset this company's Retros to 'Pending'
         await RetroAdjustment.updateMany(
-            { appliedInMonth: run.month, appliedInYear: run.year },
+            { employeeId: { $in: orgEmployeeIds }, appliedInMonth: run.month, appliedInYear: run.year },
             { status: 'Pending', $unset: { appliedInMonth: 1, appliedInYear: 1 } }
+        );
+
+        // Reimbursements paid in this run go back to 'Approved' so the next run pays them
+        await Reimbursement.updateMany(
+            { employee: { $in: orgEmployeeIds }, status: 'Processed', processedInMonth: run.month, processedInYear: run.year },
+            { $set: { status: 'Approved' }, $unset: { processedInMonth: 1, processedInYear: 1 } }
         );
 
         await PayrollRun.findByIdAndDelete(id);

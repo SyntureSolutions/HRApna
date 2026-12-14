@@ -28,9 +28,10 @@ export async function PUT(request, { params }) {
       reimbursement.rejectionReason = rejectionReason;
     }
     
+    // Always record when HR acted, even if the user id is missing from the session
+    reimbursement.approvedAt = new Date();
     if (approvedBy) {
       reimbursement.approvedBy = approvedBy;
-      reimbursement.approvedAt = new Date();
     }
 
     await reimbursement.save();

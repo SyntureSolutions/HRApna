@@ -23,6 +23,90 @@ import StatutorySettings from "@/components/payroll/settings/StatutorySettings";
 import VariablePaySettings from "@/components/payroll/settings/VariablePaySettings";
 import OfficeLocationSettings from "@/components/payroll/settings/OfficeLocationSettings";
 
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const inputCls = "w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-50";
+
+const CARD_COLORS = {
+    indigo: "bg-indigo-50 text-indigo-600",
+    blue: "bg-blue-50 text-blue-600",
+    amber: "bg-amber-50 text-amber-600",
+};
+
+function RuleCard({ icon: Icon, color, title, subtitle, children }) {
+    return (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex items-center gap-3 bg-slate-50/50">
+                <div className={`p-2 rounded-lg ${CARD_COLORS[color] || CARD_COLORS.indigo}`}>
+                    <Icon className="w-5 h-5" />
+                </div>
+                <div>
+                    <h3 className="font-bold text-slate-900">{title}</h3>
+                    {subtitle && <p className="text-xs text-slate-500 font-medium">{subtitle}</p>}
+                </div>
+            </div>
+            <div className="p-6">{children}</div>
+        </div>
+    );
+}
+
+function FieldLabel({ text, hint }) {
+    return (
+        <label className="flex items-center gap-2 mb-2">
+            <span className="text-sm font-bold text-slate-700">{text}</span>
+            {hint && (
+                <span className="group relative">
+                    <Info className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 p-2 bg-slate-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                        {hint}
+                    </span>
+                </span>
+            )}
+        </label>
+    );
+}
+
+function NumberField({ label, hint, value, onChange, step = "1", disabled = false }) {
+    return (
+        <div>
+            <FieldLabel text={label} hint={hint} />
+            <input
+                type="number"
+                step={step}
+                min="0"
+                disabled={disabled}
+                value={value ?? ""}
+                onChange={(e) => onChange(e.target.value === "" ? "" : parseFloat(e.target.value))}
+                className={inputCls}
+            />
+        </div>
+    );
+}
+
+function Toggle({ checked, onChange, label, hint }) {
+    return (
+        <label className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer">
+            <input
+                type="checkbox"
+                checked={!!checked}
+                onChange={(e) => onChange(e.target.checked)}
+                className="w-4 h-4 rounded text-indigo-600"
+            />
+            <span className="flex flex-col">
+                <span className="text-sm font-bold text-slate-800">{label}</span>
+                {hint && <span className="text-[11px] text-slate-500">{hint}</span>}
+            </span>
+        </label>
+    );
+}
+
+function Example({ children }) {
+    return (
+        <div className="mt-5 rounded-xl bg-indigo-50/60 border border-indigo-100 px-4 py-3 text-xs text-indigo-800">
+            {children}
+        </div>
+    );
+}
+
 export default function ComplianceSettingsPage() {
     const [config, setConfig] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -82,7 +166,7 @@ export default function ComplianceSettingsPage() {
                 body: JSON.stringify({ ...config, company: selectedOrg })
             });
             if (!res.ok) throw new Error("Update failed");
-            toast.success("Compliance settings updated successfully");
+            toast.success("Payroll rules saved. Re-run payroll for a month to apply them.");
         } catch (error) {
             toast.error(error.message);
         } finally {
@@ -155,92 +239,130 @@ export default function ComplianceSettingsPage() {
                     <div className="col-span-12 md:col-span-9 space-y-6">
                         {activeTab === 'general' && (
                             <form onSubmit={handleSave} className="space-y-6">
-                                {/* Statutory Limits */}
-                                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                                    <div className="p-6 border-b border-slate-100 flex items-center gap-3 bg-slate-50/50">
-                                        <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
-                                            <CreditCard className="w-5 h-5" />
-                                        </div>
+                                {/* ===== PF RULES ===== */}
+                                <RuleCard icon={CreditCard} color="indigo" title="Provident Fund (PF) Rules"
+                                    subtitle="Applies to employees with 'Is PF Applicable = Yes'">
+                                    <Toggle
+                                        checked={config?.pfEnabled !== false}
+                                        onChange={(v) => setConfig({ ...config, pfEnabled: v })}
+                                        label="Enable PF deduction"
+                                        hint="Switch off to stop PF for this company"
+                                    />
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
                                         <div>
-                                            <h3 className="font-bold text-slate-900">Statutory Contribution Limits</h3>
-                                            <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Government Mandated Thresholds</p>
+                                            <FieldLabel text="PF Calculation Rule" />
+                                            <select
+                                                value={config?.pfCalcMode || 'capped'}
+                                                onChange={(e) => setConfig({ ...config, pfCalcMode: e.target.value })}
+                                                className={inputCls}
+                                            >
+                                                <option value="capped">Capped – PF on PF wages up to the ceiling</option>
+                                                <option value="actual">Actual – PF on full Basic + DA (no ceiling)</option>
+                                            </select>
                                         </div>
+                                        <NumberField
+                                            label="PF Wage Ceiling (₹)"
+                                            hint="Statutory: 15,000. Set 25,000 if your company uses the higher ceiling."
+                                            value={config?.pfWageLimit}
+                                            disabled={config?.pfCalcMode === 'actual'}
+                                            onChange={(v) => setConfig({ ...config, pfWageLimit: v })}
+                                        />
+                                        <NumberField label="Employee PF Rate (%)" value={config?.pfEmployeeRate ?? 12} step="0.01"
+                                            onChange={(v) => setConfig({ ...config, pfEmployeeRate: v })} />
+                                        <NumberField label="Employer PF Rate (%)" value={config?.pfEmployerRate ?? 12} step="0.01"
+                                            onChange={(v) => setConfig({ ...config, pfEmployerRate: v })} />
+                                        <NumberField label="EPS & EDLI Wage Ceiling (₹)" hint="Current rule: 25,000 (EPS 8.33% and EDLI 0.5% on PF wages up to this)"
+                                            value={config?.epsWageLimit ?? 25000}
+                                            onChange={(v) => setConfig({ ...config, epsWageLimit: v })} />
+                                        <NumberField label="EPS (Pension) Rate (%)" value={config?.epsRate ?? 8.33} step="0.01"
+                                            onChange={(v) => setConfig({ ...config, epsRate: v })} />
+                                        <NumberField label="EDLI Rate (%)" value={config?.edliRate ?? 0.5} step="0.01"
+                                            onChange={(v) => setConfig({ ...config, edliRate: v })} />
+                                        <NumberField label="PF Admin Charges (%)" value={config?.pfAdminRate ?? 0.5} step="0.01"
+                                            onChange={(v) => setConfig({ ...config, pfAdminRate: v })} />
                                     </div>
+                                    <Example>
+                                        {config?.pfCalcMode === 'actual'
+                                            ? <>Example: Basic ₹30,000 → PF = ₹30,000 × {config?.pfEmployeeRate ?? 12}% = <b>₹{Math.round(30000 * (config?.pfEmployeeRate ?? 12) / 100).toLocaleString()}</b></>
+                                            : <>Example: Basic ₹30,000 → PF wages ₹{Math.min(30000, config?.pfWageLimit || 15000).toLocaleString()} → PF = <b>₹{Math.round(Math.min(30000, config?.pfWageLimit || 15000) * (config?.pfEmployeeRate ?? 12) / 100).toLocaleString()}</b> (maximum PF per employee)</>}
+                                    </Example>
+                                </RuleCard>
 
-                                    <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div className="space-y-4">
-                                            <div>
-                                                <label className="flex items-center gap-2 mb-2">
-                                                    <span className="text-sm font-bold text-slate-700">PF Wage Ceiling</span>
-                                                    <div className="group relative">
-                                                        <Info className="w-3.5 h-3.5 text-slate-400" />
-                                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 bg-slate-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                                                            Standard India ceiling is ₹15,000 for EPF contributions.
-                                                        </div>
-                                                    </div>
-                                                </label>
-                                                <div className="relative">
-                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">₹</span>
-                                                    <input
-                                                        type="number"
-                                                        value={config?.pfWageLimit}
-                                                        onChange={(e) => setConfig({ ...config, pfWageLimit: parseInt(e.target.value) })}
-                                                        className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center gap-3 p-3 bg-emerald-50 border border-emerald-100 rounded-xl">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={config?.pfEnabled}
-                                                    onChange={(e) => setConfig({ ...config, pfEnabled: e.target.checked })}
-                                                    className="w-4 h-4 rounded text-emerald-600"
-                                                />
-                                                <div className="flex flex-col">
-                                                    <span className="text-sm font-bold text-emerald-900">Enable PF Calculations</span>
-                                                    <span className="text-[10px] text-emerald-700">Automatically calculate 12%/13% contributions</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-4">
-                                            <div>
-                                                <label className="flex items-center gap-2 mb-2">
-                                                    <span className="text-sm font-bold text-slate-700">ESIC Wage Threshold</span>
-                                                    <div className="group relative">
-                                                        <Info className="w-3.5 h-3.5 text-slate-400" />
-                                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 bg-slate-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                                                            ESIC applies if gross salary is less than or equal to ₹21,000.
-                                                        </div>
-                                                    </div>
-                                                </label>
-                                                <div className="relative">
-                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">₹</span>
-                                                    <input
-                                                        type="number"
-                                                        value={config?.esicWageLimit}
-                                                        onChange={(e) => setConfig({ ...config, esicWageLimit: parseInt(e.target.value) })}
-                                                        className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center gap-3 p-3 bg-slate-50 border border-blue-100 rounded-xl">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={config?.esicEnabled}
-                                                    onChange={(e) => setConfig({ ...config, esicEnabled: e.target.checked })}
-                                                    className="w-4 h-4 rounded text-blue-600"
-                                                />
-                                                <div className="flex flex-col">
-                                                    <span className="text-sm font-bold text-blue-900">Enable ESIC Calculations</span>
-                                                    <span className="text-[10px] text-blue-700">Automatically calculate 0.75%/3.25% contributions</span>
-                                                </div>
-                                            </div>
-                                        </div>
+                                {/* ===== ESIC RULES ===== */}
+                                <RuleCard icon={Shield} color="blue" title="ESIC Rules"
+                                    subtitle="Applies to employees with 'Is ESIC Applicable = Yes'">
+                                    <Toggle
+                                        checked={config?.esicEnabled !== false}
+                                        onChange={(v) => setConfig({ ...config, esicEnabled: v })}
+                                        label="Enable ESIC deduction"
+                                        hint="Switch off to stop ESIC for this company"
+                                    />
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5">
+                                        <NumberField label="ESIC Gross Limit (₹)" hint="ESIC is deducted only if gross ≤ this amount"
+                                            value={config?.esicWageLimit ?? 21000}
+                                            onChange={(v) => setConfig({ ...config, esicWageLimit: v })} />
+                                        <NumberField label="Employee Share (%)" value={config?.esicEmployeeRate ?? 0.75} step="0.01"
+                                            onChange={(v) => setConfig({ ...config, esicEmployeeRate: v })} />
+                                        <NumberField label="Employer Share (%)" value={config?.esicEmployerRate ?? 3.25} step="0.01"
+                                            onChange={(v) => setConfig({ ...config, esicEmployerRate: v })} />
                                     </div>
-                                </div>
+                                    <div className="mt-5">
+                                        <Toggle
+                                            checked={config?.esicIncludeOvertime !== false}
+                                            onChange={(v) => setConfig({ ...config, esicIncludeOvertime: v })}
+                                            label="Include overtime in ESIC gross"
+                                            hint="ESIC gross = Basic + Allowances + Overtime"
+                                        />
+                                    </div>
+                                    <Example>
+                                        Example: Gross ₹15,000 → Employee ₹{Math.ceil(15000 * (config?.esicEmployeeRate ?? 0.75) / 100).toLocaleString()} + Employer ₹{Math.ceil(15000 * (config?.esicEmployerRate ?? 3.25) / 100).toLocaleString()}.
+                                        Gross above ₹{(config?.esicWageLimit ?? 21000).toLocaleString()} → no ESIC.
+                                    </Example>
+                                </RuleCard>
+
+                                {/* ===== MLWF RULES ===== */}
+                                <RuleCard icon={Building} color="amber" title="Labour Welfare Fund (MLWF)"
+                                    subtitle="Off by default – nothing is deducted unless you switch it on">
+                                    <Toggle
+                                        checked={config?.lwfEnabled === true}
+                                        onChange={(v) => setConfig({ ...config, lwfEnabled: v })}
+                                        label="Enable MLWF deduction"
+                                        hint="Deducted from all employees of this company in the selected months"
+                                    />
+                                    {config?.lwfEnabled === true && (
+                                        <>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+                                                <NumberField label="Employee Contribution (₹)" value={config?.lwfEmployee ?? 25}
+                                                    onChange={(v) => setConfig({ ...config, lwfEmployee: v })} />
+                                                <NumberField label="Employer Contribution (₹)" value={config?.lwfEmployer ?? 75}
+                                                    onChange={(v) => setConfig({ ...config, lwfEmployer: v })} />
+                                            </div>
+                                            <div className="mt-5">
+                                                <FieldLabel text="Deduct in these months" />
+                                                <div className="flex flex-wrap gap-2">
+                                                    {MONTH_NAMES.map((m, i) => {
+                                                        const months = config?.lwfMonths?.length ? config.lwfMonths : [6, 12];
+                                                        const on = months.includes(i + 1);
+                                                        return (
+                                                            <button
+                                                                type="button"
+                                                                key={m}
+                                                                onClick={() => setConfig({
+                                                                    ...config,
+                                                                    lwfMonths: on ? months.filter(x => x !== i + 1) : [...months, i + 1].sort((a, b) => a - b)
+                                                                })}
+                                                                className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${on ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200'}`}
+                                                            >
+                                                                {m}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                                <p className="text-[11px] text-slate-400 mt-2">Maharashtra: June and December.</p>
+                                            </div>
+                                        </>
+                                    )}
+                                </RuleCard>
 
                                 {/* Regional Settings */}
                                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

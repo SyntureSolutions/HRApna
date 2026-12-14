@@ -253,7 +253,7 @@ export class PayrollProcessingEngine {
         monthlyTdsAmt = getDeductionAmt(payslip, "TDS") || getDeductionAmt(payslip, "Income Tax");
 
         // Compute tax details for report matching
-        rentPaidAmt = emp.employeeId === "EMP001" ? 15000 : 0;
+        rentPaidAmt = 0;
         salary10Amt = Math.round(basicAmt * 0.10);
         rentNet10Amt = Math.max(0, rentPaidAmt - salary10Amt);
         sal40_50Amt = Math.round(basicAmt * 0.50);
@@ -394,16 +394,19 @@ export class PayrollProcessingEngine {
         }
 
         // ESIC
-        const hasESIC = emp.payrollPreferences?.esicApplicable === "yes" && grossIncomeAmt <= 21000;
+        // Use the same flag the payroll run uses (emp.esicApplicable), not the
+        // payrollPreferences copy which defaults to "yes" for everyone.
+        const hasESIC = emp.esicApplicable === "yes" && grossIncomeAmt <= 21000;
         if (hasESIC) {
           esicAmt = Math.ceil(grossIncomeAmt * 0.0075);
         }
 
-        // LWF
-        LWFAmt = emp.payrollPreferences?.lwfApplicable === "yes" ? 12 : 0;
+        // LWF / MLWF is never auto-added here. It only appears when the payroll
+        // run actually deducted it on the saved payslip (Scenario A).
+        LWFAmt = 0;
 
         // Simple tax projection
-        rentPaidAmt = emp.employeeId === "EMP001" ? 15000 : 0;
+        rentPaidAmt = 0;
         salary10Amt = Math.round(basicAmt * 0.10);
         rentNet10Amt = Math.max(0, rentPaidAmt - salary10Amt);
         sal40_50Amt = Math.round(basicAmt * 0.50);
@@ -554,6 +557,9 @@ export class PayrollProcessingEngine {
         SALARY_BEFORE_SEC16_AMT: salaryBeforeSec16Amt,
         PROFESSIONAL_TAX_AMT: professionalTaxAmt,
         PROVIDENT_FUND_AMT: providentFundAmt,
+        ESIC_AMT: esicAmt,
+        MLWF_AMT: LWFAmt,
+        OTHER_DEDUCTIONS_AMT: Math.max(0, totalDeductionsAmt - providentFundAmt - professionalTaxAmt - esicAmt - LWFAmt - monthlyTdsAmt),
         OTHER_INCOME_AMT: otherIncomeAmt,
         INCOME_HOUSE_PROPERTY_AMT: incomeHousePropertyAmt,
         NET_INCOME_AMT: netIncomeAmt,
@@ -629,8 +635,8 @@ export class PayrollProcessingEngine {
         },
         employerContributions: {
           providentFund: Math.round(pfWage * 0.12),
-          esic: emp.payrollPreferences?.esicApplicable === "yes" && grossIncomeAmt <= 21000 ? Math.ceil(grossIncomeAmt * 0.0325) : 0,
-          lwf: emp.payrollPreferences?.lwfApplicable === "yes" ? 36 : 0,
+          esic: esicAmt > 0 ? (payslip?.esicDetails?.employerContribution || Math.ceil(grossIncomeAmt * 0.0325)) : 0,
+          lwf: LWFAmt > 0 ? LWFAmt * 3 : 0,
           gratuity: emp.gratuityApplicable === "yes" ? Math.round(basicAmt * 15 / 26 / 12) : 0
         }
       };

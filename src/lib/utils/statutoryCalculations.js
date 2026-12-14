@@ -1,4 +1,34 @@
+const num = (v, d) => (typeof v === 'number' && !isNaN(v) ? v : d);
+
 export class StatutoryCalculator {
+  /**
+   * Company payroll rules (from PayrollConfig) with safe defaults.
+   * Used by the salary calculation so PF / ESIC / MLWF follow the Payroll Settings page.
+   */
+  static rulesFromConfig(config = null) {
+    const c = config || {};
+    return {
+      pfEnabled: c.pfEnabled !== false,
+      pfCalcMode: c.pfCalcMode === 'actual' ? 'actual' : 'capped',
+      pfWageLimit: num(c.pfWageLimit, 15000),
+      pfEmployeeRate: num(c.pfEmployeeRate, 12),
+      pfEmployerRate: num(c.pfEmployerRate, 12),
+      epsWageLimit: num(c.epsWageLimit, 25000),
+      epsRate: num(c.epsRate, 8.33),
+      edliRate: num(c.edliRate, 0.5),
+      pfAdminRate: num(c.pfAdminRate, 0.5),
+      esicEnabled: c.esicEnabled !== false,
+      esicWageLimit: num(c.esicWageLimit, 21000),
+      esicEmployeeRate: num(c.esicEmployeeRate, 0.75),
+      esicEmployerRate: num(c.esicEmployerRate, 3.25),
+      esicIncludeOvertime: c.esicIncludeOvertime !== false,
+      lwfEnabled: c.lwfEnabled === true,
+      lwfEmployee: num(c.lwfEmployee, 25),
+      lwfEmployer: num(c.lwfEmployer, 75),
+      lwfMonths: Array.isArray(c.lwfMonths) && c.lwfMonths.length ? c.lwfMonths.map(Number) : [6, 12],
+    };
+  }
+
   static calculatePF(basicSalary, da = 0, isVoluntaryPF = false) {
     const grossSalary = basicSalary + da;
     const pfWageLimit = 15000; // Current PF wage limit

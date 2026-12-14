@@ -35,6 +35,7 @@ export default function PayrollReportsPage() {
   const [ecrData, setEcrData] = useState([]);
   const [esicEcrData, setEsicEcrData] = useState([]);
   const [ptEcrData, setPtEcrData] = useState([]);
+  const [isDraftPayroll, setIsDraftPayroll] = useState(false);
 
   // Trigger calculation and fetch data
   const handleCalculate = async () => {
@@ -85,6 +86,7 @@ export default function PayrollReportsPage() {
         if (esicEcrJson.success) {
           setEsicEcrData(esicEcrJson.data || []);
         }
+        setIsDraftPayroll(!!(ecrJson.hasDraft || esicEcrJson.hasDraft));
         if (ptEcrJson.success) {
           setPtEcrData(ptEcrJson.data || []);
         }
@@ -831,7 +833,16 @@ export default function PayrollReportsPage() {
                       PT_DEDUCTION
                     </th>
                     <th className="p-4 whitespace-nowrap text-right">
+                      ESIC_DEDUCTION
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      MLWF_DEDUCTION
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
                       TDS_DEDUCTION
+                    </th>
+                    <th className="p-4 whitespace-nowrap text-right">
+                      OTHER_DEDUCTIONS
                     </th>
                     <th className="p-4 whitespace-nowrap text-right text-rose-600">
                       TOTAL_DEDUCTIONS
@@ -872,22 +883,22 @@ export default function PayrollReportsPage() {
                         ₹{row.GROSS_INCOME_AMT?.toLocaleString()}
                       </td>
                       <td className="p-4 text-right font-semibold text-rose-600">
-                        ₹
-                        {(row.PROVIDENT_FUND_AMT !== undefined
-                          ? row.PROVIDENT_FUND_AMT
-                          : row.TOTAL_DEDUCTIONS_AMT -
-                            row.PROFESSIONAL_TAX_AMT -
-                            row.TAX_DEDUCTION_AMT -
-                            (row.NET_PAY_AMT < 21000
-                              ? Math.ceil(row.GROSS_INCOME_AMT * 0.0075)
-                              : 0)
-                        ).toLocaleString()}
+                        ₹{(row.PROVIDENT_FUND_AMT || 0).toLocaleString()}
                       </td>
                       <td className="p-4 text-right font-semibold text-rose-600">
-                        ₹{row.PROFESSIONAL_TAX_AMT?.toLocaleString()}
+                        ₹{(row.PROFESSIONAL_TAX_AMT || 0).toLocaleString()}
                       </td>
                       <td className="p-4 text-right font-semibold text-rose-600">
-                        ₹{row.TAX_DEDUCTION_AMT?.toLocaleString()}
+                        ₹{(row.ESIC_AMT || 0).toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-rose-600">
+                        ₹{(row.MLWF_AMT || 0).toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-rose-600">
+                        ₹{(row.TAX_DEDUCTION_AMT || 0).toLocaleString()}
+                      </td>
+                      <td className="p-4 text-right font-semibold text-rose-600">
+                        ₹{(row.OTHER_DEDUCTIONS_AMT || 0).toLocaleString()}
                       </td>
                       <td className="p-4 text-right font-bold text-rose-700">
                         ₹{row.TOTAL_DEDUCTIONS_AMT?.toLocaleString()}
@@ -900,7 +911,7 @@ export default function PayrollReportsPage() {
                   {reconData.length === 0 && (
                     <tr>
                       <td
-                        colSpan={11}
+                        colSpan={16}
                         className="text-center p-12 text-slate-400 font-semibold"
                       >
                         No calculation data found. Please trigger recalculation.
@@ -1874,7 +1885,7 @@ export default function PayrollReportsPage() {
                         colSpan={10}
                         className="text-center p-12 text-slate-400 font-semibold"
                       >
-                        No PF applicable payslips found for this period.
+                        No payroll run with PF deduction found for this month.
                       </td>
                     </tr>
                   )}
@@ -1927,6 +1938,40 @@ export default function PayrollReportsPage() {
               </div>
             </div>
 
+            {isDraftPayroll && esicEcrData.length > 0 && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700">
+                Draft payroll – not finalised yet. Figures may change if payroll is re-run.
+              </div>
+            )}
+
+            {esicEcrData.length > 0 && (() => {
+              const s = esicEcrData.reduce(
+                (a, r) => ({
+                  wages: a.wages + (r.totalWages || 0),
+                  ee: a.ee + (r.employeeContribution || 0),
+                  er: a.er + (r.employerContribution || 0),
+                }),
+                { wages: 0, ee: 0, er: 0 },
+              );
+              const cards = [
+                ["Employees Covered", esicEcrData.length.toLocaleString()],
+                ["Total ESIC Wages", `₹${s.wages.toLocaleString()}`],
+                ["Employee Share (0.75%)", `₹${s.ee.toLocaleString()}`],
+                ["Employer Share (3.25%)", `₹${s.er.toLocaleString()}`],
+                ["Total ESIC Payable", `₹${(s.ee + s.er).toLocaleString()}`],
+              ];
+              return (
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                  {cards.map(([label, value]) => (
+                    <div key={label} className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
+                      <p className="text-xs font-semibold text-slate-500">{label}</p>
+                      <p className="mt-1 text-lg font-black text-slate-900">{value}</p>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
             <div className="overflow-x-auto border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
@@ -1935,6 +1980,9 @@ export default function PayrollReportsPage() {
                     <th className="p-4">IP Name</th>
                     <th className="p-4 text-right">No of Days</th>
                     <th className="p-4 text-right">Total Wages</th>
+                    <th className="p-4 text-right">Employee 0.75%</th>
+                    <th className="p-4 text-right">Employer 3.25%</th>
+                    <th className="p-4 text-right">Total ESIC</th>
                     <th className="p-4 text-center">Reason Code</th>
                     <th className="p-4 rounded-tr-xl">Last Working Day</th>
                   </tr>
@@ -1956,6 +2004,15 @@ export default function PayrollReportsPage() {
                         <td className="p-4 text-right text-slate-900 font-medium font-mono">
                           ₹{row.totalWages?.toLocaleString()}
                         </td>
+                        <td className="p-4 text-right text-rose-600 font-medium font-mono">
+                          ₹{(row.employeeContribution || 0).toLocaleString()}
+                        </td>
+                        <td className="p-4 text-right text-indigo-600 font-medium font-mono">
+                          ₹{(row.employerContribution || 0).toLocaleString()}
+                        </td>
+                        <td className="p-4 text-right text-slate-900 font-bold font-mono">
+                          ₹{((row.employeeContribution || 0) + (row.employerContribution || 0)).toLocaleString()}
+                        </td>
                         <td className="p-4 text-center text-slate-600 font-mono">
                           {row.reasonCode}
                         </td>
@@ -1967,10 +2024,10 @@ export default function PayrollReportsPage() {
                   ) : (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={9}
                         className="text-center p-12 text-slate-400 font-semibold"
                       >
-                        No ESIC applicable payslips found for this period.
+                        No payroll run with ESIC deduction found for this month.
                       </td>
                     </tr>
                   )}

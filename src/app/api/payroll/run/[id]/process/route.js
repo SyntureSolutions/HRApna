@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/connect';
 import PayrollRun from '@/lib/db/models/payroll/PayrollRun';
 import Employee from '@/lib/db/models/payroll/Employee';
-import Attendance from '@/lib/db/models/payroll/Attendance';
-import Leave from '@/lib/db/models/payroll/Leave';
 import Payslip from '@/lib/db/models/payroll/Payslip';
+import PayrollConfig from '@/lib/db/models/payroll/PayrollConfig';
+import Reimbursement from '@/lib/db/models/payroll/Reimbursement';
+import { getEmployeePayrollInputs } from '@/lib/services/payrollInputs';
 import RetroAdjustment from '@/lib/db/models/payroll/RetroAdjustment';
 import PayrollVariableInput from '@/lib/db/models/payroll/PayrollVariableInput';
 import VariablePayConfig from '@/lib/db/models/payroll/VariablePayConfig';
@@ -57,10 +58,11 @@ export async function POST(request, { params }) {
         let processedCount = 0;
         let failedCount = 0;
 
-        // Define period dates
-        const startDate = run.periodStart;
-        const endDate = run.periodEnd;
         const daysInMonth = new Date(run.year, run.month, 0).getDate();
+        // Company payroll settings (working days per month, overtime multiplier)
+        const payrollConfig = await PayrollConfig.findOne({ company: run.organizationId }).lean();
+        // PF ceiling / ESIC limit / MLWF etc. from Payroll Settings
+        const payrollRules = StatutoryCalculator.rulesFromConfig(payrollConfig);
 
         // Get the starting number for new Payslips
         const lastPayslip = await Payslip.findOne({}, { payslipId: 1 }).sort({ createdAt: -1 });
@@ -77,34 +79,9 @@ export async function POST(request, { params }) {
                 // 0. Populate necessary refs
                 await employee.populate('jobDetails.organizationId');
 
-                // 1. Calculate Attendance-based LOP
-                const attendance = await Attendance.find({
-                    employee: employee._id,
-                    date: { $gte: startDate, $lte: endDate },
-                    status: { $in: ['Absent', 'Leave'] }
-                });
-
-                // Count Absent days and LWP leave days from attendance
-                const attendanceLopDays = attendance.filter(a =>
-                    a.status === 'Absent' || (a.status === 'Leave' && a.leaveType === 'LWP')
-                ).length;
-
-                // Also check the Leave monthly model for unpaid leave days (approved via leave application)
-                // This catches cases where attendance isn't manually synced
-                const leaveMonthRecord = await Leave.findOne({
-                    employeeId: employee._id,
-                    month: run.month,
-                    year: run.year
-                });
-                
-                const leaveModelUnpaidDays = leaveMonthRecord 
-                    ? (leaveMonthRecord.summary?.unpaidLeaves || 0) + 
-                      ((leaveMonthRecord.summary?.halfDayUnpaidLeaves || 0) * 0.5)
-                    : 0;
-
-                // Use the higher value to ensure we don't miss any deductions
-                // The two systems may overlap, so use max (not sum) to avoid double-counting
-                let lopDays = Math.max(attendanceLopDays, leaveModelUnpaidDays);
+                // 1. Attendance LOP, joining date, overtime and approved reimbursements
+                const inputs = await getEmployeePayrollInputs({ employee, run, daysInMonth, config: payrollConfig });
+                let lopDays = inputs.lopDays;
 
                 const retros = await RetroAdjustment.find({
                     employeeId: employee._id,
@@ -138,12 +115,22 @@ export async function POST(request, { params }) {
                     }
                 }
 
-                // 3. Run Calculation Engine
+                // Days before the joining date are unpaid (a joiner on the 15th is paid from the 15th)
+                const unpaidDays = Math.min(daysInMonth, lopDays + inputs.notJoinedDays);
+
+                // 3. Run Calculation Engine (overtime counts as wages for gross / ESIC / PT)
                 const payrollData = employee.calculateSalaryComponents(null, {
                     workingDaysInMonth: daysInMonth,
-                    lopDays: lopDays,
-                    month: run.month
+                    lopDays: unpaidDays,
+                    month: run.month,
+                    rules: payrollRules,
+                    extraEarnings: inputs.overtimeAmount > 0
+                        ? [{ name: `Overtime (${inputs.overtimeHours} hrs)`, amount: inputs.overtimeAmount, isOvertime: true }]
+                        : []
                 });
+
+                // Reimbursements are paid with salary but are not wages (no PF / ESIC / PT on them)
+                const reimbursementTotal = inputs.reimbursementTotal;
 
                 // Add Retros to calculations
                 let retroEarningTotal = retros.filter(r => r.type === 'Earning').reduce((sum, r) => sum + r.amount, 0);
@@ -153,14 +140,11 @@ export async function POST(request, { params }) {
                 let variablePayTotal = variableInputs.reduce((sum, v) => sum + v.payoutAmount, 0);
 
                 // Adjust final numbers
-                const finalGross = payrollData.totalEarnings + retroEarningTotal + variablePayTotal + adHocBonus;
+                const finalGross = payrollData.totalEarnings + retroEarningTotal + variablePayTotal + adHocBonus + reimbursementTotal;
                 const finalDeductions = payrollData.totalDeductions + retroDeductionTotal + adHocDeduction;
                 const finalNet = finalGross - finalDeductions;
 
-                // Paid leaves from attendance
-                const paidLeaveDays = attendance.filter(a => 
-                    a.status === 'Leave' && a.leaveType !== 'LWP'
-                ).length;
+                const paidLeaveDays = inputs.paidLeaveDays;
 
                 // 4. Create/Update Payslip
                 const payslipData = {
@@ -184,8 +168,10 @@ export async function POST(request, { params }) {
                         percentage: d.percentage || 0
                     })),
                     workingDays: daysInMonth,
-                    presentDays: daysInMonth - lopDays,
+                    presentDays: daysInMonth - unpaidDays,
                     lopDays: lopDays,
+                    overtimeHours: inputs.overtimeHours,
+                    overtimeAmount: inputs.overtimeAmount,
                     paidLeaveDays: paidLeaveDays,
                     unpaidLeaveDays: lopDays,
                     leaveDays: paidLeaveDays + lopDays,
@@ -206,23 +192,34 @@ export async function POST(request, { params }) {
                 const ip = employee.salaryDetails?.esiNumber || employee.salaryDetails?.ipNumber || "";
 
                 if (pfComponent) {
-                    const pfBreakdown = StatutoryCalculator.calculatePF(payrollData.basicSalary, 0, employee.isVoluntaryPF === "yes");
+                    // Same numbers the calculation used (ceiling / rates from Payroll Settings)
                     payslipData.pfDetails = {
-                        employeeContribution: pfBreakdown.employeeContribution,
-                        employerContribution: pfBreakdown.employerContribution,
-                        pensionContribution: pfBreakdown.pensionContribution,
-                        edliContribution: pfBreakdown.edliContribution,
-                        adminCharges: pfBreakdown.adminCharges,
+                        employeeContribution: Math.round(pfComponent.calculatedAmount),
+                        employerContribution: Math.round(pfComponent.employerContribution || 0),
+                        pensionContribution: Math.round(pfComponent.epsContribution || 0),
+                        edliContribution: Math.round(pfComponent.edliContribution || 0),
+                        adminCharges: Math.round(pfComponent.adminCharges || 0),
+                        pfWages: Math.round(pfComponent.pfWages || 0),
+                        epsWages: Math.round(pfComponent.epsWages || 0),
                         uanNumber: uan
                     };
                     payslipData.isPFApplicable = true;
                 }
 
+                const lwfComponent = payrollData.deductions.find(d => d.name === 'MLWF');
+                if (lwfComponent) {
+                    payslipData.lwfDetails = {
+                        employeeContribution: Math.round(lwfComponent.calculatedAmount),
+                        employerContribution: Math.round(lwfComponent.employerContribution || 0)
+                    };
+                }
+
                 if (esicComponent) {
-                    const esicBreakdown = StatutoryCalculator.calculateESIC(finalGross);
+                    // Use the exact ESIC deducted by the calculation engine (0.75% EE / 3.25% ER)
                     payslipData.esicDetails = {
-                        employeeContribution: esicBreakdown.employeeContribution,
-                        employerContribution: esicBreakdown.employerContribution,
+                        employeeContribution: Math.round(esicComponent.calculatedAmount),
+                        employerContribution: Math.round(esicComponent.employerContribution || 0),
+                        esicWages: Math.round(esicComponent.esicWages || payrollData.totalEarnings),
                         ipNumber: ip
                     };
                     payslipData.isESICApplicable = true;
@@ -263,7 +260,8 @@ export async function POST(request, { params }) {
                         type: componentMap[v.componentId.toString()] || "Variable Pay",
                         amount: Math.round(Number(v.payoutAmount) || 0)
                     })),
-                    ...(adHocBonus > 0 ? [{ type: 'Ad-hoc Bonus', amount: Math.round(Number(adHocBonus) || 0) }] : [])
+                    ...(adHocBonus > 0 ? [{ type: 'Ad-hoc Bonus', amount: Math.round(Number(adHocBonus) || 0) }] : []),
+                    ...(reimbursementTotal > 0 ? [{ type: 'Expense Reimbursement', amount: Math.round(reimbursementTotal), calculationType: 'computed' }] : [])
                 ];
 
                 const payslipDeductions = [
@@ -296,6 +294,14 @@ export async function POST(request, { params }) {
                             deductions: payslipDeductions
                         });
                     }
+                }
+
+                // Mark the approved reimbursements as paid in this month's payroll
+                if (inputs.reimbursements.length > 0 && payslipData.grossSalary > 0) {
+                    await Reimbursement.updateMany(
+                        { _id: { $in: inputs.reimbursements.map(r => r._id) } },
+                        { $set: { status: 'Processed', processedInMonth: run.month, processedInYear: run.year } }
+                    );
                 }
 
                 // 5. Update Retros to 'Applied'

@@ -183,7 +183,13 @@ const payslipSchema = new mongoose.Schema(
         type: Number,
         default: 0,
       },
+      pfWages: { type: Number, default: 0 },
+      epsWages: { type: Number, default: 0 },
       uanNumber: String,
+    },
+    lwfDetails: {
+      employeeContribution: { type: Number, default: 0 },
+      employerContribution: { type: Number, default: 0 },
     },
     esicDetails: {
       employeeContribution: {
@@ -191,6 +197,10 @@ const payslipSchema = new mongoose.Schema(
         default: 0,
       },
       employerContribution: {
+        type: Number,
+        default: 0,
+      },
+      esicWages: {
         type: Number,
         default: 0,
       },

@@ -248,6 +248,7 @@ export default function DashboardLayout({ children }) {
         { name: "Field Tracking", href: "/payroll/attendance/field-tracking", icon: MapPin },
         { name: "Timesheet Approvals", href: "/payroll/timesheets", icon: Timer },
         { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
+        { name: "Group Payroll (Import)", href: "/payroll/group-payroll", icon: Building2 },
         { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
         { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
         { name: "Payroll Settings", href: "/payroll/settings", icon: Settings2 },
@@ -292,6 +293,7 @@ export default function DashboardLayout({ children }) {
         { name: "Reimbursement Approvals", href: "/payroll/reimbursements", icon: CheckSquare },
         { name: "My Reimbursements", href: "/my-reimbursements", icon: IndianRupee },
         { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
+        { name: "Group Payroll (Import)", href: "/payroll/group-payroll", icon: Building2 },
         { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
         { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
         { name: t("hrHelpdesk") || "HR Helpdesk", href: "/helpdesk", icon: MessageSquare },
@@ -321,6 +323,7 @@ export default function DashboardLayout({ children }) {
     { name: "Reimbursement Approvals", href: "/payroll/reimbursements", icon: CheckSquare },
     { name: "Holiday Management", href: "/payroll/holidays", icon: Calendar },
     { name: "Run Payroll (Batch)", href: "/payroll/run", icon: CalculatorIcon },
+    { name: "Group Payroll (Import)", href: "/payroll/group-payroll", icon: Building2 },
     { name: t("payslipGeneration") || "Payslip Generation", href: "/payroll/payslip/generate", icon: FileText },
     { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
     { name: "Tax Documents", href: "/payroll/taxes", icon: FileText },
@@ -468,6 +471,7 @@ export default function DashboardLayout({ children }) {
           
           // Payroll & Finance
           if (href === '/payroll/run') return allowedModules.includes('Run Payroll (Batch)');
+          if (href === '/payroll/group-payroll') return allowedModules.includes('Run Payroll (Batch)');
           if (href === '/payroll/payslip/generate') return allowedModules.includes('Payslip Generation');
           if (href === '/payroll/reports') return allowedModules.includes('Payroll Reports');
           if (href === '/payroll/taxes') return allowedModules.includes('Tax Documents');

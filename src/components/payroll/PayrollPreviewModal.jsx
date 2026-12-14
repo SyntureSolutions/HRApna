@@ -201,9 +201,14 @@ const handleFileUpload = (e) => {
                                         <div className="w-full lg:w-48 shrink-0">
                                             <div className="font-bold text-slate-900 text-base">{emp.firstName} {emp.lastName}</div>
                                             <div className="text-xs font-medium text-slate-500 mt-0.5">{emp.employeeId} • {emp.department}</div>
+                                            {emp.notJoinedDays > 0 && (
+                                                <div className="mt-1 inline-block rounded bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                                                    Joined on day {emp.notJoinedDays + 1} – paid {maxDays} days
+                                                </div>
+                                            )}
                                         </div>
-                                        
-                                        <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+
+                                        <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10 gap-3">
                                             <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 text-center">
                                                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Absent Days</div>
                                                 <div className="text-sm font-black text-orange-600">{currentLop}</div>
@@ -224,9 +229,26 @@ const handleFileUpload = (e) => {
                                                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Other</div>
                                                 <div className="text-sm font-semibold text-slate-700">₹{emp.otherAllowance.toLocaleString()}</div>
                                             </div>
+                                            <div className="bg-sky-50 p-2 rounded-lg border border-sky-100 text-center">
+                                                <div className="text-[10px] font-bold text-sky-500 uppercase tracking-wider mb-1">Overtime</div>
+                                                <div className="text-sm font-semibold text-sky-700">₹{(emp.overtimeAmount || 0).toLocaleString()}</div>
+                                                {emp.overtimeHours > 0 && <div className="text-[10px] text-sky-500">{emp.overtimeHours} hrs</div>}
+                                            </div>
+                                            <div className="bg-emerald-50 p-2 rounded-lg border border-emerald-100 text-center">
+                                                <div className="text-[10px] font-bold text-emerald-500 uppercase tracking-wider mb-1">Reimburse</div>
+                                                <div className="text-sm font-semibold text-emerald-700">₹{(emp.reimbursementAmount || 0).toLocaleString()}</div>
+                                            </div>
                                             <div className="bg-red-50 p-2 rounded-lg border border-red-100 text-center">
                                                 <div className="text-[10px] font-bold text-red-400 uppercase tracking-wider mb-1">PF / PT</div>
-                                                <div className="text-sm font-semibold text-red-700">₹{(emp.pfDeduction + emp.ptDeduction).toLocaleString()}</div>
+                                                <div className="text-sm font-semibold text-red-700">₹{((emp.pfDeduction || 0) + (emp.ptDeduction || 0)).toLocaleString()}</div>
+                                            </div>
+                                            <div className="bg-red-50 p-2 rounded-lg border border-red-100 text-center">
+                                                <div className="text-[10px] font-bold text-red-400 uppercase tracking-wider mb-1">ESIC</div>
+                                                <div className="text-sm font-semibold text-red-700">₹{(emp.esicDeduction || 0).toLocaleString()}</div>
+                                            </div>
+                                            <div className="bg-indigo-50 p-2 rounded-lg border border-indigo-100 text-center">
+                                                <div className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider mb-1">Net Pay</div>
+                                                <div className="text-sm font-black text-indigo-700">₹{(emp.netSalary || 0).toLocaleString()}</div>
                                             </div>
                                         </div>
                                     </div>
