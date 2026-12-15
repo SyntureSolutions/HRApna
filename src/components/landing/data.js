@@ -6,6 +6,14 @@
 
 export const YOUTUBE_ID = "P3AFeNKkCPM";
 
+// Footer social icons (official HR Apna profiles)
+export const SOCIAL_LINKS = [
+  { key: "facebook", name: "Facebook", href: "https://www.facebook.com/profile.php?id=61596917232812" },
+  { key: "linkedin", name: "LinkedIn", href: "https://www.linkedin.com/company/145565520/" },
+  { key: "instagram", name: "Instagram", href: "https://www.instagram.com/hr.apna.official/" },
+  { key: "youtube", name: "YouTube", href: "https://www.youtube.com/channel/UCnfPvHqB-14dKzyIoDItfJQ" },
+];
+
 export const ANNOUNCEMENTS = [
   { label: "New", text: "Employee self-onboarding is now live", cta: "Learn more", href: "/hr-software/employee-onboarding" },
   { label: "Pricing", text: "Plans start at ₹50 per employee / month", cta: "View plans", href: "/pricing" },
@@ -109,15 +117,15 @@ export const ALSO_INCLUDED = ["Recruitment", "Performance", "Payslips", "Tax & F
 
 /* ── Clients using HR Apna (keep exact sequence) ─────────────── */
 export const CLIENTS = [
-  { name: "Ishwa Holidays", logo: "/clients/ishwa-holidays.png" },
+  { name: "Ishwa Holidays", logo: "/clients/ishwa-holidays.png", tall: true },
   { name: "Proflow Technology", logo: "/clients/proflow-technology.webp" },
   { name: "The Visa Manager", logo: "/clients/the-visa-manager.png" },
-  { name: "Toyzwala", logo: null },
+  { name: "Toyzwala", logo: "/clients/toyzwala.png" },
   { name: "Ishwa Fashion", logo: "/clients/ishwa-fashion.avif" },
   { name: "B2B Bali", logo: "/clients/b2b-bali.avif" },
   { name: "Techryz", logo: "/clients/techryz.png" },
   { name: "Aguatech Engineers", logo: "/clients/aguatech-engineers.png" },
-  { name: "HVAC", logo: "/clients/hvac.webp" },
+  { name: "HVAC", logo: "/clients/hvac.webp", tall: true },
   { name: "SS Enterprise", logo: null },
 ];
 
@@ -238,6 +246,7 @@ export const PLANS = [
     name: "Basic",
     tagline: "Essential payroll for small businesses",
     price: "₹50",
+    rate: 50,
     unit: "per employee / month",
     features: ["Employee payroll records", "Batch payroll runs", "Payslip generation", "Payroll reports", "Tax documents", "Employee onboarding"],
     cta: { label: "Start free trial", href: "/auth/register" },
@@ -247,6 +256,7 @@ export const PLANS = [
     name: "Professional",
     tagline: "Complete workforce management with payroll",
     price: "₹70",
+    rate: 70,
     unit: "per employee / month",
     popular: true,
     lead: "Everything in Basic, plus:",

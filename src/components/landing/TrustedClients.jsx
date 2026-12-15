@@ -46,14 +46,14 @@ export default function TrustedClients() {
                 className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-wa-accent via-wa-primary to-wa-violet"
               />
 
-              <div className="flex h-14 w-full items-center justify-center px-2">
+              <div className="flex h-20 w-full items-center justify-center px-2">
                 {client.logo ? (
                   <img
                     src={client.logo}
                     alt={`${client.name} logo`}
                     loading="lazy"
                     decoding="async"
-                    className="max-h-11 max-w-full w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+                    className={`${client.tall ? "max-h-20" : "max-h-11"} max-w-full w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]`}
                   />
                 ) : (
                   <span

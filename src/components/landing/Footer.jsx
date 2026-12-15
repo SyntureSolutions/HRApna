@@ -2,12 +2,65 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { MODULE_GROUPS, AUDIENCES, YOUTUBE_ID } from "./data";
+import { MODULE_GROUPS, AUDIENCES, YOUTUBE_ID, SOCIAL_LINKS } from "./data";
 import { moduleHref } from "./modules";
 import { openDemo, goTo } from "./events";
 import { IconVideo } from "./icons";
 
 const linkCls = "text-sm text-slate-400 hover:text-white transition-colors text-left";
+
+// Brand glyphs (white) on each network's own colour
+const SOCIAL_STYLE = {
+  facebook: {
+    bg: "bg-[#1877F2]",
+    glyph: <path fill="currentColor" d="M14 8h2.5V4.5H14c-2.5 0-4 1.6-4 4.1V11H7.5v3.5H10V21h3.5v-6.5h2.6l.4-3.5h-3V8.9c0-.6.3-.9.5-.9Z" />,
+  },
+  linkedin: {
+    bg: "bg-[#0A66C2]",
+    glyph: <path fill="currentColor" transform="translate(4.2 4.2) scale(.65)" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45Z" />,
+  },
+  instagram: {
+    bg: "bg-gradient-to-tr from-[#FEDA75] via-[#D62976] to-[#4F5BD5]",
+    glyph: (
+      <g fill="none" stroke="currentColor" strokeWidth={1.8}>
+        <rect x="6" y="6" width="12" height="12" rx="3.5" />
+        <circle cx="12" cy="12" r="2.8" />
+        <circle cx="15.4" cy="8.6" r=".4" fill="currentColor" />
+      </g>
+    ),
+  },
+  youtube: {
+    bg: "bg-[#FF0000]",
+    glyph: (
+      <>
+        <rect x="5" y="7.5" width="14" height="9" rx="2.5" fill="currentColor" />
+        <path d="M10.6 9.8v4.4l3.8-2.2Z" fill="#FF0000" />
+      </>
+    ),
+  },
+};
+
+function SocialLinks() {
+  return (
+    <ul className="mt-6 flex items-center gap-3" aria-label="HR Apna on social media">
+      {SOCIAL_LINKS.map(({ key, name, href }) => (
+        <li key={key}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`HR Apna on ${name}`}
+            className={`flex h-10 w-10 items-center justify-center rounded-full text-white shadow-md transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 ${SOCIAL_STYLE[key].bg}`}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="h-6 w-6">
+              {SOCIAL_STYLE[key].glyph}
+            </svg>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function Col({ title, children }) {
   return (
@@ -33,6 +86,7 @@ export default function Footer() {
             <button type="button" onClick={() => openDemo("footer")} className="mt-6 h-11 px-5 rounded-lg bg-wa-primary hover:bg-wa-violet text-white text-sm font-semibold transition-colors">
               Book a Demo
             </button>
+            <SocialLinks />
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">

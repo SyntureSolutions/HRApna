@@ -3,6 +3,7 @@ import MarketingShell from "@/components/landing/MarketingShell";
 import Reveal from "@/components/landing/Reveal";
 import PlanCards from "@/components/landing/PlanCards";
 import CompareTable from "@/components/landing/CompareTable";
+import PriceEstimator from "@/components/landing/PriceEstimator";
 import FAQ from "@/components/landing/FAQ";
 import CtaBanner from "@/components/landing/CtaBanner";
 import { PRICING_ASSURANCES, PRICING_FAQS } from "@/components/landing/data";
@@ -50,9 +51,19 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="relative bg-wa-mist pb-16 sm:pb-24">
+      <section id="estimate" className="relative scroll-mt-16 bg-wa-mist">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 -mt-28 sm:-mt-32">
-          <PlanCards />
+          <PriceEstimator />
+        </div>
+      </section>
+
+      <section id="plans" className="scroll-mt-16 bg-wa-mist pt-10 sm:pt-12 pb-16 sm:pb-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <Reveal className="text-center max-w-2xl mx-auto">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-wa-primary">Plans</p>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-wa-ink">What each plan includes</h2>
+          </Reveal>
+          <PlanCards className="mt-12" />
         </div>
       </section>
 
