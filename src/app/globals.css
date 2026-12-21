@@ -69,6 +69,65 @@
   --animate-wa-float: wa-float 5s ease-in-out infinite;
 }
 
+/* Scoped theme for Login & Dashboard: deep purple (#260747) + medium purple (#4B168C) + soft purple accents */
+.hr-app-theme {
+  --color-wa-deep: #260747;
+  --color-wa-night: #380F6B;
+  --color-wa-primary: #4B168C;
+  --color-wa-violet: #3D1175;
+  --color-wa-accent: #C49BFF;
+  --color-wa-soft: #F5F0FC;
+  --color-wa-mist: #F8F5FC;
+
+  --color-indigo-50: #F5F0FC;
+  --color-indigo-100: #EADFF9;
+  --color-indigo-200: #D6C0F3;
+  --color-indigo-300: #B994EA;
+  --color-indigo-400: #9B68DC;
+  --color-indigo-500: #6B2BB5;
+  --color-indigo-600: #4B168C;
+  --color-indigo-700: #3D1175;
+  --color-indigo-800: #310C5E;
+  --color-indigo-900: #260747;
+  --color-indigo-950: #1A0433;
+
+  --color-blue-50: #F5F0FC;
+  --color-blue-100: #EADFF9;
+  --color-blue-200: #D6C0F3;
+  --color-blue-300: #B994EA;
+  --color-blue-400: #9B68DC;
+  --color-blue-500: #6B2BB5;
+  --color-blue-600: #4B168C;
+  --color-blue-700: #3D1175;
+  --color-blue-800: #310C5E;
+  --color-blue-900: #260747;
+  --color-blue-950: #1A0433;
+
+  --color-purple-50: #F5F0FC;
+  --color-purple-100: #EADFF9;
+  --color-purple-200: #D6C0F3;
+  --color-purple-300: #B994EA;
+  --color-purple-400: #9B68DC;
+  --color-purple-500: #6B2BB5;
+  --color-purple-600: #4B168C;
+  --color-purple-700: #3D1175;
+  --color-purple-800: #310C5E;
+  --color-purple-900: #260747;
+  --color-purple-950: #1A0433;
+
+  --color-violet-50: #F5F0FC;
+  --color-violet-100: #EADFF9;
+  --color-violet-200: #D6C0F3;
+  --color-violet-300: #B994EA;
+  --color-violet-400: #9B68DC;
+  --color-violet-500: #6B2BB5;
+  --color-violet-600: #4B168C;
+  --color-violet-700: #3D1175;
+  --color-violet-800: #310C5E;
+  --color-violet-900: #260747;
+  --color-violet-950: #1A0433;
+}
+
 @keyframes wa-gradient {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }

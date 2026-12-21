@@ -511,10 +511,10 @@ export default function DashboardLayout({ children }) {
 
 
   return (
-    <div className="min-h-screen bg-wa-mist">
+    <div className="hr-app-theme min-h-screen bg-wa-mist">
       <div
         className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          } fixed inset-y-0 left-0 z-50 w-80 bg-gradient-to-b from-wa-night to-wa-deep shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-screen`}
+          } fixed inset-y-0 left-0 z-50 w-80 bg-gradient-to-b from-[#4B168C] via-[#340C63] to-[#260747] shadow-2xl transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col h-screen`}
       >
         <div className="flex-shrink-0 px-6 py-5 flex items-center justify-center">
           <Link
@@ -539,7 +539,7 @@ export default function DashboardLayout({ children }) {
               <div className="flex flex-col text-left">
                 <span className="text-3xl font-black tracking-tight text-white leading-none">
                   HR{" "}
-                  <span className="bg-gradient-to-r from-[#8B4DFF] via-[#6F6BF5] to-[#4F9BF0] bg-clip-text text-transparent">Apna</span>
+                  <span className="bg-gradient-to-r from-[#C49BFF] via-[#A97DF0] to-[#85B6F5] bg-clip-text text-transparent">Apna</span>
                 </span>
                 <span className="text-[11px] font-semibold text-white/70 uppercase tracking-widest mt-1.5">
                   HR & Payroll
@@ -557,7 +557,7 @@ export default function DashboardLayout({ children }) {
                   <button
                     onClick={() => toggleMenu(item.name)}
                     className={`flex items-center w-full px-4 py-3 rounded-[14px] text-sm font-semibold transition-all duration-200 group ${isParentActive(item)
-                      ? "bg-wa-primary text-white shadow-lg shadow-wa-primary/30"
+                      ? "bg-gradient-to-r from-[#6E35B8] to-[#521A96] text-white ring-1 ring-[#C49BFF]/30 shadow-lg shadow-[#1A0433]/40"
                       : "text-white/80 hover:bg-white/10 hover:text-white"
                       }`}
                     aria-expanded={openMenu === item.name}
@@ -610,7 +610,7 @@ export default function DashboardLayout({ children }) {
                   href={item.href}
                   onClick={() => setSidebarOpen(false)}
                   className={`flex items-center px-4 py-3 rounded-[14px] text-sm font-semibold transition-all duration-300 group ${isActive(item.href)
-                    ? "bg-wa-primary text-white shadow-lg shadow-wa-primary/30"
+                    ? "bg-gradient-to-r from-[#6E35B8] to-[#521A96] text-white ring-1 ring-[#C49BFF]/30 shadow-lg shadow-[#1A0433]/40"
                     : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                 >

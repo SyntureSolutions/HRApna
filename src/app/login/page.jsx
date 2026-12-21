@@ -165,15 +165,15 @@ const LoginPage = () => {
   const UsernameIcon = selectedRole.usernameIcon;
 
   return (
-    <div className="h-screen overflow-hidden flex bg-white font-sans text-slate-800">
-      
+    <div className="hr-app-theme h-screen overflow-hidden flex bg-white font-sans text-slate-800">
+
 
       {/* Left Side - Form Section */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-between h-full overflow-y-auto py-8 px-8 sm:px-12 lg:px-20 xl:px-24 bg-white z-10">
-        
+      <div className="w-full lg:w-1/2 flex flex-col justify-between h-full overflow-y-auto no-scrollbar py-5 px-8 sm:px-12 lg:px-20 xl:px-24 bg-white z-10">
+
         {/* Header Row: Brand Logo + Language Switcher */}
-        <div className="w-full max-w-md mx-auto pt-2">
-          <div className="flex items-center justify-between mb-8">
+        <div className="w-full max-w-md mx-auto">
+          <div className="flex items-center justify-between mb-3">
             {/* Brand / Logo */}
             <Link href="/" className="hover:opacity-90 transition-opacity">
               <img src="/brand/hrapna-logo.png" alt="HR Apna" className="h-9 w-auto object-contain" />
@@ -208,13 +208,13 @@ const LoginPage = () => {
         </div>
 
         {/* Center Section: Welcome Text & Form */}
-        <div className="flex-1 flex flex-col justify-center max-w-md w-full mx-auto py-4">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-slate-900 mb-2">{t("welcomeBack")}</h1>
+        <div className="flex-1 flex flex-col justify-center max-w-md w-full mx-auto py-1">
+          <div className="mb-4">
+            <h1 className="text-3xl font-bold text-slate-900 mb-1">{t("welcomeBack")}</h1>
             <p className="text-slate-500">{(t("loginDescription") || "").replace("{label}", "email") || "Please sign in to continue"}</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {errors.general && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 text-red-600 text-sm">
                 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -239,7 +239,7 @@ const LoginPage = () => {
                   onChange={handleChange}
                   onKeyPress={handleKeyPress}
                   placeholder="Enter your email address"
-                  className={`w-full pl-10 pr-4 py-3.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.username
+                  className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.username
                     ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
                     : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400"
                     }`}
@@ -265,7 +265,7 @@ const LoginPage = () => {
                   onChange={handleChange}
                   onKeyPress={handleKeyPress}
                   placeholder="Enter your password"
-                  className={`w-full pl-10 pr-12 py-3.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.password
+                  className={`w-full pl-10 pr-12 py-2.5 bg-slate-50 border rounded-2xl outline-none transition-all duration-300 ${errors.password
                     ? "border-red-300 focus:ring-4 focus:ring-red-100 bg-red-50/30"
                     : "border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:bg-white placeholder:text-slate-400"
                     }`}
@@ -309,12 +309,12 @@ const LoginPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-gradient-to-r from-[#260747] to-[#4B168C] hover:from-[#1E0538] hover:to-[#3D1175] active:scale-[0.98] text-white font-bold rounded-xl shadow-lg shadow-[#260747]/25 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : t("logIn")}
             </button>
 
-            <div className="text-center mt-6">
+            <div className="text-center mt-2">
               <p className="text-sm text-slate-500">
                 {t("dontHaveAccount")}{" "}
                 <button type="button" onClick={() => router.push("/register")} className="text-indigo-600 font-semibold hover:underline">
@@ -331,8 +331,8 @@ const LoginPage = () => {
               </div>
             </div>
           </form>
-          
-          <div className="mt-8 pt-6 border-t border-slate-100 flex justify-between text-xs text-slate-400">
+
+          <div className="mt-4 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-400">
             <span>Copyright © 2026 HR Apna</span>
             <span className="cursor-pointer hover:text-slate-600">{t("privacyPolicy")}</span>
           </div>
@@ -340,10 +340,14 @@ const LoginPage = () => {
       </div>
 
       {/* Right Side - Hero/Decorative Section */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-indigo-600 overflow-hidden items-center justify-center">
-        {/* Background Circles/Gradients */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-500/50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-slate-500/30 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
+      <div className="hidden lg:flex lg:w-1/2 relative bg-[#260747] overflow-hidden items-center justify-center">
+        {/* Background Gradient & Soft Purple Glows (matches HR Apna homepage) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(120%_80%_at_0%_0%,#4B168C_0%,transparent_55%),radial-gradient(90%_70%_at_100%_100%,#5D1FA8_0%,transparent_60%)]"
+        ></div>
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#C49BFF]/15 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[#4B168C]/40 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
 
         {/* Content */}
         <div className="relative z-10 w-full max-w-xl px-8 flex flex-col h-full justify-center">
@@ -364,7 +368,7 @@ const LoginPage = () => {
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
             {/* Overlay Gradient for better text readability and premium look */}
-            <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/40 via-transparent to-transparent"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#260747]/50 via-transparent to-transparent"></div>
 
             {/* Subtle Floating Elements/Badges for identification */}
             <div className="absolute top-4 left-4 flex gap-2">

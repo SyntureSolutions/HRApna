@@ -604,7 +604,7 @@ export default function PayrollReportsPage() {
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8 bg-slate-50/50 min-h-screen text-slate-800">
       {/* Top Header Card */}
-      <div className="bg-gradient-to-br from-[#7F00FF] via-[#8F2BFF] to-[#8b5cf6] rounded-3xl p-8 shadow-xl shadow-indigo-100/50 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6 border border-indigo-200/25">
+      <div className="bg-gradient-to-br from-[#260747] via-[#3A1070] to-[#4B168C] rounded-3xl p-8 shadow-xl shadow-[#260747]/15 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6 border border-[#B994EA]/20">
         <div className="absolute right-0 bottom-0 top-0 opacity-10 pointer-events-none">
           <FileSpreadsheet
             size={300}
@@ -1159,7 +1159,7 @@ export default function PayrollReportsPage() {
                   onClick={() => setActiveJVTab(tab.id)}
                   className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     activeJVTab === tab.id
-                      ? "bg-gradient-to-r from-[#5046e5] to-[#7c3aed] text-white shadow-sm"
+                      ? "bg-gradient-to-r from-[#260747] to-[#4B168C] text-white shadow-sm"
                       : "text-slate-500 hover:bg-white/40 hover:text-slate-800"
                   }`}
                 >

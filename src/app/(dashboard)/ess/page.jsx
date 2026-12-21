@@ -584,7 +584,7 @@ function ESSDashboardContent() {
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
                         <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-                            {t("welcomeBack")}, {employee?.personalDetails?.firstName}! 👋
+                            {t("welcomeBack")}, {employee?.personalDetails?.firstName}!
                         </h1>
                         <p className="text-slate-500 mt-2 flex items-center gap-2">
                             <ShieldCheck className="w-4 h-4 text-emerald-500" />
@@ -751,7 +751,7 @@ function ESSDashboardContent() {
                                                     <p className="text-xs font-bold text-slate-900">{r.shiftId?.name}</p>
                                                     <p className="text-[10px] text-slate-500 font-medium">{r.shiftId?.startTime} - {r.shiftId?.endTime}</p>
                                                 </div>
-                                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: r.shiftId?.color || '#7F00FF' }} />
+                                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: r.shiftId?.color || '#4B168C' }} />
                                             </div>
                                         ))
                                     ) : (

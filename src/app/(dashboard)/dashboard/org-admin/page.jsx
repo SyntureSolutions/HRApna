@@ -94,7 +94,7 @@ export default function OrgAdminDashboard() {
             labels: ['Admin', 'HR', 'Supervisor', 'Employee'],
             datasets: [{
                 data: [roleCounts.admin, roleCounts.hr, roleCounts.supervisor, roleCounts.employee],
-                backgroundColor: ['#8F2BFF', '#ec4899', '#f59e0b', '#10b981'],
+                backgroundColor: ['#4B168C', '#ec4899', '#f59e0b', '#10b981'],
                 borderWidth: 0,
             }]
         });
