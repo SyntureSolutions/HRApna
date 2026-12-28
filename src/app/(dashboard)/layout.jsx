@@ -55,9 +55,11 @@ import {
   Timer,
   Search,
   MapPin,
+  LifeBuoy,
 } from "lucide-react";
 import "../globals.css";
 import { useSession } from "@/context/SessionContext";
+import SupportChatWidget from "@/components/support/SupportChatWidget";
 import { useLanguage } from "@/context/LanguageContext";
 import Image from "next/image";
 import {
@@ -232,6 +234,8 @@ export default function DashboardLayout({ children }) {
     return item.children.some(child => isActive(child.href));
   };
 
+    const supportTicketsNavItem = { name: "Support Tickets", href: "/support-tickets", icon: LifeBuoy };
+
     const adminNavigation = [
         { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
         { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
@@ -401,6 +405,7 @@ export default function DashboardLayout({ children }) {
     navigation = [
       { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
       { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+      supportTicketsNavItem,
       ...adminNavigation
     ];
   } else if (role === "admin") {
@@ -737,6 +742,9 @@ export default function DashboardLayout({ children }) {
         </header>
         <main className="bg-wa-mist min-h-[calc(100vh-80px)] p-6">{children}</main>
       </div>
+
+      {/* Floating "?" support chat for ticket requesters; Super Admin uses the sidebar inbox */}
+      {["org_admin", "hr", "admin"].includes(role) && <SupportChatWidget user={user} />}
 
       {sidebarOpen && (
         <div

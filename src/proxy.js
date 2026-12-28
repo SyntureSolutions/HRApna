@@ -40,6 +40,9 @@ const ROLE_ROUTES = [
   { prefix: "/dashboard/recruitment",  roles: ["super_admin", "org_admin", "admin", "hr"] },
   { prefix: "/api/recruitment",        roles: ["super_admin", "org_admin", "admin", "hr"] },
 
+  // Platform support tickets (Org Admin / HR → Super Admin)
+  { prefix: "/support-tickets",        roles: ["super_admin", "org_admin", "admin", "hr"] },
+
   // Supervisor dashboard — shows only assigned team
   { prefix: "/dashboard/supervisor",   roles: ["supervisor", "admin", "org_admin", "super_admin"] },
   { prefix: "/api/supervisor",         roles: ["supervisor", "admin", "org_admin", "super_admin"] },

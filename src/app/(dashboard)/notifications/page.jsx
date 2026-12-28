@@ -6,7 +6,7 @@ import {
   Bell, AlertTriangle, Mail, CheckCircle, Clock, Users,
   FileText, TrendingUp, RefreshCw, Filter, Search, Eye,
   Calendar, Building, Loader2, X, Info, Settings, Package, Gift,
-  CheckCircle2
+  CheckCircle2, LifeBuoy
 } from 'lucide-react';
 import { Skeleton } from "@/components/ui/skeleton";
 import toast, { Toaster } from 'react-hot-toast';
@@ -54,6 +54,8 @@ export default function NotificationsDashboard() {
         return <Info className="h-5 w-5 text-slate-500" />;
       case 'bonus':
         return <Gift className="h-5 w-5 text-pink-500" />;
+      case 'support-ticket':
+        return <LifeBuoy className="h-5 w-5 text-indigo-500" />;
       default:
         return <Bell className="h-5 w-5 text-slate-500" />;
     }
@@ -483,7 +485,15 @@ export default function NotificationsDashboard() {
                   <p className="text-slate-700 text-sm leading-relaxed">{selectedNotification.message}</p>
                 </div>
 
-                {selectedNotification.details && (
+                {selectedNotification.type === 'support-ticket' && selectedNotification.details?.link ? (
+                  <a
+                    href={selectedNotification.details.link}
+                    className="flex items-center justify-between p-4 bg-indigo-50 rounded-lg border-2 border-indigo-200 hover:bg-indigo-100 transition-colors"
+                  >
+                    <span className="font-mono font-semibold text-indigo-700">{selectedNotification.details.ticketNumber}</span>
+                    <span className="text-sm font-semibold text-indigo-700">View Ticket →</span>
+                  </a>
+                ) : selectedNotification.details && (
                   <div className="p-4 bg-slate-50 rounded-lg border-2 border-blue-200">
                     <h4 className="font-semibold text-slate-900 mb-3 flex items-center gap-2">
                       <Info className="w-4 h-4 text-blue-600" />
