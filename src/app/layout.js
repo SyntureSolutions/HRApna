@@ -48,6 +48,9 @@ export const metadata = {
     shortcut: '/favicon.ico?v=22',
     apple: '/icon.png?v=22'
   },
+  other: {
+    'facebook-domain-verification': 's7gr5ellxhw1guiqlhx1d2r3wmvu6q',
+  },
 };
 
 export default function RootLayout({ children }) {
