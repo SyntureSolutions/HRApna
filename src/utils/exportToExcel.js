@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 
-export const exportToExcel = (data, filename = 'attendance_report') => {
+export const exportToExcel = (data, filename = 'attendance_report', sheetName = 'Attendance Report') => {
   // Create workbook and worksheet
   const workbook = XLSX.utils.book_new();
   
@@ -9,7 +9,7 @@ export const exportToExcel = (data, filename = 'attendance_report') => {
   const worksheet = XLSX.utils.json_to_sheet(data);
   
   // Add worksheet to workbook
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Attendance Report');
+  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
   
   // Generate Excel file
   const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });

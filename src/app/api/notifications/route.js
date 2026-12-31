@@ -44,7 +44,7 @@ export async function GET(req) {
             };
         } else if (user.role === 'hr' || user.role === 'admin' || user.role === 'org_admin') {
             // HR/Admin sees notifications addressed to them, or general org-level HR notifications
-            let orgFilter = { type: { $in: ['leave-request', 'reimbursement-request', 'helpdesk-ticket'] } };
+            let orgFilter = { type: { $in: ['leave-request', 'reimbursement-request', 'helpdesk-ticket', 'performance-submission'] } };
             
             if (user.organization) {
                 orgFilter.organization = user.organization;

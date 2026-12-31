@@ -236,6 +236,28 @@ export default function DashboardLayout({ children }) {
 
     const supportTicketsNavItem = { name: "Support Tickets", href: "/support-tickets", icon: LifeBuoy };
 
+    // KPI & Performance Management: exactly three sections per role
+    const performanceHRNavItem = {
+        name: "KPI & Performance",
+        href: "/performance",
+        icon: Award,
+        children: [
+            { name: "Dashboard", href: "/performance/dashboard", icon: LayoutDashboard },
+            { name: "Review Management", href: "/performance/reviews", icon: CheckSquare },
+            { name: "Performance Reports", href: "/performance/reports", icon: BarChart3 },
+        ],
+    };
+    const performanceEmployeeNavItem = {
+        name: "KPI & Performance",
+        href: "/performance",
+        icon: Award,
+        children: [
+            { name: "Dashboard", href: "/performance/my-dashboard", icon: LayoutDashboard },
+            { name: "Monthly Appraisal", href: "/performance/my-appraisal", icon: CheckSquare },
+            { name: "Performance History", href: "/performance/my-history", icon: History },
+        ],
+    };
+
     const adminNavigation = [
         { name: "Payroll Reports", href: "/payroll/reports", icon: BarChart3 },
         { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
@@ -278,6 +300,7 @@ export default function DashboardLayout({ children }) {
     const hrNavigation = [
         { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
         { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+        performanceHRNavItem,
         { name: t("employeeDirectory"), href: "/payroll/employees", icon: Users },
         { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
         { name: t("shiftManagement") || "Shift Management", href: "/payroll/shifts", icon: Clock },
@@ -304,7 +327,7 @@ export default function DashboardLayout({ children }) {
 
     const orgAdminNavigation = [
     { name: "Admin Dashboard", href: "/dashboard/org-admin", icon: LayoutDashboard },
-    { name: "Performance Analytics", href: "/talent/analytics", icon: Target },
+    performanceHRNavItem,
     { name: "Permissions & Access", href: "/admin/permissions", icon: ShieldCheck },
     { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
     { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
@@ -355,6 +378,7 @@ export default function DashboardLayout({ children }) {
     { name: t("myPortal") || "ESS Dashboard", href: "/ess", icon: Eye },
     { name: t("myLeaves") || "My Leaves", href: "/ess?tab=leaves", icon: CalendarRange },
     { name: t("attendance") || "Attendance Punch", href: "/attendance", icon: UserCheck },
+    performanceEmployeeNavItem,
     { name: "Field Duty Check-in", href: "/attendance/field-duty", icon: MapPin },
     { name: "My Timesheet", href: "/timesheet", icon: Timer },
     { name: "Reimbursements", href: "/my-reimbursements", icon: IndianRupee },
@@ -410,7 +434,7 @@ export default function DashboardLayout({ children }) {
     ];
   } else if (role === "admin") {
     // Admin gets full management dashboard
-    navigation = adminNavigation;
+    navigation = [performanceHRNavItem, ...adminNavigation];
   } else if (role === "org_admin") {
     // Org Admin gets only CRM and settings, no payroll
     navigation = orgAdminNavigation;
@@ -425,6 +449,7 @@ export default function DashboardLayout({ children }) {
       { name: t("attendanceDirectory"), href: "/payroll/attendance", icon: UserCheck },
       { name: t("leaveManagement"), href: "/payroll/leaves", icon: CalendarRange },
       { name: "Leave Approvals", href: "/payroll/leave-approvals", icon: CheckSquare },
+      performanceEmployeeNavItem,
     ];
   } else if (role === "employee") {
     navigation = applyGranularPermissions(employeeNavigation);

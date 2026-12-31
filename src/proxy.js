@@ -47,6 +47,10 @@ const ROLE_ROUTES = [
   { prefix: "/dashboard/supervisor",   roles: ["supervisor", "admin", "org_admin", "super_admin"] },
   { prefix: "/api/supervisor",         roles: ["supervisor", "admin", "org_admin", "super_admin"] },
 
+  // KPI & Performance Management — "my-" pages are self-service, the rest is the HR panel
+  { prefix: "/performance/my-",        roles: ["employee", "supervisor", "hr", "admin", "org_admin"] },
+  { prefix: "/performance",            roles: ["hr", "admin", "org_admin"] },
+
   // Employee Self-Service
   { prefix: "/dashboard/ess",          roles: ["employee", "supervisor", "admin", "hr", "org_admin", "super_admin"] },
 
